@@ -281,12 +281,9 @@ This option switches the remaining-time countdown indicator on or off during ful
 {% capture android %}
   {: .table .table-bordered .table-striped }
 
-  |**API Object**         | *not yet available* |
-  |**Ad Unit Property**   | *not yet available* |
-  |**Server Property**    | `isvideoprogressindicatorvisible` |
-  |**Default Value**      | *not yet available* |
-
-  Not yet available on Android. Tracked in [prebid/prebid-mobile-ios#1298](https://github.com/prebid/prebid-mobile-ios/issues/1298){:target="_blank"}.
+  |**API Object**         | *not supported*|
+  |**Ad Unit Property**   | *not supported*|
+  |**Server Property**    | *not supported*|
 {% endcapture %}
 
 {% capture ios %}
