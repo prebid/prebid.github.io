@@ -55,6 +55,12 @@ The request keeps its `id=pubcid:<id>` parameter and adds, each only when the co
 | `us_privacy` | The US Privacy (CCPA) string |
 | `gpp` | The GPP string |
 | `gpp_sid` | The applicable GPP section IDs, comma-separated |
+| `gcm_ad_storage` | `granted` or `denied`: the page's Google Consent Mode `ad_storage` signal |
+| `gcm_analytics_storage` | `granted` or `denied`: the page's Google Consent Mode `analytics_storage` signal |
+| `gcm_ad_user_data` | `granted` or `denied`: the page's Google Consent Mode `ad_user_data` signal |
+| `gcm_ad_personalization` | `granted` or `denied`: the page's Google Consent Mode `ad_personalization` signal |
+
+The `gcm_*` parameters need the Google Consent Mode consent management module (`consentManagementGcm`). A signal the page never set is left out, as is any value other than `granted` or `denied`.
 
 Values are URL-encoded, for example:
 
