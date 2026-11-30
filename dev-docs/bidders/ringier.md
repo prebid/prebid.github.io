@@ -81,7 +81,7 @@ The following blocking parameters are passed on to the bidders of the Bidlayer: 
 
 ## User Sync
 
-With iframe syncs allowed, the adapter registers one iframe from the Bidlayer domain. Prebid Server then syncs the bidders configured for the publisher. When GDPR applies, no sync takes place without TCF purpose 1 consent.
+With iframe syncs allowed, the adapter registers one iframe from the Bidlayer domain. Prebid Server then syncs the bidders configured for the publisher. GDPR, GPP and US Privacy consent are passed on. When GDPR applies, no sync takes place without TCF purpose 1 consent; when COPPA applies, no sync takes place at all.
 
 ```javascript
 pbjs.setConfig({
