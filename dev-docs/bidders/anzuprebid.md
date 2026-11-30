@@ -37,7 +37,7 @@ The adapter is available in Prebid Server only, for in-app traffic (banner, vide
 {: .table .table-bordered .table-striped }
 | Name     | Scope    | Description                                                                                                                  | Example        | Type     |
 | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------- | -------- |
-| `anzuId` | required | Your Anzu ID, as provided by Anzu. Lowercase letters, digits and `.`, `_`, `~`, `-` only, at most 64 characters.              | `'anzu-pub-1'` | `string` |
+| `anzuId` | required | Your Anzu ID, as provided by Anzu. Lowercase letters, digits and `.`, `_`, `~`, `-` only, at most 64 characters.             | `'anzu-pub-1'` | `string` |
 
 Parameter names are case-sensitive.
 
