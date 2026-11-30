@@ -121,6 +121,8 @@ var adUnits = [
   on the ad unit (`mediaTypes.video.renderer` or `renderer`); Peak226 does not host a renderer.
 - **Requests are split per region and publisher.** Bids that differ in `region` or
   `publisherId` are sent as separate requests.
+- **The publisher ID is also sent as `ext.ssp`.** Each request carries the resolved publisher ID
+  (the `publisherId` param, else `ortb2.{site|app|dooh}.publisher.id`) in `request.ext.ssp`.
 - **`${AUCTION_PRICE}`** in creative markup, `nurl` and `burl` is expanded by the adapter with
   the bid price.
 - **Native** bids may carry their markup in a non-standard `adm_native` field instead of `adm`.
@@ -132,6 +134,8 @@ var adUnits = [
 
 - **Requests are split per region and publisher.** Impressions that differ in `region` or
   `publisherId` are sent as separate requests.
+- **The publisher ID is also sent as `ext.ssp`.** Each request carries the `publisherId` param in
+  `request.ext.ssp`; other `request.ext` keys are preserved.
 - **`${AUCTION_PRICE}` is expanded by the adapter.** Peak226 returns the OpenRTB
   `${AUCTION_PRICE}` macro in `adm` (and `nurl`, `burl`) as its counting mechanism and relies on
   the demand-side adapter to substitute the clearing price. The adapter resolves it before the
