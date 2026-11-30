@@ -2,7 +2,7 @@
 layout: analytics
 title: AdPlus
 description: AdPlus Analytics Adapter
-modulecode: appier
+modulecode: adplus
 ---
 
 #### About
