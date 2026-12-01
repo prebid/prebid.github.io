@@ -49,6 +49,7 @@ If targeting data is cached from a previous page, auctions don't wait for the bu
 ### Configuration
 
 This module is configured as part of the `realTimeData.dataProviders`. We recommend not delaying auctions: leave `auctionDelay` unset. The module then uses targeting data cached on a previous page right away, and an auction that starts before the bundle has loaded, with nothing cached, runs without Optable data. To wait for the bundle in that case, set `auctionDelay` and `waitForIt: true`.
+Prebid delays an auction only when `auctionDelay` is set and at least one data provider has `waitForIt: true`. Otherwise the module does not wait, even with `auctionDelay` set.
 To call the DCN when the bundle hasn't loaded yet, enable [direct targeting mode](#direct-targeting-mode).
 
 ```javascript
@@ -157,13 +158,15 @@ In addition, other arbitrary keys can be used as input, e.g. the following:
 Each of these identifiers is completely optional and can be provided through `pbjs.mergeConfig(...)` like so:
 
 ```javascript
-pbjs.mergeConfig({
-  optableRtdConfig: {
-    email: await sha256("test@example.com"),
-    phone: await sha256("12345678999"),
-    postal_code: "61054"
-  }
-})
+(async () => {
+  pbjs.mergeConfig({
+    optableRtdConfig: {
+      email: await sha256("test@example.com"),
+      phone: await sha256("+12345678999"),
+      postal_code: "61054"
+    }
+  });
+})();
 ```
 
 Where `sha256` function can be defined as:
@@ -190,7 +193,8 @@ handing off to the Optable SDK bundle:
 2. Otherwise, if `host`, `node` and `site` are all set, it calls the DCN targeting API
    (`https://<host>/v2/targeting`) directly. This covers pages without the Optable SDK bundle and, from Prebid.js 11.54.0,
    pages where the bundle loads after the auction starts. Responses are cached in `localStorage` under
-   `params.optableCacheTargeting` (`OPTABLE_RESOLVED` by default). A cached response that holds EIDs or a split test
+   `params.optableCacheTargeting` (`OPTABLE_RESOLVED` by default), and also in the Optable SDK's own format under
+   `OPTABLE_TARGETING_*`. The visitor passport the DCN returns is stored under `OPTABLE_PASSPORT_*`. A cached response that holds EIDs or a split test
    assignment is used right away and refreshed in the background; otherwise the auction waits for the API call.
 3. Otherwise (none, or only some, of `host`, `node` and `site` set), it uses the same cache when it holds EIDs or a
    split test assignment, and otherwise waits for the SDK instance. If only some of them are set, it also logs a
@@ -203,7 +207,7 @@ no Optable data to the auction.
 When the bundle loads after the auction starts, a direct response replaces the cache the bundle wrote on a previous
 page, unless the SDK instance exists by the time the response arrives. The bundle rebuilds the cache when it runs.
 
-Waits are bounded by `auctionDelay`; with no `auctionDelay` the module does not wait. `bundleUrl` and
+Waits are bounded by `auctionDelay`; when the auction is not delayed, the module does not wait. `bundleUrl` and
 `optableRtdConfig` are ignored in this mode.
 
 The example below delays auctions so that a first visit, with nothing cached, can get the DCN response in time.
@@ -238,10 +242,10 @@ pbjs.setConfig({
 | params.host | String | DCN hostname. Required for direct API calls | None |
 | params.node | String | DCN node. Required for direct API calls | None |
 | params.site | String | Site slug configured on the DCN. Required for direct API calls | None |
-| params.ids | Array | Optable identifiers, e.g. `"e:<sha256>"`, `"c:<ppid>"`. Sent as-is in `id=` query parameters, so values must already carry their prefix, with emails and phone numbers already hashed. Prebid User ID EIDs are not used | `["__passport__"]` |
+| params.ids | Array | Optable identifiers, e.g. `"e:<sha256>"`, `"c:<ppid>"`. Sent as-is in `id=` query parameters, so values must already carry their prefix, with emails and phone numbers already hashed. Prebid User ID EIDs are not used. When empty, `"__passport__"` is sent, targeting on the visitor passport alone; it is not added to a non-empty list | `[]` |
 | params.hids | Array | Hint identifiers, sent as-is in `hid=` query parameters | `[]` |
 | params.cookies | Boolean | When `false`, the request is sent without cookies and the visitor passport goes in the query string. Cookies are also never sent when Prebid's `deviceAccess` is `false` | `true` |
-| params.timeout | String/Number | Targeting API timeout, e.g. `"500ms"` or a number of ms | `auctionDelay` minus 100 ms when `auctionDelay` is over 100 ms, otherwise none |
+| params.timeout | String/Number | Targeting API timeout, e.g. `"500ms"` or a number of ms | `auctionDelay` minus 100 ms when the auction is delayed by more than 100 ms, otherwise none |
 | params.skipMergeIfUid2Exists | Boolean | Skip Optable's UID2 EIDs when the request already has one | `false` |
 | params.optableCacheTargeting | String | `localStorage` key of the targeting cache | `'OPTABLE_RESOLVED'` |
 | params.handleRtd | Function | Custom handler. In this mode it is called as `[async] (reqBidsConfigObj, targetingData, mergeFn, options) => {}`, not as in the default mode. `options` carries `skipMergeIfUid2Exists`, and `targetingData` may have no `ortb2`, e.g. a split test assignment only | `null` |
