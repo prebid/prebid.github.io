@@ -16,13 +16,6 @@ Bidder params other than the Ad Generation ad unit ID (`params.id`) are not sent
 ad markup or first party data. Ad Generation has no IAB GVL ID, so under `tcfControl` the adapter does not run on
 pages that enforce TCF vendor consent.
 
-## Analytics Options
-
-{: .table .table-bordered .table-striped }
-| Name | Scope | Description | Example | Type |
-| ------ | ------- | ------------- | --------- | ------ |
-| configUrl | optional | URL of the config file (https only). Set it only for testing, as instructed by Ad Generation. | `'https://example.com/test/config-v1.json'` | string |
-
 ## Example Configuration
 
 ```javascript
