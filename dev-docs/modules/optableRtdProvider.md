@@ -48,19 +48,16 @@ In this case the `bundleUrl` parameter is not needed. Either way, if targeting d
 
 ### Configuration
 
-This module is configured as part of the `realTimeData.dataProviders`. We recommend setting `auctionDelay` to 1000 ms and make sure `waitForIt` is set to `true` for the `Optable` RTD provider. The delay only applies to auctions that start before the bundle has loaded with nothing cached from a previous page.
+This module is configured as part of the `realTimeData.dataProviders`. We recommend not delaying auctions: leave `auctionDelay` unset. The module then uses targeting data cached on a previous page right away, and an auction that starts before the bundle has loaded, with nothing cached, runs without Optable data. To wait for the bundle in that case, set `auctionDelay` and `waitForIt: true`.
 
 ```javascript
 pbjs.setConfig({
   debug: true, // we recommend turning this on for testing as it adds more logging
   realTimeData: {
-    auctionDelay: 1000,
     dataProviders: [
       {
         name: 'optable',
-        waitForIt: true, // should be true, otherwise the auctionDelay will be ignored
         params: {
-          bundleUrl: '<optional, your bundle url>',
           adserverTargeting: '<optional, true by default, set to true to also set GAM targeting keywords to ad slots>',
           instance: '<optional, name of the SDK instance on window.optable, defaults to "instance">',
         },
@@ -110,7 +107,7 @@ To handle PPIDs and the above input - a custom `handleRtd` function may need to 
 | Name                     | Type     | Description                                                                                                                                                                                                                                                     | Default          | Notes    |
 |--------------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|----------|
 | name                     | String   | Real time data module name                                                                                                                                                                                                                                      | Always `optable` |          |
-| waitForIt                | Boolean  | Should be set `true` together with `auctionDelay: 1000`                                                                                                                                                                                                         | `false`          |          |
+| waitForIt                | Boolean  | Set to `true` together with `auctionDelay` to wait for the bundle when nothing is cached. Not needed when auctions are not delayed (recommended)                                                                                                                | `false`          |          |
 | params                   | Object   |                                                                                                                                                                                                                                                                 |                  |          |
 | params.bundleUrl         | String   | Optable bundle URL                                                                                                                                                                                                                                              | `null`           | Optional |
 | params.adserverTargeting | Boolean  | If set to `true`, targeting keywords will be passed to the ad server upon auction completion                                                                                                                                                                    | `true`           | Optional |
@@ -131,7 +128,8 @@ When `handleRtd` is not provided, the module enriches each auction as soon as it
    controls apply), without waiting. The whole cached ORTB2 object is merged. Cache-only fields whose names start
    with `_` (such as `_ref`) are removed from EIDs first.
 3. If nothing is cached, or the cache holds no EIDs, the module waits for the bundle to load (up to `auctionDelay`
-   when `waitForIt` is `true`), then continues as in step 1.
+   when `waitForIt` is `true`), then continues as in step 1. When the auction is not delayed, it does not wait, and
+   that auction runs without Optable data.
 
 When the module merges the data itself, on either path, EIDs are placed in `user.ext.eids`, where Prebid's User ID
 module puts them, rather than in `user.eids`. When the bundle provides `rtd.handleRtd`, the bundle decides where
@@ -199,6 +197,10 @@ page, unless the SDK has loaded by the time the response arrives. The bundle reb
 Waits are bounded by `auctionDelay`; with no `auctionDelay` the module does not wait. `bundleUrl` and
 `optableRtdConfig` are ignored in this mode.
 
+The example below delays auctions so that a first visit, with nothing cached, can get the DCN response in time.
+Publishers who don't need Optable data on that first auction can leave `auctionDelay` unset: later auctions use the
+cached response right away.
+
 ```javascript
 pbjs.setConfig({
   realTimeData: {
@@ -230,7 +232,7 @@ pbjs.setConfig({
 | params.ids | Array | Optable identifiers, f.e. `"e:<sha256>"`, `"c:<ppid>"`. Prebid User ID EIDs are not used | `["__passport__"]` |
 | params.hids | Array | Hint identifiers | `[]` |
 | params.cookies | Boolean | When `false`, the request is sent without cookies and the visitor passport goes in the query string. Cookies are also never sent when Prebid's `deviceAccess` is `false` | `true` |
-| params.timeout | String/Number | Targeting API timeout, f.e. `"500ms"` or a number of ms | `auctionDelay` minus 100 ms |
+| params.timeout | String/Number | Targeting API timeout, f.e. `"500ms"` or a number of ms | `auctionDelay` minus 100 ms when `auctionDelay` is over 100 ms, otherwise none |
 | params.skipMergeIfUid2Exists | Boolean | Skip Optable's UID2 EIDs when the request already has one | `false` |
 | params.optableCacheTargeting | String | `localStorage` key of the targeting cache | `'OPTABLE_RESOLVED'` |
 | params.handleRtd | Function | Custom handler: `[async] (reqBidsConfigObj, targetingData, mergeFn, options) => {}` | `null` |
