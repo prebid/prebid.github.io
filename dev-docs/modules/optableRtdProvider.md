@@ -221,7 +221,7 @@ pbjs.setConfig({
         params: {
           enableTargeting: true,
           host: 'dcn.customer.com',
-          node: 'prod-us',
+          node: 'customer',
           site: 'my-site',
         },
       },
