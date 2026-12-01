@@ -224,7 +224,7 @@ pbjs.setConfig({
         waitForIt: true,
         params: {
           enableTargeting: true,
-          host: 'dcn.customer.com',
+          host: 'us.edge.optable.co',
           node: 'customer',
           site: 'my-site',
         },
