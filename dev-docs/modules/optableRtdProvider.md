@@ -90,7 +90,7 @@ When `handleRtd` is not provided, the module enriches each auction as soon as it
    override that function to change how data is merged. The bundle also counts as loaded when the SDK instance named
    by `params.instance` exists on `window.optable`. If it exposes no `rtd.handleRtd`, the module merges the instance's
    targeting data instead: the data the instance already holds, or else the data from its next `optable-targeting:change`
-   event.
+   event, waiting up to `auctionDelay`. When the auction is not delayed, it does not wait for the event.
 2. If the bundle has not loaded yet, the module merges the targeting data the bundle cached on a previous page
    (`localStorage` key `OPTABLE_RESOLVED`, read through Prebid's storage manager, so `deviceAccess` and activity
    controls apply), without waiting. The whole cached ORTB2 object is merged. Cache-only fields whose names start
@@ -139,7 +139,8 @@ await new Promise((resolve) => {
 > Handlers written for older versions that use the bundle right away need the wait above.
 
 The module waits for the handler to finish: if it returns a promise (for example an `async` function), the auction
-waits for that promise to settle, within the RTD `auctionDelay`. If the handler throws or its promise rejects, the
+waits for that promise to settle, within the RTD `auctionDelay`. When the auction is not delayed, it does not wait,
+so data merged after the auction starts, such as after the wait above, is not used. If the handler throws or its promise rejects, the
 module logs the error and the auction continues without Optable data.
 
 A `handleRtd` function implementation has access to its surrounding context including capturing a `pbjs` object, calling `pbjs.getConfig()` and e.g. reading off the `consentManagement` config to make the appropriate decision based on it.
@@ -219,8 +220,8 @@ pbjs.setConfig({
         waitForIt: true,
         params: {
           enableTargeting: true,
-          host: 'optable.co',
-          node: 'customer',
+          host: 'dcn.customer.com',
+          node: 'prod-us',
           site: 'my-site',
         },
       },
@@ -245,8 +246,9 @@ pbjs.setConfig({
 | params.optableCacheTargeting | String | `localStorage` key of the targeting cache | `'OPTABLE_RESOLVED'` |
 | params.handleRtd | Function | Custom handler. In this mode it is called as `[async] (reqBidsConfigObj, targetingData, mergeFn, options) => {}`, not as in the default mode. `options` carries `skipMergeIfUid2Exists`, and `targetingData` may have no `ortb2`, e.g. a split test assignment only | `null` |
 
-EIDs are merged into `user.ext.eids`, and each ad unit gets `ortb2Imp.ext.optable.variant` (plus
-`splitTestAssignment` when the DCN returns one). `adserverTargeting` still requires the Optable SDK bundle on the page.
+Without a custom `handleRtd`, EIDs are merged into `user.ext.eids`, and each ad unit gets
+`ortb2Imp.ext.optable.variant` (plus `splitTestAssignment` when the DCN returns one). A custom `handleRtd` does
+neither unless it does so itself. `adserverTargeting` still requires the Optable SDK bundle on the page.
 
 ## GDPR and TCF
 
