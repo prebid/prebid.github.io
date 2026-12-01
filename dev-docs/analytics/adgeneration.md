@@ -16,8 +16,6 @@ Bidder params other than the Ad Generation ad unit ID (`params.id`) are not sent
 ad markup or first party data. Ad Generation has no IAB GVL ID, so under `tcfControl` the adapter does not run on
 pages that enforce TCF vendor consent.
 
-`bidViewable` events are sent only when the `bidViewability` or `bidViewabilityIO` module is included and enabled.
-
 ## Analytics Options
 
 {: .table .table-bordered .table-striped }
