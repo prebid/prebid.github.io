@@ -13,8 +13,9 @@ The Ad Generation Analytics Adapter reports the auction results of ad units that
 No account or option is needed. Ad Generation controls the endpoint and the share of ad units that are sent.
 
 Bidder params other than the Ad Generation ad unit ID (`params.id`) are not sent. The adapter does not read user ids,
-ad markup or first party data. Ad Generation has no IAB GVL ID, so under `tcfControl` the adapter does not run on
-pages that enforce TCF vendor consent.
+ad markup or first party data. Ad Generation has no IAB GVL ID: like the Ad Generation bid adapter, the adapter is
+registered with the Google Additional Consent provider ID 2567, so under `tcfControl` it runs only when that provider
+has consent.
 
 ## Example Configuration
 
