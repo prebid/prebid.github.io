@@ -23,7 +23,7 @@ ortb_blocking_supported: true
 sidebarType: 1
 ---
 
-### Note
+## Note
 
 The Refinery89 adapter sends requests to Refinery89's Prebid Server. Each ad unit is configured there as a stored
 impression, which holds the demand partners and their parameters, so publishers only pass the Refinery89 ids.
@@ -35,7 +35,7 @@ Video is supported in instream and outstream contexts. Outstream ad units must d
 Please contact your account manager or [prebid@refinery89.com](mailto:prebid@refinery89.com) to get your
 `websiteId` and `adUnitId` values and the ads.txt / sellers.json entries you need.
 
-### User syncing
+## User syncing
 
 Enable iframe user syncs for `refinery89`. The adapter cookie-syncs the demand partners that took part in the
 auction through Refinery89's Prebid Server; without it they bid without user ids.
@@ -50,17 +50,17 @@ pbjs.setConfig({
 });
 ```
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                                                                                                                                              | Example  | Type                 |
-|-------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------|----------|----------------------|
-| `websiteId` | required | Refinery89 website id, provided by your account manager                                                                                                  | `'1'`    | `string` or `number` |
-| `adUnitId`  | required | Refinery89 ad unit id, provided by your account manager                                                                                                  | `'787'`  | `string` or `number` |
-| `tmax`      | optional | Milliseconds Prebid Server waits for its demand partners. Defaults to 500 and never exceeds the Prebid timeout minus 100ms. Read from the first ad unit of the request, so set the same value on all of them | `400`    | `number`             |
-| `test`      | optional | Returns a stored test response instead of running a real auction                                                                                         | `true`   | `boolean`            |
+| Name        | Scope    | Description                                                                                                                                                                                                  | Example | Type                 |
+|-------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|----------------------|
+| `websiteId` | required | Refinery89 website id, provided by your account manager                                                                                                                                                      | `'1'`   | `string` or `number` |
+| `adUnitId`  | required | Refinery89 ad unit id, provided by your account manager                                                                                                                                                      | `'787'` | `string` or `number` |
+| `tmax`      | optional | Milliseconds Prebid Server waits for its demand partners. Defaults to 500 and never exceeds the Prebid timeout minus 100ms. Read from the first ad unit of the request, so set the same value on all of them | `400`   | `number`             |
+| `test`      | optional | Returns a stored test response instead of running a real auction                                                                                                                                             | `true`  | `boolean`            |
 
-### Test Parameters
+## Test Parameters
 
 ```javascript
 var adUnits = [{
