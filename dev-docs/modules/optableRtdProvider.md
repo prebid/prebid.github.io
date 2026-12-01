@@ -184,15 +184,17 @@ handing off to the Optable bundle:
 
 1. If the Optable SDK instance (`window.optable[instance]`) is on the page, the module uses its targeting data, waiting
    for its `optable-targeting:change` event when needed.
-2. If an Optable bundle is still loading (`window.optable` exists), the module uses the targeting cached under
-   `params.optableCacheTargeting` (`OPTABLE_RESOLVED` by default) when it holds EIDs or a split test assignment, and
-   otherwise waits for the SDK. The [default handler](#default-handler) uses the cache only when it holds EIDs.
-3. Otherwise, if `host`, `node` and `site` are set, it calls the DCN targeting API (`https://<host>/v2/targeting`)
-   directly. Use this on pages without the Optable bundle. Responses are cached in `localStorage` under the same key:
-   a cached response, even an empty one, is used right away and refreshed in the background.
+2. Otherwise, if `host`, `node` and `site` are all set, it calls the DCN targeting API
+   (`https://<host>/v2/targeting`) directly. This covers pages without the Optable bundle and, from Prebid.js 11.54.0,
+   pages where the bundle loads after the auction starts. Responses are cached in `localStorage` under
+   `params.optableCacheTargeting` (`OPTABLE_RESOLVED` by default). A cached response that holds EIDs or a split test
+   assignment is used right away and refreshed in the background; otherwise the auction waits for the API call.
+3. Otherwise (none, or only some, of `host`, `node` and `site` set), it uses the same cache when it holds EIDs or a
+   split test assignment, and otherwise waits for the SDK. If only some of them are set, it also logs a warning. The
+   [default handler](#default-handler) uses the cache only when it holds EIDs.
 
-If `window.optable` is not set and `host`, `node` and `site` are all unset, the module still uses the cache or waits
-for the SDK, as in step 2. If only some of them are set, it logs an error and adds no Optable data to the auction.
+When the bundle loads after the auction starts, a direct response replaces the cache the bundle wrote on a previous
+page, unless the SDK has loaded by the time the response arrives. The bundle rebuilds the cache when it runs.
 
 Waits are bounded by `auctionDelay`; with no `auctionDelay` the module does not wait. `bundleUrl` and
 `optableRtdConfig` are ignored in this mode.
@@ -227,7 +229,7 @@ pbjs.setConfig({
 | params.site | String | Site slug configured on the DCN. Required for direct API calls | None |
 | params.ids | Array | Optable identifiers, f.e. `"e:<sha256>"`, `"c:<ppid>"`. Prebid User ID EIDs are not used | `["__passport__"]` |
 | params.hids | Array | Hint identifiers | `[]` |
-| params.cookies | Boolean | When `false`, the request is sent without cookies and the visitor passport goes in the query string | `true` |
+| params.cookies | Boolean | When `false`, the request is sent without cookies and the visitor passport goes in the query string. Cookies are also never sent when Prebid's `deviceAccess` is `false` | `true` |
 | params.timeout | String/Number | Targeting API timeout, f.e. `"500ms"` or a number of ms | `auctionDelay` minus 100 ms |
 | params.skipMergeIfUid2Exists | Boolean | Skip Optable's UID2 EIDs when the request already has one | `false` |
 | params.optableCacheTargeting | String | `localStorage` key of the targeting cache | `'OPTABLE_RESOLVED'` |
@@ -241,6 +243,9 @@ EIDs are merged into `user.ext.eids`, and each ad unit gets `ortb2Imp.ext.optabl
 The module has no GVL ID. When the `tcfControl` module enforces GDPR, add `optable` to the `softVendorExceptions` of
 the `storage` rule, or Prebid blocks its storage, cookies and EID enrichment. This applies to every mode, including the
 default handler's cache read. TCF Purpose 1 consent is still required.
+
+In direct targeting mode, the targeting request carries cookies only when `params.cookies` and Prebid's `deviceAccess`
+are not `false` and, when GDPR applies, TCF Purpose 1 is granted.
 
 ## Example
 
