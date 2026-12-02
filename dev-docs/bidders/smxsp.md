@@ -27,7 +27,7 @@ privacy_sandbox: no
 sidebarType: 1
 ---
 
-### Note
+## Note
 
 SmartXSP bids with the publisher's own SmartXSP ad server line items and the
 SmartXSP DSP, in a single auction. Bids are net, in EUR. The adapter sets no
@@ -35,17 +35,17 @@ cookies and performs no user sync; without TCF consent, bids are contextual
 only. A SmartXSP publisher account is required: contact
 [prebid@smartxsp.io](mailto:prebid@smartxsp.io).
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                                                      | Example              | Type              |
-|-------------|----------|------------------------------------------------------------------|----------------------|-------------------|
-| `accountId` | required | SmartXSP publisher account ID                                    | `12`                 | `integer, string` |
-| `unit`      | optional | SmartXSP ad unit path; defaults to the imp `tagid`, then the ad unit code | `'home/top'` | `string`          |
-| `kv`        | optional | Key-values for SmartXSP line item targeting                      | `{section: 'sport'}` | `object`          |
-| `test`      | optional | Always returns a fixed, non billable test bid                    | `true`               | `boolean`         |
+| Name        | Scope    | Description                                                               | Example              | Type              |
+|-------------|----------|---------------------------------------------------------------------------|----------------------|-------------------|
+| `accountId` | required | SmartXSP publisher account ID                                             | `12`                 | `integer, string` |
+| `unit`      | optional | SmartXSP ad unit path; defaults to the imp `tagid`, then the ad unit code | `'home/top'`         | `string`          |
+| `kv`        | optional | Key-values for SmartXSP line item targeting                               | `{section: 'sport'}` | `object`          |
+| `test`      | optional | Always returns a fixed, non billable test bid                             | `true`               | `boolean`         |
 
-### Test Parameters
+## Test Parameters
 
 ```javascript
 var adUnits = [{
