@@ -30,7 +30,7 @@ for the common setup flow.
 ### SSP Endpoint
 
 The adapter uses the fixed HTTPS endpoint
-`https://ssp-api.qa.web3lge.com/v1/prebid/bids` (QA).
+`https://ssp-api.web3lina.com/v1/prebid/bids`.
 
 Requests send a JSON body with `Content-Type: text/plain`. The publisher
 integration key is sent in `ext.lina.publisherId`. Responses use JSON.
