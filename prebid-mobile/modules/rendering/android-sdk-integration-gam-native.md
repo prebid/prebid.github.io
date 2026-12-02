@@ -111,9 +111,9 @@ private fun createNativeAdConfiguration(): NativeAdConfiguration {
     nativeAdConfiguration.placementType = NativeAdConfiguration.PlacementType.CONTENT_FEED
     nativeAdConfiguration.contextSubType = NativeAdConfiguration.ContextSubType.GENERAL_SOCIAL
 
+    // Image pixels only: in-app native ads don't execute JS trackers.
     val methods = ArrayList<NativeEventTracker.EventTrackingMethod>()
     methods.add(NativeEventTracker.EventTrackingMethod.IMAGE)
-    methods.add(NativeEventTracker.EventTrackingMethod.JS)
     val eventTracker = NativeEventTracker(NativeEventTracker.EventType.IMPRESSION, methods)
     nativeAdConfiguration.addTracker(eventTracker)
 
