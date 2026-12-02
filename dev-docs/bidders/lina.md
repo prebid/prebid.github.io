@@ -235,34 +235,30 @@ for one bid request.
 ### Currency, Pricing, and Floors
 
 LINA SSP manages the publisher currency, placement floor, and applicable fees.
-The adapter calls `bid.getFloor()` with the single valid `ortb2.cur` currency
-and wildcard media type and size, then sends a valid result as OpenRTB
-`imp.bidfloor` and `imp.bidfloorcur`. It repeats the lookup for each present
-media type and each `imp.banner.format` size, and reports a valid result that
-differs from the impression floor in `imp.<mediatype>.ext.bidfloor` and
-`ext.bidfloorcur`. The Prebid `adServerCurrency` is
-independent from this request currency: LINA does not use it for
-`getFloor()` and does not synthesize `ortb2.cur` from it.
+Prebid Core's standard processors populate request currency and floor fields.
+When the Price Floors Module is included, Core calls `bid.getFloor()` and maps
+impression, media-type, and banner-size values to standard OpenRTB floor
+fields. Explicit `ortb2.cur` arrays and publisher-supplied `ortb2Imp` floors
+are preserved. The Currency Module may populate `request.cur` from
+`adServerCurrency`.
 
-When `ortb2.cur` is absent, LINA uses a valid existing
-`ortb2Imp.bidfloorcur`; if that field is also absent, the floor lookup defaults
-to USD. An explicitly invalid currency, a failed or malformed `getFloor()`
-result, or a floor currency mismatch skips the bid. A null or empty result means
-no matching floor rule: it preserves a static `ortb2Imp.bidfloor` and
-`bidfloorcur`, while a static floor supplied in `ortb2Imp.<mediatype>.ext` or
-`ortb2Imp.banner.format[].ext` is replaced so a stale per-format floor is never
-sent without a matching lookup. An explicit zero is preserved.
+The LINA adapter does not call `getFloor()` itself, perform FX conversion, or
+discard a bid for a failed floor lookup or differing floor currency. Static
+publisher floor extensions remain when Core has no new matching floor rule.
+LINA SSP requires an offered currency list to include the registered publisher
+currency and requires an explicit `bidfloorcur` to match that currency.
+When a request advertises `cur`, LINA responds in one of those currencies and
+the adapter rejects any other response currency before Core conversion.
 
 LINA uses the greater of the registered SSP placement floor and client floor
 as the effective publisher Net CPM floor, while keeping an unset floor distinct
 from a configured zero. Floors are converted to DSP Gross CPM using the
-publisher fee. Request currency, positive floor currency, ADEx response
-currency, and publisher currency must align. A different
-`adServerCurrency` is handled by Prebid's currency conversion path and is not
-the currency used for LINA floor signaling. LINA does not perform FX conversion
-in the initial Prebid client path. Per-format floors are reported only as
-signaling to LINA SSP; the SSP still selects the effective floor, so separate
-floors by banner size never produce a different client-side price.
+publisher fee. The registered publisher currency, ADEx response currency, and
+explicit floor currency remain subject to SSP policy. A configured Currency
+Module handles ad-server conversion after the adapter returns a valid OpenRTB
+response. LINA does not perform FX conversion in the initial Prebid client
+path. Per-format floors are signaling inputs only; the SSP still selects the
+effective floor.
 
 Returned CPM is publisher Net CPM after applicable SSP fees, with
 `netRevenue: true`. The adapter passes this CPM to Prebid unchanged. A zero fee
