@@ -34,10 +34,11 @@ Prebid.js and Prebid Server take different parameters: the Prebid.js adapter cal
 `placementId`, the Prebid Server adapter calls the Melvad bidder with an `sspId`. They are not interchangeable.
 
 {: .table .table-bordered .table-striped }
-| Name          | Scope                       | Description                               | Example          | Type     |
-|---------------|-----------------------------|-------------------------------------------|------------------|----------|
-| `placementId` | required (Prebid.js)        | Placement ID issued by Melvad             | `'pl-a962d9cff'` | `string` |
-| `sspId`       | required (Prebid Server)    | SSP identifier issued by Melvad           | `'prebid'`       | `string` |
+| Name          | Scope                       | Description                                                                      | Example                                    | Type     |
+|---------------|-----------------------------|----------------------------------------------------------------------------------|--------------------------------------------|----------|
+| `placementId` | required (Prebid.js)        | Placement ID issued by Melvad                                                    | `'pl-a962d9cff'`                           | `string` |
+| `endpoint`    | optional (Prebid.js)        | Endpoint URL for testing; `https://pub.supplier.melvad.com/prebid` by default | `'https://pub.supplier.melvad.com/prebid'` | `string` |
+| `sspId`       | required (Prebid Server)    | SSP identifier issued by Melvad                                                  | `'prebid'`                                 | `string` |
 
 ### Prebid Server through Prebid.js
 
@@ -51,26 +52,24 @@ bids: [{ bidder: 'melvad', params: { sspId: 'prebid' } }]
 
 ## Prebid.js
 
-The adapter sends one OpenRTB 2.5 request per auction as `text/plain` without cookies, so no preflight is made. Video bids are returned as `vastXml`; set `cache.allowVastXmlOnly` when the player takes the XML directly. The adapter calls the win and billing URLs of a bid on the `bidWon` and `billable` events and runs no user sync of its own.
+The adapter sends one OpenRTB 2.5 request per auction as `text/plain` without cookies, so no preflight is made; `endpoint` of the first bid replaces the URL for testing (a value that is not an http(s) URL is ignored with a warning). Video bids are returned as `vastXml` only, without a `vastUrl`. The adapter calls the win and billing URLs of a bid on the `bidWon` and `billable` events and runs no user sync of its own. A malformed bid is skipped with a warning; the other bids of the response are kept.
 
 Melvad bids in the ad server currency of the request: USD, EUR, GBP or RUB.
 
-The user is taken from first party data (`ortb2.user.buyeruid`); without it the request gets no bid.
+The user is the `buyeruid` of the first party data given to Melvad; without it the request gets no bid.
 
 ### Configuration
 
+Give the user id to Melvad only, so that the other bidders of the page do not receive it as their own `buyeruid`:
+
 ```javascript
-pbjs.setConfig({
-  cache: { allowVastXmlOnly: true },
-  ortb2: { user: { buyeruid: 'prebid-test-user' } }
+pbjs.setBidderConfig({
+  bidders: ['melvad'],
+  config: { ortb2: { user: { buyeruid: 'prebid-test-user' } } }
 });
 ```
 
-The endpoint can be overridden with `melvad.endpoint`, for example for a test environment:
-
-```javascript
-pbjs.setConfig({ melvad: { endpoint: 'https://pub.supplier.melvad.com/prebid' } });
-```
+Video bids carry the VAST XML only. Whether the page needs the page-wide `cache.allowVastXmlOnly` (or a cache URL) depends on the video player of the publisher and applies to every bidder; check it against the player rather than set it for Melvad.
 
 ### Test Parameters
 
