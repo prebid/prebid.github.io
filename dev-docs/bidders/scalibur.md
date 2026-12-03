@@ -33,7 +33,7 @@ The Scalibur Bid Adapter connects publishers to Scalibur's programmatic advertis
 | `placementId` | required | String | Placement identifier provided by Scalibur. On Prebid Server it may instead be supplied per ad unit as the OpenRTB `imp.tagid` (see note below). | `'test-placement-123'` |
 | `bidfloor` | optional | Float | Fallback minimum CPM for the impression | `0.50` |
 | `bidfloorcur` | optional | String | Currency for the bid floor | `'USD'` |
-| `host` | optional | String | Prebid Server only. Overrides the endpoint host for regional/endpoint routing. Bare host with an optional port; no scheme or path. | `'eu.scalibur.io'` |
+| `host` | optional | String | Prebid Server only. Routing pool for the Scalibur endpoint, set by the Prebid Server host rather than by publishers. Defaults to `srv`. Allowed values: `srv`, `pool1`, `pool2`, `pool3`, `pool4`, `pool5`, `pool6`, `pool7`, `pool8`, `pool9`, `pool10`. Impressions naming different pools are sent as separate requests, one per pool. | `'pool1'` |
 
 {: .alert.alert-info :}
 On Prebid Server, the placement is sent to Scalibur as the OpenRTB `imp.tagid`. If an ad unit sets `imp.tagid` (via `ortb2Imp`), that value is used for that impression; otherwise the `placementId` bid param is applied. An impression that resolves to no placement is not served.
@@ -159,9 +159,9 @@ The adapter supports First Party Data (FPD) in multiple ways:
 The Scalibur adapter supports user synchronization to maximize bid value:
 
 - **Client-Side**: Supports `iframe` and `image` syncs.
-- **Server-Side**: Uses `iframe` sync managed via Prebid Server's `/cookie_sync` and `/setuid` endpoints.
+- **Server-Side**: Supports `iframe` and `redirect` (image) syncs, managed via Prebid Server's `/cookie_sync` and `/setuid` endpoints.
 
-All privacy parameters are automatically included in sync requests.
+All privacy parameters are automatically included in sync requests, including GDPR/TCF consent, US Privacy, and GPP (`gpp` and `gpp_sid`).
 
 ### Configuration Example
 
@@ -206,5 +206,5 @@ For technical support or integration assistance:
 - **Multi-format**: Fully supports multi-format ad units by utilizing the `mtype` field in the OpenRTB response.
 - Video ads support instream context with standard IAB video parameters
 - Banner ads support multiple sizes including standard IAB sizes
-- All requests are sent via secure HTTPS endpoints
+- User sync endpoints are served over HTTPS
 - The adapter automatically handles device detection and targeting
