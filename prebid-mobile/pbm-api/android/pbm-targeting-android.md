@@ -496,7 +496,7 @@ Here's how Prebid SDK processes CMP values:
 
 By default, the SDK does not read device data, such as the advertising ID and the SharedID, when TCF Purpose 1 consent is refused, even if the GDPR applicability signal says that GDPR does not apply. Some CMPs write the `IABTCF_` keys in every region, with `IABTCF_gdprApplies = 0` and an all-zero `IABTCF_PurposeConsents` outside the EEA, so the SDK withholds device data for users who are not subject to GDPR.
 
-To make the SDK apply TCF Purpose 1 only where GDPR applies, set `setTrustGDPRApplies()`:
+To make the SDK apply TCF Purpose 1 only where GDPR applies, call `setTrustGDPRApplies()`:
 
 ```kotlin
 TargetingParams.setTrustGDPRApplies(true)
