@@ -35,7 +35,7 @@ In addition to the parameters documented above in the Basic Configuration sectio
 | params.pixelConsent | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries the page's consent data, so the endpoint can decide on storage with the same consent as Prebid.js. See [Sending consent to the pixelUrl endpoint](#sending-consent-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
 | params.pixelCookieDomain | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries `cookie_domain`, the domain Prebid.js writes the ID cookie on, so the endpoint can set its cookie on the same domain. See [Sending the cookie domain to the pixelUrl endpoint](#sending-the-cookie-domain-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
 | params.extend | Optional | Boolean | If true, the expiration time of the stored IDs will be refreshed during each page load.  Default is false. | `false` |
-| storage | Required | Object | The publisher must specify some kind of local storage in which to store the results of the call to get the user ID. This can be either cookie or HTML5 storage.| |
+| storage | Required | Object | The publisher must specify some kind of local storage in which to store the results of the call to get the user ID. This can be either cookie or HTML5 storage. | |
 | storage.expires | Integer | Required | How long the user ID information will be stored. | `365` |
 | storage.name | String | Required | The name of the cookie or html5 local storage where the user ID will be stored. | `_pubcid` |
 | storage.type | String | Required | This is where the results of the user ID will be stored. Must be either: Must be either: "cookie" or "html5". For server side implementations, which have the best identifier life and revenue impact, this must be a cookie. | `cookie` |
@@ -55,6 +55,12 @@ The request keeps its `id=pubcid:<id>` parameter and adds, each only when the co
 | `us_privacy` | The US Privacy (CCPA) string |
 | `gpp` | The GPP string |
 | `gpp_sid` | The applicable GPP section IDs, comma-separated |
+| `gcm_ad_storage` | `granted` or `denied`: the page's Google Consent Mode `ad_storage` signal |
+| `gcm_analytics_storage` | `granted` or `denied`: the page's Google Consent Mode `analytics_storage` signal |
+| `gcm_ad_user_data` | `granted` or `denied`: the page's Google Consent Mode `ad_user_data` signal |
+| `gcm_ad_personalization` | `granted` or `denied`: the page's Google Consent Mode `ad_personalization` signal |
+
+The `gcm_*` parameters need the Google Consent Mode consent management module (`consentManagementGcm`). A signal the page never set is left out, as is any value other than `granted` or `denied`.
 
 Values are URL-encoded, for example:
 
