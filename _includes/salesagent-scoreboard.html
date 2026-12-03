@@ -1,0 +1,82 @@
+{%- assign scoreboard = site.data.salesagent_scoreboard -%}
+{%- if scoreboard.schema_version == 1 -%}
+<p>
+  Generated <time datetime="{{ scoreboard.generated_at | escape }}">{{ scoreboard.generated_at | date: "%Y-%m-%d %H:%M UTC" }}</time>
+  from <a href="{{ scoreboard.commit_url | escape }}">commit <code>{{ scoreboard.commit | slice: 0, 7 | escape }}</code></a>,
+  <a href="{{ scoreboard.run_url | escape }}">CI run {{ scoreboard.run_id | escape }}</a>.
+</p>
+
+<table class="table table-bordered">
+  <caption style="caption-side: top;">Scenario outcomes ({{ scoreboard.totals.scenarios }} scenarios)</caption>
+  <thead>
+    <tr>
+      <th scope="col">Status</th>
+      <th scope="col" class="text-right">Scenarios</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for status in scoreboard.statuses %}
+    <tr>
+      <th scope="row">{{ status.label | escape }}</th>
+      <td class="text-right">{{ scoreboard.totals[status.id] }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+
+<details>
+  <summary>What the statuses mean</summary>
+  <dl>
+    {%- for status in scoreboard.statuses %}
+    <dt>{{ status.label | escape }}</dt>
+    <dd>{{ status.description | escape | replace: '@T-*', '<code>@T-*</code>' }}</dd>
+    {%- endfor %}
+  </dl>
+</details>
+
+<div class="table-responsive" role="region" aria-labelledby="salesagent-use-case-caption" tabindex="0">
+  <table class="table table-bordered table-sm">
+    <caption id="salesagent-use-case-caption" style="caption-side: top;">Coverage by use case</caption>
+    <thead>
+      <tr>
+        <th scope="col">Use case</th>
+        <th scope="col" class="text-right">Scenarios</th>
+        {%- for status in scoreboard.statuses %}
+        <th scope="col" class="text-right">{{ status.label | escape }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {%- assign use_cases = scoreboard.features | group_by: "use_case" %}
+      {%- for use_case in use_cases %}
+      {%- assign scenario_count = 0 %}
+      {%- for feature in use_case.items %}
+        {%- assign scenario_count = scenario_count | plus: feature.scenarios %}
+      {%- endfor %}
+      <tr>
+        <th scope="row">{{ use_case.name | escape }}</th>
+        <td class="text-right">{{ scenario_count }}</td>
+        {%- for status in scoreboard.statuses %}
+          {%- assign status_count = 0 %}
+          {%- for feature in use_case.items %}
+            {%- assign status_count = status_count | plus: feature[status.id] %}
+          {%- endfor %}
+        <td class="text-right">{{ status_count }}</td>
+        {%- endfor %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td class="text-right">{{ scoreboard.totals.scenarios }}</td>
+        {%- for status in scoreboard.statuses %}
+        <td class="text-right">{{ scoreboard.totals[status.id] }}</td>
+        {%- endfor %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{%- else -%}
+<p>Testing coverage is unavailable here. See the full JSON scoreboard linked above.</p>
+{%- endif %}

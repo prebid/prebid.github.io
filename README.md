@@ -91,6 +91,8 @@ Configuration file: /Users/me/git/prebid.github.io/_config.yml
 
 Open the `Server address` URL in your browser, and you should see a locally running copy of the site.
 
+The Sales Agent testing scoreboard uses a checked-in summary for local builds. Refresh it with `node .github/scripts/refresh-salesagent-scoreboard.js`. The Pages workflow refreshes the summary before each deployment and runs daily; it deploys the downloaded data without committing it to the repository.
+
 <a name="checking-links"></a>
 
 ## Checking Links
