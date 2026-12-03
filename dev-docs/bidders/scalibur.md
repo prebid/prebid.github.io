@@ -33,7 +33,7 @@ The Scalibur Bid Adapter connects publishers to Scalibur's programmatic advertis
 | `placementId` | required | String | Placement identifier provided by Scalibur. On Prebid Server it may instead be supplied per ad unit as the OpenRTB `imp.tagid` (see note below). | `'test-placement-123'` |
 | `bidfloor` | optional | Float | Fallback minimum CPM for the impression | `0.50` |
 | `bidfloorcur` | optional | String | Currency for the bid floor | `'USD'` |
-| `host` | optional | String | Prebid Server only. Routing pool for the Scalibur endpoint, set by the Prebid Server host rather than by publishers. Defaults to `srv`. Allowed values: `srv`, `pool1`, `pool2`, `pool3`, `pool4`, `pool5`, `pool6`, `pool7`, `pool8`, `pool9`, `pool10`. Impressions naming different pools are sent as separate requests, one per pool. | `'pool1'` |
+| `host` | optional | String | Prebid Server only. Routing pool for the Scalibur endpoint, set by the Prebid Server host rather than by publishers. Defaults to `srv`. Allowed values: `srv`, `pool1`–`pool10`. Impressions naming different pools are sent as separate requests, one per pool. | `'pool1'` |
 
 {: .alert.alert-info :}
 On Prebid Server, the placement is sent to Scalibur as the OpenRTB `imp.tagid`. If an ad unit sets `imp.tagid` (via `ortb2Imp`), that value is used for that impression; otherwise the `placementId` bid param is applied. An impression that resolves to no placement is not served.
