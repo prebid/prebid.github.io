@@ -1947,18 +1947,18 @@ Prebid Server does the following with `ext.prebid.as`:
 
 ###### Bid Ranking
 
-When `ap` is `true`, Prebid Server chooses the winning bid of each imp in this order:
+When `ap` is `true` and the request has `ext.prebid.targeting`, Prebid Server chooses the winning bid of each imp in this order:
 
 1. The lower priority wins. The priority of a bid is `priority` of its [deal metadata](#ad-server-deal-metadata) plus the `priority_offsets` value of its bidder. Deal metadata without `priority` counts as 12 plus the `priority_offsets` value. A bid without deal metadata has priority 12 and gets no `priority_offsets` value.
-1. If `ext.prebid.targeting.preferdeals` is `true`, a bid with a `dealid` wins.
+1. If `ext.prebid.targeting.preferdeals` is `true`, a bid with a `dealid` wins. A deal with a priority above 12 has already lost to a bid without deal metadata in the first step.
 1. The higher value wins. The value is `priority_adjusted_cpm` of the deal metadata, then `cpm`, then the bid `price`.
 1. The bidder that comes first in `apb` wins.
 
-The winning bid gets the winner targeting keys, for example `hb_pb` and `hb_bidder`.
+The winning bid gets the winner targeting keys, for example `hb_pb` and `hb_bidder`. The same order sorts the bids of one bidder for [MultiBid](#multibid).
 
 ###### Floor From Deals
 
-With `floor.enabled` in `pre-auction` mode, Prebid Server takes the highest deal value that the bidders in `apb` returned for an imp. If it is above the floor of the imp, it becomes `imp.bidfloor` in the requests to the other bidders and is reported in [`ext.prebid.as.derived_floors`](#ad-server-auction-summary). A deal is not used when its bid is below the floor of the imp or fails bid validation, for example the banner size check. When the account adjusts floors for bid adjustments (`adjust_for_bid_adjustment`), the floor sent to a bidder is divided by its bid adjustment factor. No floor is taken from deals when the request has `ext.prebid.targeting.includebrandcategory`.
+With `floor.enabled` in `pre-auction` mode, Prebid Server takes the highest deal value that the bidders in `apb` returned for an imp. If it is above the floor of the imp, it becomes `imp.bidfloor` in the requests to the other bidders and is reported in [`ext.prebid.as.derived_floors`](#ad-server-auction-summary). A deal is not used when floors enforcement rejects its bid or the bid fails bid validation, for example the banner size check. A deal amount that cannot be converted to the floor currency is skipped with warning code 10999 in `ext.warnings.general`. When the account adjusts floors for bid adjustments (`adjust_for_bid_adjustment`), the floor sent to a bidder is divided by its bid adjustment factor. No floor is taken from deals when the request has `ext.prebid.targeting.includebrandcategory`.
 
 Bids below the floor are rejected only when the [floors feature](/prebid-server/features/pbs-floors.html) is enabled and enforces floors. The bids from the bidders in `apb` are not checked against this floor.
 
@@ -1969,7 +1969,7 @@ With `short_circuit.enabled`, Prebid Server ends the auction when every imp of t
 - the deal `type` is `1` (sponsorship)
 - `short_circuit.max_priority` is set, and the priority of the bid is at or below it
 
-After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `530`. There is no short-circuit when the request has `ext.prebid.targeting.includebrandcategory`.
+After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `530`, which the response shows only with `ext.prebid.returnallbidstatus: true`. There is no short-circuit when the request has `ext.prebid.targeting.includebrandcategory`.
 
 #### OpenRTB Response Extensions
 
@@ -2084,7 +2084,7 @@ This contains the request after the resolution of stored requests and implicit i
 
 `response.ext.debug.as.skipped` (PBS-Go only) lists the bidders left out by a [short-circuit](#short-circuit).
 
-`response.ext.debug.as.phases` (PBS-Go only) has the time in milliseconds that the bidders in `apb` took (`adserver_ms`) and that the other bidders took (`bidders_ms`). It is present in `pre-auction` mode and in `parallel` mode with `short_circuit.enabled`, when the request has a bidder in `apb`. `bidders_ms` is omitted when the other bidders were not called.
+`response.ext.debug.as.phases` (PBS-Go only) has the time in milliseconds that the bidders in `apb` took (`adserver_ms`) and that the other bidders took (`bidders_ms`). It is present in `pre-auction` mode and in `parallel` mode with `short_circuit.enabled`, when the request has a bidder in `apb`. `bidders_ms` is omitted after a short-circuit, when no time was left for the other bidders and when the request has no other bidders.
 
 `response.ext.debug.as.floors` (PBS-Go only) maps an imp id to the deal values considered for the [floor from deals](#floor-from-deals): the `floor` of the request and its `cur`, and the `bidder`, `dealid` and `value` of each deal in that currency.
 
