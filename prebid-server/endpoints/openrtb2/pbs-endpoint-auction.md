@@ -1927,7 +1927,7 @@ Only `ap` and `apb` take effect for now. The other fields are reserved for ranki
 | Attribute | Required? | Description | Example | Type |
 | --- | --- | --- | --- | --- |
 | ap | No | "Allow priority". Nothing in this object takes effect unless `ap` is `true`. Defaults to `false`. | `true` | boolean |
-| apb | No | "Allow priority bidders". The bidder codes trusted to return deal metadata. Deal metadata from any other bidder is removed. A bid returned under an alternate bidder code never keeps deal metadata, even when that code is listed. Codes are compared without case. | `["exampleAdServer"]` | array of strings |
+| apb | No | "Allow priority bidders". The bidder codes trusted to return deal metadata. Deal metadata from any other bidder, or from a bid under an alternate bidder code, is removed. Case insensitive. | `["exampleAdServer"]` | array of strings |
 | mode | No | `parallel` or `pre-auction`. The auction always runs in parallel mode for now. | `"parallel"` | string |
 | tmax_ms | No | Time reserved for the ad server phase in pre-auction mode. | `150` | integer |
 | floor.enabled | No | Raise the imp floor to the highest trusted deal value in pre-auction mode. | `true` | boolean |
@@ -2050,7 +2050,7 @@ This contains the request after the resolution of stored requests and implicit i
 }
 ```
 
-`response.ext.debug.as.stripped` (PBS-Go only) lists each bid whose [deal metadata](#ad-server-deal-metadata) Prebid Server removed, with the reason. It is populated only in debug mode and when the request has `ext.prebid.as.ap: true`. A bid that was rejected before the response, for example by floors, is not listed.
+`response.ext.debug.as.stripped` (PBS-Go only) lists each bid whose [deal metadata](#ad-server-deal-metadata) Prebid Server removed, with the reason. It is populated only in debug mode and when the request has `ext.prebid.as.ap: true`.
 
 ```json5
 "ext": {
@@ -2108,13 +2108,13 @@ An [ad server adapter](#ad-server-adapters) returns deal metadata on each bid in
 Prebid Server does the following with `ext.prebid.deal`:
 
 1. It keeps the object only when the request has `ext.prebid.as.ap: true`, the bidder that Prebid Server called is in `ext.prebid.as.apb`, the bid seat is that bidder and not an alternate bidder code, and the bid has a non-empty `dealid`.
-1. It removes the object when `type` is missing or not an integer from 0 to 4, when a sponsorship or reservation has no valid `cpm`, or when the object is not a JSON object. A field with a wrong type or a number out of range is left out, and the rest of the object is kept. The same applies to a negative `cpm`, `priority_adjusted_cpm` or `on_schedule`. Prebid.js is more lenient here: it reads a `type` that is not an integer as `0` and does not require `cpm`, so a bid that passes in Prebid.js can lose its deal metadata in Prebid Server.
-1. It converts `cpm` and `priority_adjusted_cpm` with the same rate as `price`, so they are in the same currency as `price`. If a static [bid adjustment](#bid-adjustments) rule moves `price` to another currency, these values move to that currency too. Otherwise bid adjustments do not change these values, because they correct the bidder's price and not the values booked in the ad server. If a value cannot be converted, the object is removed.
+1. It removes the object when `type` is missing or not an integer from 0 to 4, when a sponsorship or reservation has no valid `cpm`, or when the object is not a JSON object. An optional field with a wrong type or a negative amount is left out.
+1. It converts `cpm` and `priority_adjusted_cpm` to the currency of `price`. [Bid adjustments](#bid-adjustments) do not change these values.
 1. It does not change `price`, `dealid` or targeting because of deal metadata. A bid whose deal metadata was removed stays in the auction.
-1. It removes the adapter's own `ext.prebid.deal` from the bid before the bid is cached in Prebid Cache. The cached bid does not carry deal metadata.
-1. When the request has `ap: true`, debug is on, and the object was removed, it lists the bid in [`ext.debug.as`](#debug-output). It also returns warning code 10019 with the seat, the bid id and the reason in `ext.warnings.BIDDER`, where `BIDDER` is the bid adapter that made the request. Without `ap`, deal metadata is removed with no warning.
+1. It does not store deal metadata in Prebid Cache.
+1. In debug mode with `ap: true`, it lists a removed object in [`ext.debug.as`](#debug-output) and returns warning code 10019 in `ext.warnings.BIDDER`.
 
-A [stored auction response](#stored-responses) can carry deal metadata, for example to test an ad server setup. Prebid Server applies the same checks to it and keeps the amounts as written, because stored auction responses skip currency conversion. A removed object from a stored auction response is listed in `ext.debug.as` only, without warning 10019.
+A [stored auction response](#stored-responses) can carry deal metadata. Prebid Server applies the same checks to it and does not convert the amounts.
 
 The /openrtb2/amp and /openrtb2/video endpoints return targeting only, so they do not return deal metadata.
 

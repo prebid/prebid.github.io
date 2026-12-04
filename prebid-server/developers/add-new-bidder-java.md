@@ -682,7 +682,7 @@ If you'd like to support Long Form Video Ad Pods, then you'll need to provide th
 Either `.Bids[].BidVideo.PrimaryCategory` or `.Bids[].Bid.Cat` should be provided.
 
 {: .alert.alert-warning :}
-`.Bids[].DealPriority` and its response field `seatbid[].bid[].ext.prebid.dealpriority` are deprecated. They are only compared against the ad pod `minDealTier`, where a higher value wins. Do not use them for deal ranking.
+`.Bids[].DealPriority` and its response field `seatbid[].bid[].ext.prebid.dealpriority` are deprecated. They are used for ad pod deal tiers only.
 
 ##### Metadata
 
