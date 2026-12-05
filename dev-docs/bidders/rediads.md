@@ -29,22 +29,57 @@ sidebarType: 1
 
 | Name       | Scope    | Description                                                  | Example      | Type   |
 | ---------- | -------- | ------------------------------------------------------------ | ------------ | ------ |
-| account_id | required | Account ID generated on the Rediads Platform.                | `'123xyz'`   | string |
-| endpoint   | optional | Only to be used if RediAds team provides you with one.       | `'bidding2'` | string |
-| slot       | optional | Unique identifier for the ad slot generated on the platform. | `'54321'`    | string |
+| account_id | required | Account ID generated on the Rediads Platform.                | `'123xyz'`   | string or integer |
+| endpoint   | optional | Only to be used if RediAds team provides you with one. In Prebid.js it must be a plain sub-domain name. | `'bidding2'` | string |
+| slot       | optional | Unique identifier for the ad slot generated on the platform. | `'54321'`    | string or integer |
 
 ---
 
-## Enabling Test Bids
+## Debugging and Test Bids
 
-To enable test bids for the Rediads Bidder Adapter, append rediads-test-bids to the hash of the page URL.
+Add `#rediads_debug=<options>` to the page URL. Options are comma separated:
 
-For example:
+{: .table .table-bordered .table-striped }
 
-- *Localhost:* [http://localhost:8000/xyz#rediads-test-bid](http://localhost:8000/xyz#rediads-test-bids)
-- *Production URL:* [https://domain.com/page#rediads-test-bid](https://domain.com/page#rediads-test-bids)
+| Option    | Effect                                                                 |
+| --------- | ---------------------------------------------------------------------- |
+| `staging` | Send bids to the RediAds staging endpoint                              |
+| `test`    | Mark the request as a test (`test: 1`) to get test bids                |
+| `raw`     | Send the request body uncompressed, without turning on `pbjs_debug`    |
+| `log`     | Print the RediAds request and response in the browser console          |
+| `all`     | All of the above                                                       |
 
-This will activate test bids for debugging and validation purposes.
+For example: `https://domain.com/page#rediads_debug=test,log`
+
+The older `#rediads-test-bids` and `#rediads-staging` hashes still work.
+
+---
+
+## Gzip
+
+Prebid.js can gzip the request body. It is off by default; turn it on with:
+
+```javascript
+pbjs.setConfig({ rediads: { gzipEnabled: true } });
+```
+
+Prebid.js sends the body uncompressed in debug mode and in browsers without gzip support.
+
+---
+
+## User Sync
+
+In Prebid.js the adapter returns one iframe sync per page, with the GDPR, US Privacy and GPP values when present. Allow iframe syncs for `rediads` to use it:
+
+```javascript
+pbjs.setConfig({
+  userSync: {
+    filterSettings: {
+      iframe: { bidders: ['rediads'], filter: 'include' }
+    }
+  }
+});
+```
 
 ---
 
