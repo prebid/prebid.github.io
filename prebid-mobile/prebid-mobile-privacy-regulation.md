@@ -58,11 +58,11 @@ To ensure proper monetization and relevant targeting, the SDK should be enabled 
 
 {: .table .table-bordered .table-striped }
 
-|                     | deviceAccessConsent= true    | deviceAccessConsent= false     | deviceAccessConsent= undefined        |
-|---------------------|------------------------------|--------------------------------|---------------------------------------|
-|consentRequired=false<br>(gdprApplies = false)|The SDK will read and pass IDFA/AAID info to server. |The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server.|
-|consentRequired=true<br>(gdprApplies = true)|The SDK will read and pass IDFA/AAID info to server. |The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server.|
-|consentRequired=undefined<br>(gdprApplies = undefined)|The SDK will read and pass IDFA/AAID info to server. |The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server.|
+| | deviceAccessConsent= true | deviceAccessConsent= false | deviceAccessConsent= undefined |
+| --- | --- | --- | --- |
+| consentRequired=false<br>(gdprApplies = false) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. |
+| consentRequired=true<br>(gdprApplies = true) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. |
+| consentRequired=undefined<br>(gdprApplies = undefined) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. |
 
 {% capture codeNote %}
   Publishers set the value of `gdprApplies` in `Targeting.shared.subjectToGDPR` and `purposeConsent` in `Targeting.shared.purposeConsents`.
@@ -70,6 +70,22 @@ To ensure proper monetization and relevant targeting, the SDK should be enabled 
   {% endcapture %}
 
 {% include /alerts/alert_important.html content=codeNote %}
+
+#### Trusting the GDPR applicability signal
+
+In the default table above, `deviceAccessConsent = false` stops the SDK from reading the IDFA/AAID even when `gdprApplies = false`. Some CMPs write the `IABTCF_` keys in every region, with `IABTCF_gdprApplies = 0` and an all-zero `IABTCF_PurposeConsents` outside the EEA, so device information is withheld for users who are not subject to GDPR.
+
+Publishers can set `Targeting.shared.trustGDPRApplies = true` on iOS or call `TargetingParams.setTrustGDPRApplies(true)` on Android to make the SDK apply TCF Purpose 1 only where GDPR applies. With the flag set, only the `gdprApplies = false` row changes:
+
+{: .table .table-bordered .table-striped }
+
+| | deviceAccessConsent= true | deviceAccessConsent= false | deviceAccessConsent= undefined |
+| --- | --- | --- | --- |
+| consentRequired=false<br>(gdprApplies = false) | The SDK will read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. |
+| consentRequired=true<br>(gdprApplies = true) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. |
+| consentRequired=undefined<br>(gdprApplies = undefined) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. |
+
+The flag is off by default. Consent strings are sent to Prebid Server unchanged in both modes.
 
 ### Code Samples
 
