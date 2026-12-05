@@ -27,11 +27,11 @@ sidebarType: 1
 
 {: .table .table-bordered .table-striped }
 
-| Name       | Scope    | Description                                                  | Example      | Type   |
-| ---------- | -------- | ------------------------------------------------------------ | ------------ | ------ |
-| account_id | required | Account ID generated on the Rediads Platform.                | `'123xyz'`   | string or integer |
-| endpoint   | optional | Only to be used if RediAds team provides you with one. In Prebid.js it must be a plain sub-domain name. | `'bidding2'` | string |
-| slot       | optional | Unique identifier for the ad slot generated on the platform. | `'54321'`    | string or integer |
+| Name       | Scope    | Description                                                                                             | Example      | Type              |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------- | ------------ | ----------------- |
+| account_id | required | Account ID generated on the Rediads Platform.                                                           | `'123xyz'`   | string or integer |
+| endpoint   | optional | Only to be used if RediAds team provides you with one. In Prebid.js it must be a plain sub-domain name. | `'bidding2'` | string            |
+| slot       | optional | Unique identifier for the ad slot generated on the platform.                                            | `'54321'`    | string or integer |
 
 ---
 
