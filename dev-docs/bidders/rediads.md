@@ -27,11 +27,11 @@ sidebarType: 1
 
 {: .table .table-bordered .table-striped }
 
-| Name       | Scope    | Description                                                                                             | Example      | Type              |
-| ---------- | -------- | ------------------------------------------------------------------------------------------------------- | ------------ | ----------------- |
-| account_id | required | Account ID generated on the Rediads Platform.                                                           | `'123xyz'`   | string or integer |
-| endpoint   | optional | Only to be used if RediAds team provides you with one. In Prebid.js it must be a plain sub-domain name. | `'bidding2'` | string            |
-| slot       | optional | Unique identifier for the ad slot generated on the platform.                                            | `'54321'`    | string or integer |
+| Name       | Scope    | Description                                                  | Example      | Type              |
+| ---------- | -------- | ------------------------------------------------------------ | ------------ | ----------------- |
+| account_id | required | Account ID generated on the Rediads Platform.                | `'123xyz'`   | string or integer |
+| endpoint   | optional | Only to be used if RediAds team provides you with one.       | `'bidding2'` | string            |
+| slot       | optional | Unique identifier for the ad slot generated on the platform. | `'54321'`    | string or integer |
 
 ---
 
@@ -46,10 +46,9 @@ Add `#rediads_debug=<options>` to the page URL. Options are comma separated:
 | `staging` | Send bids to the RediAds staging endpoint                              |
 | `test`    | Mark the request as a test (`test: 1`) to get test bids                |
 | `raw`     | Send the request body uncompressed, without turning on `pbjs_debug`    |
-| `log`     | Print the RediAds request and response in the browser console          |
 | `all`     | All of the above                                                       |
 
-For example: `https://domain.com/page#rediads_debug=test,log`
+For example: `https://domain.com/page#rediads_debug=test,raw`
 
 The older `#rediads-test-bids` and `#rediads-staging` hashes still work.
 
@@ -57,10 +56,12 @@ The older `#rediads-test-bids` and `#rediads-staging` hashes still work.
 
 ## Gzip
 
-Prebid.js can gzip the request body. It is off by default; turn it on with:
+Prebid.js can gzip the request body. It is off by default; turn it on with bidder settings:
 
 ```javascript
-pbjs.setConfig({ rediads: { gzipEnabled: true } });
+pbjs.bidderSettings = {
+  rediads: { gzipEnabled: true }
+};
 ```
 
 Prebid.js sends the body uncompressed in debug mode and in browsers without gzip support.
