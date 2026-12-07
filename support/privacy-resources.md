@@ -28,6 +28,7 @@ technical protocols for the US as a whole and for each state that has privacy re
 
 - [Prebid.js support for GPP](/dev-docs/modules/consentManagementGpp.html) - GPP is just a container that can hold specific regional protocols.
 - [Prebid US Compliance Support](/features/mspa-usnat.html) - if you do business in the United States, you should talk to your lawyers about whether Prebid's US Compliance modules would be useful in helping to achieve your company's privacy policies.
+- [Video Page URL](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL) - limits the page URL sent with bid requests for video-only ad units to the site's home page. Some publishers have asked for this because of concerns about how the Video Privacy Protection Act (VPPA) might be interpreted.
 
 {: .alert.alert-warning :}
 The 'US Privacy' approach has been deprecated by both the IAB and Prebid.

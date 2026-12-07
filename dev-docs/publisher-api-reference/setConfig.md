@@ -417,7 +417,7 @@ pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 
 ### Video Page URL
 
-Limit the page URL sent with bid requests for video-only ad units to the site's home page, and remove fields that describe the page content. Some publishers have asked for this because of concerns about how the Video Privacy Protection Act might be interpreted.
+Limit the page URL sent with bid requests for video-only ad units to the site's home page, and remove fields that describe the page content. Some publishers have asked for this because of concerns about how the Video Privacy Protection Act (VPPA) might be interpreted.
 
 ```javascript
 pbjs.setConfig({
