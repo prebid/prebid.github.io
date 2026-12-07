@@ -413,6 +413,44 @@ Override the Prebid.js page referrer for some bidders.
 pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 ```
 
+<a name="setConfig-Video-Page-URL"></a>
+
+### Video Page URL
+
+Limit the page URL sent with bid requests for video-only ad units to the site's home page, and remove fields that describe the page content. Some publishers have asked for this because of concerns about how the Video Privacy Protection Act might be interpreted.
+
+```javascript
+pbjs.setConfig({
+  videoPageUrl: {
+    scope: 'anyVideoOnly',
+    gamVideo: true
+  }
+});
+```
+
+{: .table .table-bordered .table-striped }
+| Param | Type | Description | Example |
+| --- | --- | --- | --- |
+| scope | String | Required to turn this on. `'anyVideoOnly'` reduces a bidder's request if it includes at least one video-only ad unit; any display ad units in the same request get the home page too. `'allVideoOnly'` reduces a bidder's request only if every ad unit in it is video-only. | `'anyVideoOnly'` |
+| gamVideo | Boolean | Optional, default `false`. When `true`, the [GAM video module](/dev-docs/modules/dfp_video.html) uses the home page for the `url` and `description_url` parameters of the VAST tag it builds for a video-only ad unit. A `description_url` you supply yourself is not changed. | `true` |
+
+An ad unit is video-only when its `mediaTypes` has `video` and no other media type.
+
+In a reduced bidder request:
+
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
+* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.keywords`, `ortb2.site.kwarray`, `ortb2.site.content.url`, `ortb2.site.content.title`, `ortb2.site.content.keywords` and `ortb2.site.content.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other fields are kept.
+* The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
+
+Other bidders' requests, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, so the scope applies to all the ad units in that request: with `'anyVideoOnly'`, the whole Prebid Server request is reduced if any of its ad units is video-only.
+
+Some things are not covered:
+
+* Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
+* User syncs and analytics adapters that read the page URL themselves are not affected.
+
 <a name="setConfig-Price-Granularity"></a>
 
 ### Price Granularity
