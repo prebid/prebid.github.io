@@ -177,6 +177,14 @@
   subgroup: 0
 
 - sbSecId: 1
+  title: Using Prebid.js with TypeScript
+  link: /dev-docs/typescript.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 0
+
+- sbSecId: 1
   title: Basic Impression Flow
   link: /prebid/prebidjs-flow-video.html
   isHeader: 0
@@ -467,6 +475,14 @@
   subgroup: 4
 
 - sbSecId: 1
+  title: Sending Analytics Events on Page Hide
+  link: /dev-docs/analytics-page-hide.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 4
+
+- sbSecId: 1
   title: How to Add A Real Time Data submodule
   link: /dev-docs/add-rtd-submodule.html
   isHeader: 0
@@ -702,6 +718,14 @@
 - sbSecId: 2
   title: Getting Started With Prebid Mobile
   link: /prebid-mobile/prebid-mobile-getting-started.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 0
+
+- sbSecId: 2
+  title: Flutter Integration
+  link: /prebid-mobile/flutter-integration.html
   isHeader: 0
   isSectionHeader: 0
   sectionTitle:
