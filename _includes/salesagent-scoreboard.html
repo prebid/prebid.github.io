@@ -36,11 +36,12 @@
 
 <div class="table-responsive" role="region" aria-labelledby="salesagent-use-case-caption" tabindex="0">
   <table class="table table-bordered table-sm">
-    <caption id="salesagent-use-case-caption" style="caption-side: top;">Coverage by use case</caption>
+    <caption id="salesagent-use-case-caption" style="caption-side: top;">Coverage by use case. Rows are shaded by the share of scenarios passing: green for all, yellow for 80% or more, orange for 50% or more, red below 50%.</caption>
     <thead>
       <tr>
         <th scope="col">Use case</th>
         <th scope="col" class="text-right">Scenarios</th>
+        <th scope="col" class="text-right">Passing %</th>
         {%- for status in scoreboard.statuses %}
         <th scope="col" class="text-right">{{ status.label | escape }}</th>
         {%- endfor %}
@@ -50,12 +51,16 @@
       {%- assign use_cases = scoreboard.features | group_by: "use_case" %}
       {%- for use_case in use_cases %}
       {%- assign scenario_count = 0 %}
+      {%- assign passing_count = 0 %}
       {%- for feature in use_case.items %}
         {%- assign scenario_count = scenario_count | plus: feature.scenarios %}
+        {%- assign passing_count = passing_count | plus: feature.passing %}
       {%- endfor %}
-      <tr>
+      {%- include salesagent-scoreboard-rating.html passing=passing_count scenarios=scenario_count %}
+      <tr style="background-color: {{ rating_color }};">
         <th scope="row">{{ use_case.name | escape }}</th>
         <td class="text-right">{{ scenario_count }}</td>
+        <td class="text-right">{{ passing_percent }}%</td>
         {%- for status in scoreboard.statuses %}
           {%- assign status_count = 0 %}
           {%- for feature in use_case.items %}
@@ -67,9 +72,11 @@
       {%- endfor %}
     </tbody>
     <tfoot>
-      <tr>
+      {%- include salesagent-scoreboard-rating.html passing=scoreboard.totals.passing scenarios=scoreboard.totals.scenarios %}
+      <tr style="background-color: {{ rating_color }};">
         <th scope="row">Total</th>
         <td class="text-right">{{ scoreboard.totals.scenarios }}</td>
+        <td class="text-right">{{ passing_percent }}%</td>
         {%- for status in scoreboard.statuses %}
         <td class="text-right">{{ scoreboard.totals[status.id] }}</td>
         {%- endfor %}
