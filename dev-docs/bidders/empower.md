@@ -30,15 +30,15 @@ endpoint_compression: false
 sidebarType: 1
 ---
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name          | Scope    | Description                | Example                                   | Type      |
-|---------------|----------|----------------------------|--------------------------------------     |-----------|
-| `zone`        | required | provided zone ID from Empower                    | `12456`                              | `int`  |
-| `site`  | optional | provided Site Code from Empower    | `"empower_net"`                              | `string`  |
+| Name   | Scope    | Description                     | Example         | Type     |
+|--------|----------|---------------------------------|-----------------|----------|
+| `zone` | required | Provided zone ID from Empower   | `12456`         | `int`    |
+| `site` | optional | Provided site code from Empower | `"empower_net"` | `string` |
 
-### Test Parameters
+## Test Parameters
 
 ```javascript
 var adUnits = [
