@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+  schedule:
+    - cron: '23 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      # Refresh on every build so a docs push cannot restore the checked-in snapshot
+      # over a newer scheduled deployment. No commits or cross-repository token needed.
+      - name: Refresh Sales Agent coverage
+        run: node .github/scripts/refresh-salesagent-scoreboard.js
 
       - uses: ruby/setup-ruby@v1
         with:

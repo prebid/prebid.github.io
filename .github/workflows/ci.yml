@@ -45,6 +45,8 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
+      - name: Check Sales Agent scoreboard ingestion
+        run: node .github/scripts/test-salesagent-scoreboard.js
       - run: bundle exec jekyll build
       - name: Build search index
         run: npx -y pagefind@1.5.2 --site _site
