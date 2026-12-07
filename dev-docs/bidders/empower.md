@@ -53,7 +53,7 @@ var adUnits = [
       bids: [{
          bidder: 'empower',
          params: {
-            tagId: 123456
+            zone: 123456
          }
        }]
    },
@@ -68,7 +68,7 @@ var adUnits = [
         bids: [{
             bidder: 'empower',
             params: {
-               tagId: 123456
+               zone: 123456
             }
         }]
     },
@@ -86,7 +86,7 @@ var adUnits = [
         bids: [{
             bidder: 'empower',
             params: {
-               tagId: 123456
+               zone: 123456
             }
         }]
     };
