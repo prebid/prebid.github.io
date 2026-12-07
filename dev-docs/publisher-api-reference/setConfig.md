@@ -432,7 +432,7 @@ pbjs.setConfig({
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
 | scope | String | Required to turn this on. `'anyVideoOnly'` reduces a bidder's request if it includes at least one video-only ad unit; any display ad units in the same request get the home page too. `'allVideoOnly'` reduces a bidder's request only if every ad unit in it is video-only. | `'anyVideoOnly'` |
-| gamVideo | Boolean | Optional, default `false`. When `true`, the [GAM video module](/dev-docs/modules/dfp_video.html) uses the home page for the `url` and `description_url` parameters of the VAST tag it builds for a video-only ad unit. A `description_url` you supply yourself is not changed. | `true` |
+| gamVideo | Boolean | Optional, default `false`. When `true` and `scope` is set, the [GAM video module](/dev-docs/modules/dfp_video.html) uses the home page for the `url` and `description_url` parameters of the VAST tag it builds for a video-only ad unit. A `description_url` you supply yourself is not changed. | `true` |
 
 An ad unit is video-only when its `mediaTypes` has `video` and no other media type.
 
