@@ -425,6 +425,11 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `numIframes`: the number of iFrames.
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
+* `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, and it does not reflect the `pageUrl` setting.
+* `frameRef`: the referrer of the window Prebid runs in (`document.referrer`), or null when it is empty. When Prebid runs in an iframe this is usually the embedding page's URL.
+* `pageUrlReduced`: true when the publisher has limited the page URL for this request with the [`videoPageUrl`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL) setting. The URLs above are then the site's home page and the referrers are null; adapters should not try to recover the page URL in other ways.
+
+Adapters that need the URL or referrer of their own frame should read `frameLocation` and `frameRef` instead of `window.location` and `document.referrer`, so that publisher settings that limit the page URL also apply to them.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
