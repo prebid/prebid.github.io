@@ -56,13 +56,16 @@ test('other relative links point at GitHub at the release tag; absolute links ar
   assert.equal(rewrite('[`src/app.py`](../src/app.py)'), `[\`src/app.py\`](${blob('src/app.py')})`);
   assert.equal(rewrite('[dev](development/)'), `[dev](https://github.com/prebid/salesagent/tree/${TAG}/docs/development)`);
   assert.equal(rewrite('![flow](images/flow.png)'), `![flow](https://raw.githubusercontent.com/prebid/salesagent/${TAG}/docs/images/flow.png)`);
+  assert.equal(rewrite('![flow][diagram]\n\n[Diagram]: images/flow.png'),
+    `![flow][diagram]\n\n[Diagram]: https://raw.githubusercontent.com/prebid/salesagent/${TAG}/docs/images/flow.png`);
+  assert.equal(rewrite('[arch][a]\n\n[a]: development/architecture.md'), `[arch][a]\n\n[a]: ${blob('docs/development/architecture.md')}`);
   for (const link of ['[x](https://example.com/a.md)', '[x](mailto:a@example.com)', '<https://example.com>']) {
     assert.equal(rewrite(link), link);
   }
 });
 
 test('links inside code are left alone', () => {
-  const code = '```md\n[x](missing.md)\n```\n`[y](missing.md)`\n- item\n\n    ~~~\n    [z](missing.md)\n    ~~~';
+  const code = '```md\n[x](missing.md)\n```\n`[y](missing.md)`\n- item\n\n    ~~~\n    [z](missing.md)\n    ~~~\n\n> ~~~md\n> [q](missing.md)\n> ~~~';
   assert.equal(rewrite(code), code);
 });
 
@@ -79,6 +82,8 @@ test('GitHub alerts become site alerts; unknown alert syntax fails', () => {
   assert.match(convertAlerts('> [!WARNING]\n> Careful', 'x.md'), /alert-warning/);
   assert.match(convertAlerts('> [!CAUTION]\n> Careful', 'x.md'), /alert-danger/);
   assert.equal(convertAlerts('```\n> [!NOTE]\n```', 'x.md'), '```\n> [!NOTE]\n```');
+  assert.equal(convertAlerts('> [!TIP]\n> ```sh\n> run\n> ```', 'x.md'),
+    '\n<div class="alert alert-success" role="alert" markdown="1">\n```sh\nrun\n```\n</div>\n');
   assert.equal(convertAlerts('> Plain quote', 'x.md'), '> Plain quote');
   assert.throws(() => convertAlerts('> [!SUMMARY]\n> x', 'x.md'), /unsupported GitHub alert/);
   assert.throws(() => convertAlerts('> [!NOTE] inline text', 'x.md'), /unsupported GitHub alert/);

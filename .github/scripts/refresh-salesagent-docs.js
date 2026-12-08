@@ -73,11 +73,11 @@ function slug(text) {
     .replace(/ /g, '-');
 }
 
-// true for each line outside fenced code blocks.
+// true for each line outside fenced code blocks, including fences inside blockquotes.
 function proseLines(lines) {
   let fence = null;
   return lines.map(line => {
-    const marker = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    const marker = line.replace(/^(?:\s*>)+/, '').match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
       return false;
@@ -169,12 +169,24 @@ function createLinkResolver({ tag, entries, tree, sources }) {
 
 const INLINE_LINK = /(!?)\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*(<[^>\n]*>|[^\s()]+)(\s+"[^"]*")?\s*\)/g;
 
+const referenceLabel = label => label.trim().replace(/\s+/g, ' ').toLowerCase();
+
 function rewriteLinks(markdown, from, resolve) {
-  return mapProse(markdown.split('\n'), line => withoutCodeSpans(line, text => {
-    const definition = text.match(/^( {0,3}\[(?!\^)[^\]]+\]:\s*)(<[^>]*>|\S+)(.*)$/);
+  const lines = markdown.split('\n');
+  // Reference definitions used by images (`![alt][label]`, `![label]`) resolve as images.
+  const imageLabels = new Set();
+  mapProse(lines, line => withoutCodeSpans(line, text => {
+    for (const [, alt, label] of text.matchAll(/!\[((?:[^[\]]|\[[^[\]]*\])*)\](?:\[([^\]]*)\])?(?!\()/g)) {
+      imageLabels.add(referenceLabel(label || alt));
+    }
+    return text;
+  }));
+  return mapProse(lines, line => withoutCodeSpans(line, text => {
+    const definition = text.match(/^( {0,3}\[((?!\^)[^\]]+)\]:\s*)(<[^>]*>|\S+)(.*)$/);
     if (definition) {
-      const url = definition[2].replace(/^<|>$/g, '');
-      return `${definition[1]}${resolve(url, from)}${definition[3]}`;
+      const [, prefix, label, target, rest] = definition;
+      const url = resolve(target.replace(/^<|>$/g, ''), from, { image: imageLabels.has(referenceLabel(label)) });
+      return `${prefix}${url}${rest}`;
     }
     return text
       .replace(INLINE_LINK, (_, bang, label, target, title = '') => {
@@ -194,7 +206,7 @@ function convertAlerts(markdown, from) {
   const out = [];
   let open = false;
   lines.forEach((line, index) => {
-    if (open && prose[index] && /^ {0,3}>/.test(line)) {
+    if (open && /^ {0,3}>/.test(line)) {
       out.push(line.replace(/^ {0,3}> ?/, ''));
       return;
     }
