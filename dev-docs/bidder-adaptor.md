@@ -685,14 +685,11 @@ Sample data passed to this function:
   },
   "adUnitCode": "div-gpt-ad-1460505748561-0",
   "timeout": 3000,
-  "auctionId": "18fd8b8b0bd757",
-  "refererInfo": {
-    ...
-  }
+  "auctionId": "18fd8b8b0bd757"
 }]
 ```
 
-Each entry also carries the `refererInfo` of the bidder request it came from, so a timeout report can use the same (possibly [reduced](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL)) page URL as the request instead of reading `window.location`.
+Each entry also has a `refererInfo` property: the `refererInfo` of the bidder request it came from, so a timeout report can use the same (possibly [reduced](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL)) page URL as the request instead of reading `window.location`. It is not enumerable, so it is left out when the data is serialized (for example with `JSON.stringify`); read it explicitly if you need it.
 
 ### Registering on Bid Won
 
