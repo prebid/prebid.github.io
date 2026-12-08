@@ -23,11 +23,11 @@ pbs: false
 sidebarType: 1
 ---
 
-### Note
+## Note
 
 The Pub Premier adapter requires setup and approval from Pub Premier. Please reach out to [prebid@pubpremier.me](mailto:prebid@pubpremier.me) to get your website ID.
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
 
@@ -36,7 +36,7 @@ The Pub Premier adapter requires setup and approval from Pub Premier. Please rea
 | `siteId` | required | Pub Premier website ID (UUID), shown in the Pub Premier portal | `'0eef23e4-e42e-45d4-b411-9e3a95ca13e1'` | `string` |
 | `test` | optional | Test mode: always returns a sample 0.50 USD bid that is never paid | `true` | `boolean` |
 
-### Example Ad Unit
+## Example Ad Unit
 
 ```javascript
 var adUnits = [{
