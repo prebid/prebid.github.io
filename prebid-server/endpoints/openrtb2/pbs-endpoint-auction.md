@@ -1970,7 +1970,7 @@ With `short_circuit.enabled`, Prebid Server ends the auction when every imp of t
 - the deal `type` is `1` (sponsorship)
 - `short_circuit.max_priority` is set, and the priority of the bid is at or below it
 
-After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `530`, which the response shows only with `ext.prebid.returnallbidstatus: true`. There is no short-circuit when the request has `ext.prebid.targeting.includebrandcategory`.
+After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `203`, which the response shows only with `ext.prebid.returnallbidstatus: true`. There is no short-circuit when the request has `ext.prebid.targeting.includebrandcategory`.
 
 #### OpenRTB Response Extensions
 
@@ -2246,6 +2246,7 @@ The codes currently returned:
 | 200 | Request Blocked - General | Java | This impression not sent to the bid adapter for an unspecified reason. |
 | 201 | Request Blocked - Unsupported Channel (app/site/dooh) | Java | The request was not sent to the bidder because they don’t support site, app, or dooh. |
 | 202 | Request Blocked due to mediatype | Java | This impression not sent to the bid adapter because it doesn't support the requested mediatype. |
+| 203 | Request Blocked - Optimized | Go | The bidder was left out by a [short-circuit](#short-circuit). |
 | 204 | Request Blocked - Privacy | Java | The bidder was not called due to TCF Purpose 2. |
 | 300 | Response Rejected - General | Go + Java | The bid response was rejected for an unspecified reason. See warnings in debug mode. (Mostly caused by DSA validation rules) |
 | 301 | Response Rejected - Below Floor | Java | The bid response did not meet the floor for this impression. |
@@ -2254,7 +2255,6 @@ The codes currently returned:
 | 351 | Response Rejected - Invalid Creative (Size Not Allowed) | Both | The bid response banner size exceeds the max size, when creative validation is enabled. |
 | 352 | Response Rejected - Invalid Creative (Not Secure) | Both | The bid response adm does not use https, when secure markup validation is enabled. |
 | 356 | Response Rejected - Invalid Creative (Advertiser Blocked) | Java | The ortbblocking module enforced a bid response due to badv. |
-| 530 | Request Skipped - Ad Server Short-Circuit | Go | The bidder was left out by a [short-circuit](#short-circuit). |
 
 See the [IAB's Seat Non-Bid OpenRTB Extension](https://github.com/InteractiveAdvertisingBureau/openrtb/blob/main/extensions/community_extensions/seat-non-bid.md) for the full list of status codes that may be supported in the future.
 
