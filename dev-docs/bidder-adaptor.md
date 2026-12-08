@@ -685,9 +685,14 @@ Sample data passed to this function:
   },
   "adUnitCode": "div-gpt-ad-1460505748561-0",
   "timeout": 3000,
-  "auctionId": "18fd8b8b0bd757"
+  "auctionId": "18fd8b8b0bd757",
+  "refererInfo": {
+    ...
+  }
 }]
 ```
+
+Each entry also carries the `refererInfo` of the bidder request it came from, so a timeout report can use the same (possibly [reduced](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL)) page URL as the request instead of reading `window.location`.
 
 ### Registering on Bid Won
 
