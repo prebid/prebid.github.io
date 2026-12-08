@@ -2161,7 +2161,7 @@ An [ad server adapter](#ad-server-adapters) returns deal metadata on each bid in
 Prebid Server does the following with `ext.prebid.deal`:
 
 1. It keeps the object only when the request has `ext.prebid.as.ap: true`, the bidder that Prebid Server called is in `ext.prebid.as.apb`, the bid seat is that bidder and not an alternate bidder code, and the bid has a non-empty `dealid`.
-1. It removes the object when `type` is missing or not an integer from 0 to 4, when a sponsorship or reservation has no valid `cpm`, or when the object is not a JSON object. An optional field with a wrong type or a negative amount is not used. Prebid Server returns it, and any field that is not in the table above, as the bidder sent it.
+1. It removes the object when `type` is missing or not an integer from 0 to 4, when a sponsorship or reservation has no valid `cpm`, or when the object is not a JSON object. An optional field with a wrong type or a negative amount is removed. Prebid Server returns any field that is not in the table above as the bidder sent it.
 1. It converts `cpm` and `priority_adjusted_cpm` to the currency of `price`. [Bid adjustments](#bid-adjustments) do not change these values.
 1. It does not change `price` or `dealid` because of deal metadata. Deal metadata is used for [bid ranking](#bid-ranking). A bid whose deal metadata was removed stays in the auction.
 1. It does not store deal metadata in Prebid Cache.
