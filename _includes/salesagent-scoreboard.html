@@ -23,6 +23,13 @@
     {%- endfor %}
   </tbody>
 </table>
+{%- if scoreboard.unoffered_use_cases.size > 0 %}
+<p>
+  Of the {{ scoreboard.totals.not_collected }} scenarios not collected, {{ scoreboard.offered_totals.not_collected }} are in
+  features Sales Agent ships and {{ scoreboard.unoffered_not_collected }} are in features it does not implement yet.
+  Those use cases are listed in their own table below.
+</p>
+{%- endif %}
 
 <details>
   <summary>What the statuses mean</summary>
@@ -48,7 +55,8 @@
       </tr>
     </thead>
     <tbody>
-      {%- assign use_cases = scoreboard.features | group_by: "use_case" %}
+      {%- assign offered_features = scoreboard.features | where_exp: "feature", "feature.offered != false" %}
+      {%- assign use_cases = offered_features | group_by: "use_case" %}
       {%- for use_case in use_cases %}
       {%- assign scenario_count = 0 %}
       {%- assign passing_count = 0 %}
@@ -82,18 +90,51 @@
       {%- endfor %}
     </tbody>
     <tfoot>
-      {%- include salesagent-scoreboard-rating.html passing=scoreboard.totals.passing scenarios=scoreboard.totals.scenarios %}
+      {%- assign offered_totals = scoreboard.offered_totals | default: scoreboard.totals %}
+      {%- include salesagent-scoreboard-rating.html passing=offered_totals.passing scenarios=offered_totals.scenarios %}
       <tr style="background-color: {{ rating_color }};">
         <th scope="row">Total</th>
-        <td class="text-right">{{ scoreboard.totals.scenarios }}</td>
+        <td class="text-right">{{ offered_totals.scenarios }}</td>
         <td class="text-right">{{ passing_percent }}%</td>
         {%- for status in scoreboard.statuses %}
-        <td class="text-right">{{ scoreboard.totals[status.id] }}</td>
+        <td class="text-right">{{ offered_totals[status.id] }}</td>
         {%- endfor %}
       </tr>
     </tfoot>
   </table>
 </div>
+{%- if scoreboard.unoffered_use_cases.size > 0 %}
+
+<div class="table-responsive" role="region" aria-labelledby="salesagent-unoffered-caption" tabindex="0">
+  <table class="table table-bordered table-sm">
+    <caption id="salesagent-unoffered-caption" style="caption-side: top;">Not yet implemented in Sales Agent ({{ scoreboard.unoffered_scenarios }} scenarios). Sales Agent does not offer any of these use cases' AdCP tools, so their scenarios have nothing to run against. They are not failures and are not shaded.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Use case</th>
+        <th scope="col" class="text-right">Scenarios</th>
+        <th scope="col">Tools not offered</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for row in scoreboard.unoffered_use_cases %}
+      {%- assign use_case_info = site.data.salesagent_use_cases[row.use_case] %}
+      <tr style="background-color: #ffffff;">
+        <th scope="row" style="font-weight: normal;">
+          {%- if use_case_info %}
+          <strong>{{ use_case_info.title | escape }}</strong><br>
+          <small class="text-muted">{{ row.use_case | escape }}</small>
+          {%- else %}
+          <strong>{{ row.use_case | escape }}</strong>
+          {%- endif %}
+        </th>
+        <td class="text-right">{{ row.scenarios }}</td>
+        <td>{% for tool in row.missing_tools %}<code>{{ tool | escape }}</code>{% unless forloop.last %}, {% endunless %}{% endfor %}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endif %}
 {%- else -%}
 <p>Testing coverage is unavailable here. See the full JSON scoreboard linked above.</p>
 {%- endif %}

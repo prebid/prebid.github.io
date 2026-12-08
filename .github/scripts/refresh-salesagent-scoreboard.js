@@ -25,13 +25,7 @@ function validateCounts(counts, label) {
 
 function summarizeScoreboard(board) {
   assert.equal(board.schema_version, 1, 'Unsupported Sales Agent scoreboard schema');
-  assert.equal(board.repository, REPOSITORY, 'Unexpected scoreboard repository');
-  assert(typeof board.generated_at === 'string' && board.generated_at.endsWith('Z') &&
-    Number.isFinite(Date.parse(board.generated_at)), 'Invalid generation timestamp');
-  assert.match(board.commit, /^[a-f0-9]{40}$/, 'Invalid source commit');
-  assert.match(board.run_id, /^\d+$/, 'Invalid CI run id');
-  assert.equal(board.commit_url, `https://github.com/${REPOSITORY}/commit/${board.commit}`, 'Invalid commit URL');
-  assert.equal(board.run_url, `https://github.com/${REPOSITORY}/actions/runs/${board.run_id}`, 'Invalid CI run URL');
+  validateSource(board, 'scoreboard');
   assert(Array.isArray(board.statuses), 'Missing status definitions');
   assert.deepEqual(board.statuses.map(status => status.id).sort(), [...STATUSES].sort(), 'Unexpected status definitions');
   for (const status of board.statuses) {
@@ -50,12 +44,161 @@ function summarizeScoreboard(board) {
     featureNames.add(feature.feature);
     assert(typeof feature.use_case === 'string' && feature.use_case.length > 0, 'Missing use case');
     validateCounts(feature, feature.feature);
+    // `offered` is absent from boards published before it existed: those count as offered.
+    assert(feature.offered === undefined || typeof feature.offered === 'boolean', `${feature.feature}.offered: expected a boolean`);
+    assert(feature.missing_tools === undefined || Array.isArray(feature.missing_tools), `${feature.feature}.missing_tools: expected a list`);
     for (const key of COUNTS) totals[key] += feature[key];
   }
   for (const key of COUNTS) assert.equal(totals[key], board.totals[key], `Feature counts disagree with totals.${key}`);
 
   const { schema_version, generated_at, repository, commit, commit_url, run_id, run_url, statuses, totals: counts, features } = board;
-  return { schema_version, generated_at, repository, commit, commit_url, run_id, run_url, statuses, totals: counts, features };
+  return {
+    schema_version, generated_at, repository, commit, commit_url, run_id, run_url, statuses, totals: counts, features,
+    ...splitByOffering(features),
+  };
+}
+
+// The main table covers use cases Sales Agent ships; a use case whose tools it does not
+// offer at all gets its own table, since its scenarios have nothing to run against.
+function splitByOffering(features) {
+  const offeredTotals = Object.fromEntries(COUNTS.map(key => [key, 0]));
+  const unoffered = new Map();
+  for (const feature of features) {
+    if (feature.offered !== false) {
+      for (const key of COUNTS) offeredTotals[key] += feature[key];
+      continue;
+    }
+    const row = unoffered.get(feature.use_case) || { use_case: feature.use_case, scenarios: 0, not_collected: 0, missing_tools: [] };
+    row.scenarios += feature.scenarios;
+    row.not_collected += feature.not_collected;
+    row.missing_tools = [...new Set([...row.missing_tools, ...(feature.missing_tools || [])])].sort();
+    unoffered.set(feature.use_case, row);
+  }
+  const unofferedUseCases = [...unoffered.values()].sort((a, b) => a.use_case.localeCompare(b.use_case));
+  return {
+    offered_totals: offeredTotals,
+    unoffered_use_cases: unofferedUseCases,
+    unoffered_scenarios: unofferedUseCases.reduce((total, row) => total + row.scenarios, 0),
+    unoffered_not_collected: unofferedUseCases.reduce((total, row) => total + row.not_collected, 0),
+  };
+}
+
+// The storyboard conformance board, published beside scoreboard.json from the same CI
+// run once prebid/salesagent publishes it. Until then the source is a 404, and the
+// page says "not yet published" instead of failing the build.
+const STORYBOARD_SOURCE = `https://raw.githubusercontent.com/${REPOSITORY}/coverage-scoreboard/storyboard.json`;
+const STORYBOARD_DESTINATION = path.resolve(__dirname, '../../_data/salesagent_storyboard.json');
+const NOT_PUBLISHED = { published: false };
+// Items shown in the "build next" list; the full roadmap stays upstream.
+const BUILD_NEXT_LIMIT = 10;
+const STEP_COUNTS = ['passed', 'failed', 'skipped'];
+
+function validateSource(board, label) {
+  assert.equal(board.repository, REPOSITORY, `${label}: unexpected repository`);
+  assert(typeof board.generated_at === 'string' && board.generated_at.endsWith('Z') &&
+    Number.isFinite(Date.parse(board.generated_at)), `${label}: Invalid generation timestamp`);
+  assert.match(board.commit, /^[a-f0-9]{40}$/, `${label}: Invalid source commit`);
+  assert.match(board.run_id, /^\d+$/, `${label}: Invalid CI run id`);
+  assert.equal(board.commit_url, `https://github.com/${REPOSITORY}/commit/${board.commit}`, `${label}: Invalid commit URL`);
+  assert.equal(board.run_url, `https://github.com/${REPOSITORY}/actions/runs/${board.run_id}`, `${label}: Invalid CI run URL`);
+}
+
+function validateStepCounts(counts, label) {
+  assert(counts && typeof counts === 'object', `${label}: missing counts`);
+  for (const key of STEP_COUNTS) {
+    assert(Number.isSafeInteger(counts[key]) && counts[key] >= 0, `${label}.${key}: expected a non-negative integer`);
+  }
+}
+
+function stepCounts(protocols, names) {
+  const out = {};
+  for (const name of names) {
+    const counts = protocols[name];
+    out[name] = counts ? Object.fromEntries(STEP_COUNTS.map(key => [key, counts[key]])) : null;
+  }
+  return out;
+}
+
+function summarizeStoryboard(board) {
+  assert.equal(board.schema_version, 1, 'Unsupported Sales Agent storyboard schema');
+  validateSource(board, 'storyboard');
+  assert.equal(typeof board.measured, 'boolean', 'Missing storyboard measured flag');
+  assert.match(board.adcp_version, /^\d+\.\d+\.\d+/, 'Invalid AdCP version');
+  assert(Array.isArray(board.protocols), 'Missing storyboard protocols');
+  assert(Array.isArray(board.scores) && board.scores.length === board.protocols.length, 'Scores must cover every protocol');
+  for (const score of board.scores) {
+    assert(board.protocols.includes(score.protocol), `Unexpected protocol ${score.protocol}`);
+    validateStepCounts(score, `scores.${score.protocol}`);
+    assert(Number.isSafeInteger(score.storyboards) && score.storyboards >= 0, `scores.${score.protocol}.storyboards`);
+  }
+  assert(!board.measured || board.scores.length > 0, 'A measured board must carry scores');
+
+  assert(Array.isArray(board.skip_reasons), 'Missing skip reasons');
+  const skipReasons = board.skip_reasons.map(row => {
+    assert(typeof row.reason === 'string' && row.reason.length > 0, 'Missing skip reason');
+    assert(Number.isSafeInteger(row.total) && row.total >= 0, `skip_reasons.${row.reason}.total`);
+    const byProtocol = Object.fromEntries(board.protocols.map(name => [name, row.by_protocol[name] || 0]));
+    return { reason: row.reason, description: row.description || null, total: row.total, by_protocol: byProtocol };
+  });
+
+  assert(Array.isArray(board.areas), 'Missing storyboard areas');
+  const areas = board.areas.map(area => {
+    assert(typeof area.track === 'string' && area.track.length > 0, 'Missing area track');
+    for (const counts of Object.values(area.protocols)) validateStepCounts(counts, `areas.${area.track}`);
+    return {
+      track: area.track,
+      label: area.label || area.track,
+      protocols: stepCounts(area.protocols, board.protocols),
+      storyboards: area.storyboards.map(storyboard => {
+        for (const counts of Object.values(storyboard.protocols)) {
+          validateStepCounts(counts, `areas.${area.track}.${storyboard.storyboard_id}`);
+        }
+        return { storyboard_id: storyboard.storyboard_id, protocols: stepCounts(storyboard.protocols, board.protocols) };
+      }),
+    };
+  });
+
+  assert(board.roadmap && Array.isArray(board.roadmap.items), 'Missing storyboard roadmap');
+  assert(Array.isArray(board.build_next), 'Missing build-next list');
+  const buildNext = board.build_next.slice(0, BUILD_NEXT_LIMIT).map(item => {
+    assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing build-next storyboard');
+    assert(['failing', 'untested_tracked', 'untested_untracked'].includes(item.reason), `Unexpected build-next reason ${item.reason}`);
+    assert(Array.isArray(item.tracking_issues) && item.tracking_issues.every(Number.isSafeInteger), 'Invalid tracking issues');
+    return {
+      storyboard: item.storyboard,
+      reason: item.reason,
+      checks: item.checks,
+      tracking_issues: item.tracking_issues,
+      note: item.note || null,
+    };
+  });
+  const roadmap = {
+    on_path: board.roadmap.items.length,
+    ungradable: board.roadmap.items.filter(item => item.status === 'ungradable').length,
+    failing: board.roadmap.items.filter(item => item.status === 'failing').length,
+    build_next_total: board.build_next.length,
+  };
+
+  const { schema_version, generated_at, repository, commit, commit_url, run_id, run_url, adcp_version, measured, protocols, scores } = board;
+  return {
+    published: true, schema_version, generated_at, repository, commit, commit_url, run_id, run_url, adcp_version,
+    measured, protocols,
+    scores: scores.map(({ protocol, passed, failed, skipped, storyboards }) => ({ protocol, passed, failed, skipped, storyboards })),
+    skip_reasons: skipReasons, areas, roadmap, build_next: buildNext,
+  };
+}
+
+async function refreshStoryboard(destination = STORYBOARD_DESTINATION, fetcher = fetch) {
+  const response = await fetcher(STORYBOARD_SOURCE, { signal: AbortSignal.timeout(30000) });
+  if (response.status === 404) {
+    await fs.writeFile(destination, `${JSON.stringify(NOT_PUBLISHED, null, 2)}\n`);
+    console.log('Sales Agent storyboard board: not published yet');
+    return;
+  }
+  assert(response.ok, `Storyboard download failed: HTTP ${response.status}`);
+  const summary = summarizeStoryboard(await response.json());
+  await fs.writeFile(destination, `${JSON.stringify(summary, null, 2)}\n`);
+  console.log(`Sales Agent storyboard board: AdCP ${summary.adcp_version}, CI run ${summary.run_id}, generated ${summary.generated_at}`);
 }
 
 async function refreshScoreboard(destination = DESTINATION, fetcher = fetch) {
@@ -67,10 +210,10 @@ async function refreshScoreboard(destination = DESTINATION, fetcher = fetch) {
 }
 
 if (require.main === module) {
-  refreshScoreboard().catch(error => {
+  refreshScoreboard().then(() => refreshStoryboard()).catch(error => {
     console.error(error.message);
     process.exitCode = 1;
   });
 }
 
-module.exports = { refreshScoreboard, summarizeScoreboard };
+module.exports = { refreshScoreboard, refreshStoryboard, summarizeScoreboard, summarizeStoryboard };

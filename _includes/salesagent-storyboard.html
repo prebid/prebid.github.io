@@ -1,0 +1,119 @@
+{%- assign board = site.data.salesagent_storyboard -%}
+{%- if board.published and board.schema_version == 1 -%}
+<p>
+  Generated <time datetime="{{ board.generated_at | escape }}">{{ board.generated_at | date: "%Y-%m-%d %H:%M UTC" }}</time>
+  from <a href="{{ board.commit_url | escape }}">commit <code>{{ board.commit | slice: 0, 7 | escape }}</code></a>,
+  <a href="{{ board.run_url | escape }}">CI run {{ board.run_id | escape }}</a>, against AdCP {{ board.adcp_version | escape }}.
+</p>
+
+{%- if board.measured %}
+<table class="table table-bordered">
+  <caption style="caption-side: top;">Storyboard runner score by protocol</caption>
+  <thead>
+    <tr>
+      <th scope="col">Protocol</th>
+      <th scope="col" class="text-right">Passed</th>
+      <th scope="col" class="text-right">Failed</th>
+      <th scope="col" class="text-right">Skipped</th>
+      <th scope="col" class="text-right">Storyboards run</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for score in board.scores %}
+    <tr>
+      <th scope="row">{{ score.protocol | upcase | escape }}</th>
+      <td class="text-right">{{ score.passed }}</td>
+      <td class="text-right">{{ score.failed }}</td>
+      <td class="text-right">{{ score.skipped }}</td>
+      <td class="text-right">{{ score.storyboards }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+
+{%- if board.skip_reasons.size > 0 %}
+<table class="table table-bordered table-sm">
+  <caption style="caption-side: top;">Why checks were skipped</caption>
+  <thead>
+    <tr>
+      <th scope="col">Skip reason</th>
+      {%- for protocol in board.protocols %}
+      <th scope="col" class="text-right">{{ protocol | upcase | escape }}</th>
+      {%- endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {%- for row in board.skip_reasons %}
+    <tr>
+      <th scope="row" style="font-weight: normal;">
+        <code>{{ row.reason | escape }}</code>
+        {%- if row.description %}<br><small>{{ row.description | escape }}</small>{% endif %}
+      </th>
+      {%- for protocol in board.protocols %}
+      <td class="text-right">{{ row.by_protocol[protocol] }}</td>
+      {%- endfor %}
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endif %}
+
+<div class="table-responsive" role="region" aria-labelledby="salesagent-storyboard-area-caption" tabindex="0">
+  <table class="table table-bordered table-sm">
+    <caption id="salesagent-storyboard-area-caption" style="caption-side: top;">Steps by storyboard area, as passed / failed / skipped per protocol. Rows are shaded by the share of steps passing: green for all, yellow for 80% or more, orange for 50% or more, red below 50%.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Area and storyboard</th>
+        <th scope="col" class="text-right">Passing %</th>
+        {%- for protocol in board.protocols %}
+        <th scope="col" class="text-right">{{ protocol | upcase | escape }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    {%- for area in board.areas %}
+    <tbody>
+      {%- include salesagent-storyboard-row.html label=area.label protocols=area.protocols area=true %}
+      {%- for storyboard in area.storyboards %}
+      {%- include salesagent-storyboard-row.html label=storyboard.storyboard_id protocols=storyboard.protocols %}
+      {%- endfor %}
+    </tbody>
+    {%- endfor %}
+  </table>
+</div>
+{%- else %}
+<p>The runner left no score for this CI run, so only the roadmap below is shown.</p>
+{%- endif %}
+
+<h3 id="salesagent-build-next">Build next</h3>
+<p>
+  From the roadmap of the {{ board.roadmap.on_path }} storyboards AdCP grades this agent on: measured failures first,
+  then gaps an issue already tracks, then gaps with no issue yet.
+  {{ board.roadmap.ungradable }} more need <code>comply_test_controller</code>, which Sales Agent does not expose by
+  design, so they are ungradable here and not planned work.
+</p>
+{%- if board.build_next.size > 0 %}
+<ol>
+  {%- for item in board.build_next %}
+  <li>
+    <code>{{ item.storyboard | escape }}</code> ({{ item.checks }} checks,
+    {%- case item.reason -%}
+      {%- when "failing" %} failing
+      {%- when "untested_tracked" %} no BDD scenario yet
+      {%- else %} no BDD scenario or issue yet
+    {%- endcase -%})
+    {%- if item.tracking_issues.size > 0 %}:
+      {%- for issue in item.tracking_issues %} <a href="https://github.com/{{ board.repository }}/issues/{{ issue }}">#{{ issue }}</a>{% unless forloop.last %},{% endunless %}{% endfor %}
+    {%- endif %}
+    {%- if item.note %}<br><small>{{ item.note | escape }}</small>{% endif %}
+  </li>
+  {%- endfor %}
+</ol>
+{%- if board.roadmap.build_next_total > board.build_next.size %}
+<p>Showing {{ board.build_next.size }} of {{ board.roadmap.build_next_total }}. The <a href="https://github.com/{{ board.repository }}/blob/coverage-scoreboard/storyboard.md">full list</a> is published with the data.</p>
+{%- endif %}
+{%- else %}
+<p>Nothing to list: every graded storyboard is claimed by a scenario and none is failing.</p>
+{%- endif %}
+{%- else -%}
+<p>Storyboard conformance results are not yet published.</p>
+{%- endif %}
