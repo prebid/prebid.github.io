@@ -1943,6 +1943,7 @@ Prebid Server does the following with `ext.prebid.as`:
 
 1. It does not forward the object to bid adapters.
 1. If the object has a wrong type, an unknown `mode` or `floor.source`, a negative `tmax_ms` or an empty bidder code in `apb`, Prebid Server removes it and returns warning code 10018 in `ext.warnings.general`. The auction goes on as if `ap` were `false`.
+1. When `ap` is `true`, an enabled `floor` in `parallel` mode and a `tmax_ms` of 0 in `pre-auction` mode are ignored with warning code 10018 in `ext.warnings.general`.
 1. When `ap` is `true`, it ranks the bids of each imp by [deal priority](#bid-ranking) and returns a [summary](#ad-server-auction-summary) in the response.
 
 ###### Bid Ranking
