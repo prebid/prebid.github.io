@@ -438,7 +438,7 @@ An ad unit is video-only when its `mediaTypes` has `video` and no other media ty
 
 In a reduced bidder request:
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields, and `frameLocation` are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` and `frameRef` are set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields, `frameLocation`, `frameBaseUrl` and `ampContextLocation` are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref`, `frameRef`, `topmostFrameRef`, `frameTitle` and `topTitle` are set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
 * `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.keywords`, `ortb2.site.kwarray`, `ortb2.site.content.url`, `ortb2.site.content.title`, `ortb2.site.content.keywords` and `ortb2.site.content.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other fields are kept.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
 
