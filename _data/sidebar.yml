@@ -2143,3 +2143,206 @@
   isSectionHeader: 0
   sectionTitle:
   subgroup: 0
+
+- sbSecId: 10
+  title: Quickstart
+  link: /agents/salesagent/quickstart.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 0
+
+- sbSecId: 10
+  title: Sales Agent Deployment
+  link:
+  isHeader: 1
+  headerId: salesagent-deployment
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Single-Tenant Deployment
+  link: /agents/salesagent/deployment/single-tenant.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Multi-Tenant Setup
+  link: /agents/salesagent/deployment/multi-tenant.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Environment Variables
+  link: /agents/salesagent/deployment/environment-variables.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: AWS
+  link: /agents/salesagent/deployment/aws.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Single VM
+  link: /agents/salesagent/deployment/vm.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Google Cloud Run
+  link: /agents/salesagent/deployment/gcp.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Fly.io
+  link: /agents/salesagent/deployment/fly.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Security and Authentication
+  link: /agents/salesagent/security.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 10
+  title: Sales Agent User Guide
+  link:
+  isHeader: 1
+  headerId: salesagent-user-guide
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: Overview
+  link: /agents/salesagent/user-guide/overview.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: SSO Setup
+  link: /agents/salesagent/user-guide/sso-setup.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: Products
+  link: /agents/salesagent/user-guide/products.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: Advertisers
+  link: /agents/salesagent/user-guide/advertisers.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: Creatives
+  link: /agents/salesagent/user-guide/creatives.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 2
+
+- sbSecId: 10
+  title: Sales Agent Adapters
+  link:
+  isHeader: 1
+  headerId: salesagent-adapters
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: Overview
+  link: /agents/salesagent/adapters/overview.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: Google Ad Manager
+  link: /agents/salesagent/adapters/gam/overview.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: GAM Service Account
+  link: /agents/salesagent/adapters/gam/service-account-setup.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: GAM GCP Provisioning
+  link: /agents/salesagent/adapters/gam/gcp-provisioning.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: GAM Product Configuration
+  link: /agents/salesagent/adapters/gam/product-configuration.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: Mock Adapter
+  link: /agents/salesagent/adapters/mock/overview.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: Mock Delivery Simulation
+  link: /agents/salesagent/adapters/mock/delivery-simulation.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
+
+- sbSecId: 10
+  title: Creating an Adapter
+  link: /agents/salesagent/adapters/creating-an-adapter.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 3
