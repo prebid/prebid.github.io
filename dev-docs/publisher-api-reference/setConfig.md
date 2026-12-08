@@ -446,6 +446,8 @@ Other bidders' requests, and the `refererInfo` that `getRefererInfo()` returns, 
 
 With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, so the scope applies to all the ad units in that request: with `'anyVideoOnly'`, the whole Prebid Server request is reduced if any of its ad units is video-only.
 
+Bidders that require one of the removed fields may not bid on a reduced request. For example, the [JW Player bid adapter](/dev-docs/bidders/jwplayer.html) requires `site.content.url` and sends no request without it.
+
 Some things are not covered:
 
 * Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
