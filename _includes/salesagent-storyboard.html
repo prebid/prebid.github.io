@@ -86,10 +86,10 @@
 
 <h3 id="salesagent-build-next">Build next</h3>
 <p>
-  From the roadmap of the {{ board.roadmap.on_path }} storyboards AdCP grades this agent on: measured failures first,
-  then gaps an issue already tracks, then gaps with no issue yet.
-  {{ board.roadmap.ungradable }} more need <code>comply_test_controller</code>, which Sales Agent does not expose by
-  design, so they are ungradable here and not planned work.
+  AdCP grades this agent on {{ board.roadmap.on_path }} storyboards. {{ board.roadmap.ungradable }} of them need
+  <code>comply_test_controller</code>, which Sales Agent does not expose by design, so they are ungradable here and
+  not planned work. From the rest: measured failures first, then gaps an issue already tracks, then gaps with no
+  issue yet.
 </p>
 {%- if board.build_next.size > 0 %}
 <ol>
