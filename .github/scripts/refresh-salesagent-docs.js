@@ -229,6 +229,25 @@ function convertAlerts(markdown, from) {
   return out.join('\n');
 }
 
+// GitHub lets a code span wrap onto the next line; kramdown ends it there, and a continuation
+// line that starts with `<tenant>` then opens a raw HTML block that swallows the headings after it.
+// Join each wrapped code span onto one line.
+function joinWrappedCodeSpans(markdown) {
+  const lines = markdown.split('\n');
+  const prose = proseLines(lines);
+  const open = line => /`/.test(line.replace(/(`+)[^`]*?\1/g, ''));
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    while (prose[i] && open(line) && prose[i + 1] && lines[i + 1].trim()) {
+      line = `${line.replace(/\s+$/, '')} ${lines[i + 1].trim()}`;
+      i++;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
 // Constructs GitHub renders but kramdown would misread, or that would break the raw wrapper.
 function checkSupported(markdown, from) {
   assert(!/^---\s*$/.test(markdown.split('\n')[0]), `${from}: source has front matter`);
@@ -250,7 +269,7 @@ function notice(entry, tag) {
 }
 
 function renderPage(entry, markdown, { tag, resolve }) {
-  const text = markdown.replace(/\r\n/g, '\n');
+  const text = joinWrappedCodeSpans(markdown.replace(/\r\n/g, '\n'));
   checkSupported(text, entry.source);
   const body = convertAlerts(rewriteLinks(text, entry.source, resolve), entry.source);
   const [first, ...others] = body.replace(/^\n+/, '').split('\n');

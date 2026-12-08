@@ -114,6 +114,16 @@ test('sources the raw block or kramdown would mangle fail the build', () => {
   assert.doesNotThrow(() => render('# Q\n\n```bash\necho $$\n```\n'));
 });
 
+test('a code span that wraps onto the next line is joined, so kramdown keeps it whole', () => {
+  const render = markdown => renderPage(entries[0], markdown, { tag: TAG, resolve });
+  const page = render('# Q\n\nthe server logs `No webhooks configured for\n<tenant>/<principal>`.\n\n## Next\n');
+  assert(page.includes('the server logs `No webhooks configured for <tenant>/<principal>`.\n\n## Next'));
+  assert(!/^<tenant>/m.test(page));
+  const fenced = '```text\nlog `open\n<tenant>\n```\n';
+  assert(render(`# Q\n\n${fenced}`).includes(fenced));
+  assert(render('# Q\n\n`a` and `b`\nnext line\n').includes('`a` and `b`\nnext line'));
+});
+
 function fakeGitHub(files) {
   return async url => {
     if (url.endsWith('/releases/latest')) return { ok: true, json: async () => ({ tag_name: TAG }) };
