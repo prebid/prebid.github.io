@@ -15,9 +15,11 @@ ortb_blocking_supported: partial
 sidebarType: 1
 gpp_supported: true
 pbs: true
-pbs_app_supported: false
+pbs_app_supported: true
 floors_supported: true
 ---
+
+{% include dev-docs/reports-timeout-events.md endpoint="s.seedtag.com/se/hb/timeout" data="its publisher ID, ad unit ID and the auction timeout" %}
 
 ## Note
 
@@ -28,22 +30,22 @@ The publisher id 0000-0000-01 returns demo responses.
 
 {: .table .table-bordered .table-striped }
 
-| Name              | Scope               | Description                                                                    | Example               | Type     |
-|-------------------|---------------------|--------------------------------------------------------------------------------|-----------------------|----------|
-| `publisherId`     | required            | The publisher id.                                                              | 0000-0000-01          | `string` |
-| `adUnitId`        | optional            | The adunit id.                                                                 | 00000                 | `string` |
-| `placement`       | optional            | Adunit placement, posibles values: inScreen, inArticle                         | inScreen              | `string` |
-| `integrationType` | optional            | IntegrationType. Posibles values: publisherToken, ronId                        | publisherToken        | `string` |
+| Name | Scope | Description | Example | Type |
+| --- | --- | --- | --- | --- |
+| `publisherId` | required | The publisher id. | 0000-0000-01 | `string` |
+| `adUnitId` | optional | The adunit id. | 00000 | `string` |
+| `placement` | optional | Adunit placement, posibles values: inScreen, inArticle | inScreen | `string` |
+| `integrationType` | optional | IntegrationType. Posibles values: publisherToken, ronId | publisherToken | `string` |
 
 ## Bid Params (pbs)
 
 {: .table .table-bordered .table-striped }
 
-| Name              | Scope               | Description                                                                    | Example               | Type     |
-|-------------------|---------------------|--------------------------------------------------------------------------------|-----------------------|----------|
-| `adUnitId`        | optional            | The adunit id (required if not RON id integration).                            | 00000                 | `string` |
-| `publisherId`     | optional            | The publisher id (required for RON id integration).                            | 00000                 | `string` |
-| `integrationType` | optional            | IntegrationType. Posibles values: ronId (not set in other case)                | ronId                 | `string` |
+| Name | Scope | Description | Example | Type |
+| --- | --- | --- | --- | --- |
+| `adUnitId` | optional | The adunit id (required if not RON id integration). | 00000 | `string` |
+| `publisherId` | optional | The publisher id (required for RON id integration). | 00000 | `string` |
+| `integrationType` | optional | IntegrationType. Posibles values: ronId (not set in other case) | ronId | `string` |
 
 ## InScreen example
 

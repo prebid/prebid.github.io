@@ -10,7 +10,7 @@ sidebarType: 10
 The Prebid Sales Agent is a server that exposes advertising inventory to AI agents via the Model Context Protocol (MCP) and Agent-to-Agent (A2A) protocol. It is designed to integrate with ad servers like Google Ad Manager and provides tools for managing inventory and campaigns throughout their lifecycle.
 
 <div class="alert alert-info" role="alert">
-  Please see our Prebid Salesagent <a href="https://main.d1tyvbf1at6iao.amplifyapp.com">testing dashboard</a> for feature and schema testing coverage or visit the <a href="https://github.com/prebid/salesagent">salesagent repository</a>.
+  See <a href="#testing-coverage">testing coverage</a> from Sales Agent CI or visit the <a href="https://github.com/prebid/salesagent">salesagent repository</a>.
 </div>
 
 ## Key Features
@@ -110,6 +110,14 @@ salesagent/
 ├── scripts/            # Utility and deployment scripts
 └── tests/              # Comprehensive test suite
 ```
+
+## Testing coverage
+
+This scoreboard reports measured BDD scenario outcomes from a successful Sales Agent CI run and refreshes daily. Each scenario is counted once, including outlines with multiple examples.
+
+The [full JSON scoreboard](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/scoreboard.json) contains per-scenario transport results and expected-failure reasons. A [per-feature breakdown](https://github.com/prebid/salesagent/blob/coverage-scoreboard/scoreboard.md) is also available.
+
+{% include salesagent-scoreboard.html %}
 
 ## Contributing
 
