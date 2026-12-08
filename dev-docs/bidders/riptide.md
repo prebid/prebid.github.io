@@ -27,7 +27,7 @@ privacy_sandbox: no
 sidebarType: 1
 ---
 
-### Note
+## Note
 
 Riptide is an ad server, SSP and DSP. The adapter sends OpenRTB 2.6 to
 `https://serve.riptideads.com/ortb`. Bids are typed by `mtype` and are net. Contact
@@ -47,7 +47,7 @@ Riptide is an ad server, SSP and DSP. The adapter sends OpenRTB 2.6 to
   redirect sync (Prebid Server) to `https://sync.riptideads.com/usersync`. The Prebid.js adapter
   stores nothing in the browser.
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
 
@@ -57,11 +57,13 @@ Riptide is an ad server, SSP and DSP. The adapter sends OpenRTB 2.6 to
 | `placementId` | required | The placement's public id (sent as `imp.tagid`)          | `'tag-direct'` | `string` |
 | `bidfloor`    | optional | Floor in USD CPM. The price floors module's floor wins.  | `0.25`         | `number` |
 
-The same params apply to Prebid.js and Prebid Server.
+The same params apply to Prebid.js and Prebid Server. In Prebid.js, `publisherId` may instead come
+from `ortb2.site.publisher.id` or `ortb2.app.publisher.id`, and `placementId` from
+`ortb2Imp.tagid`; a param, when set, wins.
 
-### Partner aliases
+## Partner aliases
 
 A partner running on Riptide bids under its own bidder code, an alias of `riptide` with its own
-serving and sync hosts. Use the partner's code as the `bidder`. Only codes the adapter knows have
-an endpoint, so don't create a new alias of `riptide` with `pbjs.aliasBidder`. Alias user syncs
-in Prebid.js need `pbjs.setConfig({ userSync: { aliasSyncEnabled: true } })`.
+serving and sync hosts. Use the partner's code as the `bidder`. An alias a publisher creates
+with `pbjs.aliasBidder` sends to the hosts of the code it was made from. Alias user syncs in
+Prebid.js need `pbjs.setConfig({ userSync: { aliasSyncEnabled: true } })`.
