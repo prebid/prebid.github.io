@@ -444,6 +444,7 @@ In a reduced bidder request:
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
 * The jwplayer RTD module's per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, is removed from each bid. Its segments still reach bidders in `ortb2.site.content.data`.
+* The video id given to the jwplayer RTD module (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's `ortb2Imp.ext.data`) is removed. The player ids are kept.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
 
 Other bidders' requests, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
