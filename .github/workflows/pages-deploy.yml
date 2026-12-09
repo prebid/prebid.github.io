@@ -32,6 +32,13 @@ jobs:
       - name: Refresh Sales Agent coverage
         run: node .github/scripts/refresh-salesagent-scoreboard.js
 
+      # Publish the guides in _data/salesagent_docs.yml from the latest salesagent release.
+      # Any missing file or unresolvable link fails the build, so the deployed site stays live.
+      - name: Refresh Sales Agent docs
+        run: node .github/scripts/refresh-salesagent-docs.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.1'

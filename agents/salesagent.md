@@ -63,6 +63,15 @@ Access services at [http://localhost:8000](http://localhost:8000):
 
 For production, publishers can deploy their own sales agent instance. The repository provides guides for various deployment methods, including Docker and cloud platforms.
 
+### Guides
+
+These guides are published from the salesagent repository's latest release:
+
+- [Quickstart](/agents/salesagent/quickstart.html)
+- Deployment: [single tenant](/agents/salesagent/deployment/single-tenant.html), [multi-tenant](/agents/salesagent/deployment/multi-tenant.html), [environment variables](/agents/salesagent/deployment/environment-variables.html) and [security](/agents/salesagent/security.html)
+- [User guide](/agents/salesagent/user-guide/overview.html)
+- [Adapters](/agents/salesagent/adapters/overview.html), including [Google Ad Manager](/agents/salesagent/adapters/gam/overview.html)
+
 ## The AdContext Protocol (AdCP)
 
 The Sales Agent is built on the **AdContext Protocol (AdCP)**, an open standard designed to standardize how AI agents interact with advertising platforms.
