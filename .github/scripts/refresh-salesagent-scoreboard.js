@@ -92,6 +92,9 @@ const NOT_PUBLISHED = { published: false };
 // Items shown in the "build next" list; the full roadmap stays upstream.
 const BUILD_NEXT_LIMIT = 10;
 const STEP_COUNTS = ['passed', 'failed', 'skipped'];
+// A storyboard's verdict from the published CI run, and the coverage gaps build_next lists.
+const ITEM_STATUSES = ['failing', 'ungradable', 'no_failures', 'not_run', 'not_measured'];
+const GAPS = ['untested_tracked', 'untested_untracked', 'claimed_not_live', 'claim_not_measured'];
 
 function validateSource(board, label) {
   assert.equal(board.repository, REPOSITORY, `${label}: unexpected repository`);
@@ -137,6 +140,8 @@ function summarizeStoryboard(board) {
   const skipReasons = board.skip_reasons.map(row => {
     assert(typeof row.reason === 'string' && row.reason.length > 0, 'Missing skip reason');
     assert(Number.isSafeInteger(row.total) && row.total >= 0, `skip_reasons.${row.reason}.total`);
+    // The pinned runner-output contract defines the reason, or null when it does not.
+    assert(row.description === null || typeof row.description === 'string', `skip_reasons.${row.reason}.description`);
     const byProtocol = Object.fromEntries(board.protocols.map(name => [name, row.by_protocol[name] || 0]));
     return { reason: row.reason, description: row.description || null, total: row.total, by_protocol: byProtocol };
   });
@@ -158,24 +163,54 @@ function summarizeStoryboard(board) {
     };
   });
 
-  assert(board.roadmap && Array.isArray(board.roadmap.items), 'Missing storyboard roadmap');
+  assert(board.roadmap && Array.isArray(board.roadmap.items) && board.roadmap.totals, 'Missing storyboard roadmap');
+  const items = board.roadmap.items;
+  for (const item of items) {
+    const label = `roadmap.${item.storyboard}`;
+    assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing roadmap storyboard');
+    assert(ITEM_STATUSES.includes(item.status), `${label}: unexpected status ${item.status}`);
+    // A measured board grades every storyboard from the run; an unmeasured one grades none
+    // (an ungradable storyboard is ungradable either way).
+    assert(board.measured ? item.status !== 'not_measured' : ['not_measured', 'ungradable'].includes(item.status),
+      `${label}: status ${item.status} on a board with measured=${board.measured}`);
+    assert(item.run_failed === null || (Number.isSafeInteger(item.run_failed) && item.run_failed >= 0), `${label}.run_failed`);
+    assert.equal(item.status === 'failing', item.run_failed > 0, `${label}: failing must mean a failed step in this run`);
+    assert(item.ledger_disagrees === null || typeof item.ledger_disagrees === 'boolean', `${label}.ledger_disagrees`);
+    assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
+  }
+  const totals = board.roadmap.totals;
+  // `failing` counts this run's failures (null when nothing was measured), not the ledger's.
+  assert.equal(totals.failing, board.measured ? items.filter(item => item.status === 'failing').length : null,
+    'roadmap.totals.failing must count this run\'s failing storyboards');
+  assert.equal(typeof totals.liveness_measured, 'boolean', 'Missing roadmap.totals.liveness_measured');
+  assert(Number.isSafeInteger(totals.scenario_live) && totals.scenario_live >= 0, 'roadmap.totals.scenario_live');
+  assert(Array.isArray(board.ledger_disagreements), 'Missing ledger disagreements');
+  assert.deepEqual(board.ledger_disagreements, items.filter(item => item.ledger_disagrees).map(item => item.storyboard),
+    'ledger_disagreements must list every roadmap item whose ledger_disagrees is true');
+
   assert(Array.isArray(board.build_next), 'Missing build-next list');
   const buildNext = board.build_next.slice(0, BUILD_NEXT_LIMIT).map(item => {
     assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing build-next storyboard');
-    assert(['failing', 'untested_tracked', 'untested_untracked'].includes(item.reason), `Unexpected build-next reason ${item.reason}`);
+    assert(['failing', ...GAPS].includes(item.reason), `Unexpected build-next reason ${item.reason}`);
+    assert(item.status !== 'ungradable', `${item.storyboard}: an ungradable storyboard is not build-next work`);
     assert(Array.isArray(item.tracking_issues) && item.tracking_issues.every(Number.isSafeInteger), 'Invalid tracking issues');
     return {
       storyboard: item.storyboard,
       reason: item.reason,
       checks: item.checks,
+      run_failed: item.run_failed,
+      not_run: item.status === 'not_run',
       tracking_issues: item.tracking_issues,
       note: item.note || null,
     };
   });
   const roadmap = {
-    on_path: board.roadmap.items.length,
-    ungradable: board.roadmap.items.filter(item => item.status === 'ungradable').length,
-    failing: board.roadmap.items.filter(item => item.status === 'failing').length,
+    on_path: items.length,
+    ungradable: items.filter(item => item.status === 'ungradable').length,
+    failing: totals.failing,
+    not_run: items.filter(item => item.status === 'not_run').length,
+    liveness_measured: totals.liveness_measured,
+    scenario_live: totals.scenario_live,
     build_next_total: board.build_next.length,
   };
 
@@ -184,7 +219,7 @@ function summarizeStoryboard(board) {
     published: true, schema_version, generated_at, repository, commit, commit_url, run_id, run_url, adcp_version,
     measured, protocols,
     scores: scores.map(({ protocol, passed, failed, skipped, storyboards }) => ({ protocol, passed, failed, skipped, storyboards })),
-    skip_reasons: skipReasons, areas, roadmap, build_next: buildNext,
+    skip_reasons: skipReasons, areas, roadmap, ledger_disagreements: board.ledger_disagreements, build_next: buildNext,
   };
 }
 

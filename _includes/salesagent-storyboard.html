@@ -88,19 +88,34 @@
 <p>
   AdCP grades this agent on {{ board.roadmap.on_path }} storyboards. {{ board.roadmap.ungradable }} of them need
   <code>comply_test_controller</code>, which Sales Agent does not expose by design, so they are ungradable here and
-  not planned work. From the rest: measured failures first, then gaps an issue already tracks, then gaps with no
-  issue yet.
+  not planned work.
+  {%- if board.measured %} In this CI run, {% if board.roadmap.failing == 0 %}none{% else %}{{ board.roadmap.failing }}{% endif %} failed a step
+  {%- if board.roadmap.not_run > 0 %} and {{ board.roadmap.not_run }} did not run{% endif %}.
+  {%- else %} This CI run left no runner record, so none is listed as failing.
+  {%- endif %}
+  {%- if board.roadmap.liveness_measured %} {{ board.roadmap.scenario_live }} are graded by a BDD scenario that ran live in the same run.{% endif %}
+  The list puts this run's failures first, then storyboards with no BDD scenario (tracked by an issue, then not),
+  then storyboards whose BDD scenario did not run live or was not measured.
 </p>
+{%- if board.ledger_disagreements.size > 0 %}
+<p>
+  The known-failures ledger and this run disagree on whether these fail:
+  {%- for storyboard in board.ledger_disagreements %} <code>{{ storyboard | escape }}</code>{% unless forloop.last %},{% endunless %}{% endfor %}.
+</p>
+{%- endif %}
 {%- if board.build_next.size > 0 %}
 <ol>
   {%- for item in board.build_next %}
   <li>
     <code>{{ item.storyboard | escape }}</code> ({{ item.checks }} checks,
     {%- case item.reason -%}
-      {%- when "failing" %} failing
+      {%- when "failing" %} {{ item.run_failed }} failed {% if item.run_failed == 1 %}step{% else %}steps{% endif %} in this run
       {%- when "untested_tracked" %} no BDD scenario yet
-      {%- else %} no BDD scenario or issue yet
-    {%- endcase -%})
+      {%- when "untested_untracked" %} no BDD scenario or issue yet
+      {%- when "claimed_not_live" %} its BDD scenario did not run live
+      {%- when "claim_not_measured" %} BDD scenario not measured
+    {%- endcase -%}
+    {%- if item.not_run %}, not run in this CI run{% endif -%})
     {%- if item.tracking_issues.size > 0 %}:
       {%- for issue in item.tracking_issues %} <a href="https://github.com/{{ board.repository }}/issues/{{ issue }}">#{{ issue }}</a>{% unless forloop.last %},{% endunless %}{% endfor %}
     {%- endif %}
@@ -112,7 +127,7 @@
 <p>Showing {{ board.build_next.size }} of {{ board.roadmap.build_next_total }}. The <a href="https://github.com/{{ board.repository }}/blob/coverage-scoreboard/storyboard.md">full list</a> is published with the data.</p>
 {%- endif %}
 {%- else %}
-<p>Nothing to list: every graded storyboard is claimed by a scenario and none is failing.</p>
+<p>Nothing to list:{% if board.measured %} no storyboard failed in this run, and{% endif %} a BDD scenario that ran live grades every gradable storyboard.</p>
 {%- endif %}
 {%- else -%}
 <p>Storyboard conformance results are not yet published.</p>

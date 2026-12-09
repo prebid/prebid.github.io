@@ -58,8 +58,8 @@ test('a successful refresh stores the summary and leaves per-scenario detail ups
   assert.deepEqual(JSON.parse(await fs.readFile(destination, 'utf8')), snapshot);
 });
 
-// The sample is real storyboard_scoreboard.py output: the roadmap graded against
-// AdCP 3.2.7, with a synthetic runner record.
+// The sample is real storyboard_scoreboard.py output (prebid/salesagent#2839 at 14b00b456)
+// over CI run 48143408882's storyboard-run and BDD artifacts, graded against AdCP 3.2.7.
 test('the storyboard sample summarizes to the fields the page renders', () => {
   const summary = summarizeStoryboard(storyboardSample);
   assert.equal(summary.published, true);
@@ -83,6 +83,49 @@ test('a storyboard board from another source or schema is refused', () => {
   const board = structuredClone(storyboardSample);
   board.build_next[0].reason = 'add_test_controller';
   assert.throws(() => summarizeStoryboard(board), /Unexpected build-next reason/);
+  const status = structuredClone(storyboardSample);
+  status.roadmap.items[0].status = 'passing';
+  assert.throws(() => summarizeStoryboard(status), /unexpected status passing/);
+});
+
+test('failing counts this run\'s failures, not the ledger\'s', () => {
+  const summary = summarizeStoryboard(storyboardSample);
+  assert.equal(summary.roadmap.failing, 0);
+  assert.equal(summary.roadmap.not_run, 2);
+  assert(summary.build_next.some(item => item.not_run), 'a storyboard the run skipped entirely is marked');
+  const ledgerOnly = structuredClone(storyboardSample);
+  ledgerOnly.roadmap.totals.failing = ledgerOnly.roadmap.totals.ledgered_failing = 3;
+  assert.throws(() => summarizeStoryboard(ledgerOnly), /count this run's failing storyboards/);
+
+  const failing = structuredClone(storyboardSample);
+  const item = failing.roadmap.items.find(row => row.status === 'no_failures' && row.ledgered_failures === 0);
+  Object.assign(item, { status: 'failing', run_failed: 2, ledger_disagrees: true });
+  failing.roadmap.totals.failing = 1;
+  failing.ledger_disagreements = [item.storyboard];
+  failing.build_next.unshift({ ...item, reason: 'failing' });
+  const summary2 = summarizeStoryboard(failing);
+  assert.equal(summary2.roadmap.failing, 1);
+  assert.deepEqual(summary2.ledger_disagreements, [item.storyboard]);
+  assert.deepEqual([summary2.build_next[0].reason, summary2.build_next[0].run_failed], ['failing', 2]);
+  failing.ledger_disagreements = [];
+  assert.throws(() => summarizeStoryboard(failing), /ledger_disagreements must list/);
+  item.run_failed = 0;
+  assert.throws(() => summarizeStoryboard(failing), /failing must mean a failed step/);
+});
+
+test('an unmeasured board grades nothing from the run', () => {
+  const board = structuredClone(storyboardSample);
+  board.measured = false;
+  assert.throws(() => summarizeStoryboard(board), /measured=false/);
+  for (const item of board.roadmap.items) {
+    Object.assign(item, { run_failed: null, ledger_disagrees: null });
+    if (item.status !== 'ungradable') item.status = 'not_measured';
+  }
+  board.roadmap.totals.failing = null;
+  board.build_next = board.build_next.map(item => ({ ...item, status: 'not_measured', run_failed: null }));
+  const summary = summarizeStoryboard(board);
+  assert.equal(summary.roadmap.failing, null);
+  assert.equal(summary.roadmap.not_run, 0);
 });
 
 test('an unpublished storyboard board renders as not yet published', async t => {

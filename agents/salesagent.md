@@ -123,7 +123,7 @@ The [full JSON scoreboard](https://raw.githubusercontent.com/prebid/salesagent/c
 
 AdCP publishes storyboards: scripted conversations that grade a seller against the protocol. This section runs the AdCP storyboard runner against the Sales Agent stack that the same CI run builds, over MCP and A2A. The BDD table above measures Sales Agent's own scenarios. This one measures what the protocol's own grader sees. It is report-only: the CI job does not block merges.
 
-A passed, failed or skipped count is one storyboard step. A skipped step is one the runner could not grade, and the skip reason says why. The [full JSON](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/storyboard.json) also has the whole roadmap.
+A passed, failed or skipped count is one storyboard step. A skipped step is one the runner could not grade, and the skip reason says why. A storyboard is failing when one of its steps failed in this CI run, and it counts as covered only when a BDD scenario that claims it ran live in the same run. The [full JSON](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/storyboard.json) also has the whole roadmap.
 
 {% include salesagent-storyboard.html %}
 
