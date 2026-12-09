@@ -100,6 +100,7 @@ test('failing counts this run\'s failures, not the ledger\'s', () => {
   const failing = structuredClone(storyboardSample);
   const item = failing.roadmap.items.find(row => row.status === 'no_failures' && row.ledgered_failures === 0);
   Object.assign(item, { status: 'failing', run_failed: 2, ledger_disagrees: true });
+  for (const counts of Object.values(storyboardSteps(failing, item.storyboard_id).protocols)) Object.assign(counts, { passed: 0, failed: 1 });
   failing.roadmap.totals.failing = 1;
   failing.ledger_disagreements = [item.storyboard];
   failing.build_next.unshift({ ...item, reason: 'failing' });
@@ -111,6 +112,33 @@ test('failing counts this run\'s failures, not the ledger\'s', () => {
   assert.throws(() => summarizeStoryboard(failing), /ledger_disagreements must list/);
   item.run_failed = 0;
   assert.throws(() => summarizeStoryboard(failing), /failing must mean a failed step/);
+});
+
+function storyboardSteps(board, storyboardId) {
+  return board.areas.flatMap(area => area.storyboards).find(storyboard => storyboard.storyboard_id === storyboardId);
+}
+
+test('storyboards with no graded step are counted by why the run skipped them', () => {
+  const summary = summarizeStoryboard(storyboardSample);
+  const byReason = Object.fromEntries(summary.roadmap.not_run_by_reason.map(row => [row.reason, row.count]));
+  assert.deepEqual(byReason, { missing_test_controller: 21, capability_unsupported: 9, not_in_run: 2, not_applicable: 1 });
+  assert.equal(summary.roadmap.not_run_by_reason.reduce((total, row) => total + row.count, 0), summary.roadmap.not_run);
+  assert.equal(summary.roadmap.not_run_by_reason.find(row => row.reason === 'capability_unsupported').description, null);
+  assert.match(summary.roadmap.not_run_by_reason.find(row => row.reason === 'missing_test_controller').description, /comply_test_controller/);
+  assert(summary.build_next.every(item => item.not_run === (item.skip_reason !== null)));
+
+  const mixed = structuredClone(storyboardSample);
+  const skipped = mixed.roadmap.items.find(item => item.status === 'not_run' && storyboardSteps(mixed, item.storyboard_id));
+  storyboardSteps(mixed, skipped.storyboard_id).protocols.mcp.skipped_by_reason = { not_applicable: 1 };
+  const mixedRows = summarizeStoryboard(mixed).roadmap.not_run_by_reason;
+  assert(mixedRows.some(row => row.reason === 'several_reasons'));
+
+  const graded = structuredClone(storyboardSample);
+  storyboardSteps(graded, skipped.storyboard_id).protocols.mcp.passed = 1;
+  assert.throws(() => summarizeStoryboard(graded), /not_run, but the run graded 1 of its steps/);
+  const miscounted = structuredClone(storyboardSample);
+  Object.assign(miscounted.roadmap.items.find(item => item.status === 'no_failures'), { status: 'failing', run_failed: 3, ledger_disagrees: true });
+  assert.throws(() => summarizeStoryboard(miscounted), /run_failed disagrees with the step dispositions/);
 });
 
 test('only a storyboard the run graded carries a failure count', () => {

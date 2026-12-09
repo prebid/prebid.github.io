@@ -123,6 +123,43 @@ function stepCounts(protocols, names) {
   return out;
 }
 
+// Why the run graded no step of a storyboard, from the step dispositions in board.areas (the
+// same steps the board's status comes from): the one skip reason all its skipped steps share,
+// NOT_IN_RUN when the run has no step of it, NOT_SELECTED when every step was unselected, or
+// SEVERAL_REASONS. Also checks that the graded statuses agree with those steps.
+const NOT_IN_RUN = 'not_in_run';
+const NOT_SELECTED = 'not_selected';
+const SEVERAL_REASONS = 'several_reasons';
+
+function stepsByStoryboard(areas) {
+  const steps = new Map();
+  for (const area of areas) {
+    for (const storyboard of area.storyboards) {
+      const total = steps.get(storyboard.storyboard_id) || { graded: 0, failed: 0, not_selected: 0, reasons: {} };
+      for (const counts of Object.values(storyboard.protocols)) {
+        total.graded += counts.passed + counts.failed;
+        total.failed += counts.failed;
+        total.not_selected += counts.not_selected || 0;
+        for (const [reason, n] of Object.entries(counts.skipped_by_reason || {})) {
+          assert(Number.isSafeInteger(n) && n >= 0, `areas.${storyboard.storyboard_id}.skipped_by_reason.${reason}`);
+          if (n > 0) total.reasons[reason] = (total.reasons[reason] || 0) + n;
+        }
+      }
+      steps.set(storyboard.storyboard_id, total);
+    }
+  }
+  return steps;
+}
+
+function ungradedReason(item, steps) {
+  const total = steps.get(item.storyboard_id);
+  if (!total) return NOT_IN_RUN;
+  assert.equal(total.graded, 0, `roadmap.${item.storyboard}: not_run, but the run graded ${total.graded} of its steps`);
+  const reasons = Object.keys(total.reasons);
+  if (reasons.length === 1) return reasons[0];
+  return reasons.length === 0 && total.not_selected > 0 ? NOT_SELECTED : SEVERAL_REASONS;
+}
+
 function summarizeStoryboard(board) {
   assert.equal(board.schema_version, 1, 'Unsupported Sales Agent storyboard schema');
   validateSource(board, 'storyboard');
@@ -166,6 +203,8 @@ function summarizeStoryboard(board) {
 
   assert(board.roadmap && Array.isArray(board.roadmap.items) && board.roadmap.totals, 'Missing storyboard roadmap');
   const items = board.roadmap.items;
+  const steps = stepsByStoryboard(board.areas);
+  const ungraded = new Map();
   for (const item of items) {
     const label = `roadmap.${item.storyboard}`;
     assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing roadmap storyboard');
@@ -181,7 +220,22 @@ function summarizeStoryboard(board) {
     assert(item.run_failed === null ? item.ledger_disagrees === null : typeof item.ledger_disagrees === 'boolean',
       `${label}.ledger_disagrees must be null exactly when run_failed is`);
     assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
+    assert(typeof item.storyboard_id === 'string' && item.storyboard_id.length > 0, `${label}: missing storyboard_id`);
+    if (GRADED.includes(item.status)) {
+      const total = steps.get(item.storyboard_id);
+      assert(total && total.graded > 0, `${label}: ${item.status}, but the run graded none of its steps`);
+      assert.equal(total.failed, item.run_failed, `${label}: run_failed disagrees with the step dispositions`);
+    }
+    if (item.status === 'not_run') ungraded.set(item.storyboard_id, ungradedReason(item, steps));
   }
+  const reasonCounts = {};
+  for (const reason of ungraded.values()) reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+  const notRunByReason = Object.entries(reasonCounts)
+    .map(([reason, count]) => ({
+      reason, count,
+      description: (board.skip_reasons.find(row => row.reason === reason) || {}).description || null,
+    }))
+    .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
   const totals = board.roadmap.totals;
   // `failing` counts this run's failures (null when nothing was measured), not the ledger's.
   assert.equal(totals.failing, board.measured ? items.filter(item => item.status === 'failing').length : null,
@@ -204,6 +258,7 @@ function summarizeStoryboard(board) {
       checks: item.checks,
       run_failed: item.run_failed,
       not_run: item.status === 'not_run',
+      skip_reason: ungraded.get(item.storyboard_id) || null,
       tracking_issues: item.tracking_issues,
       note: item.note || null,
     };
@@ -213,6 +268,7 @@ function summarizeStoryboard(board) {
     ungradable: items.filter(item => item.status === 'ungradable').length,
     failing: totals.failing,
     not_run: items.filter(item => item.status === 'not_run').length,
+    not_run_by_reason: notRunByReason,
     liveness_measured: totals.liveness_measured,
     scenario_live: totals.scenario_live,
     build_next_total: board.build_next.length,
