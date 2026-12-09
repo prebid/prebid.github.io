@@ -90,7 +90,7 @@
   <code>comply_test_controller</code>, which Sales Agent does not expose by design, so they are ungradable here and
   not planned work.
   {%- if board.measured %} In this CI run, {% if board.roadmap.failing == 0 %}none{% else %}{{ board.roadmap.failing }}{% endif %} failed a step
-  {%- if board.roadmap.not_run > 0 %} and {{ board.roadmap.not_run }} did not run{% endif %}.
+  {%- if board.roadmap.not_run > 0 %}, and {{ board.roadmap.not_run }} had no step graded (not run, or every step skipped){% endif %}.
   {%- else %} This CI run left no runner record, so none is listed as failing.
   {%- endif %}
   {%- if board.roadmap.liveness_measured %} {{ board.roadmap.scenario_live }} are graded by a BDD scenario that ran live in the same run.{% endif %}
@@ -115,7 +115,7 @@
       {%- when "claimed_not_live" %} its BDD scenario did not run live
       {%- when "claim_not_measured" %} BDD scenario not measured
     {%- endcase -%}
-    {%- if item.not_run %}, not run in this CI run{% endif -%})
+    {%- if item.not_run %}, no step graded in this CI run{% endif -%})
     {%- if item.tracking_issues.size > 0 %}:
       {%- for issue in item.tracking_issues %} <a href="https://github.com/{{ board.repository }}/issues/{{ issue }}">#{{ issue }}</a>{% unless forloop.last %},{% endunless %}{% endfor %}
     {%- endif %}

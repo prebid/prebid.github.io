@@ -94,6 +94,7 @@ const BUILD_NEXT_LIMIT = 10;
 const STEP_COUNTS = ['passed', 'failed', 'skipped'];
 // A storyboard's verdict from the published CI run, and the coverage gaps build_next lists.
 const ITEM_STATUSES = ['failing', 'ungradable', 'no_failures', 'not_run', 'not_measured'];
+const GRADED = ['failing', 'no_failures'];
 const GAPS = ['untested_tracked', 'untested_untracked', 'claimed_not_live', 'claim_not_measured'];
 
 function validateSource(board, label) {
@@ -173,9 +174,12 @@ function summarizeStoryboard(board) {
     // (an ungradable storyboard is ungradable either way).
     assert(board.measured ? item.status !== 'not_measured' : ['not_measured', 'ungradable'].includes(item.status),
       `${label}: status ${item.status} on a board with measured=${board.measured}`);
+    // Only a storyboard the run graded (a passed or failed step) carries a failure count.
     assert(item.run_failed === null || (Number.isSafeInteger(item.run_failed) && item.run_failed >= 0), `${label}.run_failed`);
+    assert.equal(item.run_failed !== null, GRADED.includes(item.status), `${label}: run_failed must be set exactly when the run graded it`);
     assert.equal(item.status === 'failing', item.run_failed > 0, `${label}: failing must mean a failed step in this run`);
-    assert(item.ledger_disagrees === null || typeof item.ledger_disagrees === 'boolean', `${label}.ledger_disagrees`);
+    assert(item.run_failed === null ? item.ledger_disagrees === null : typeof item.ledger_disagrees === 'boolean',
+      `${label}.ledger_disagrees must be null exactly when run_failed is`);
     assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
   }
   const totals = board.roadmap.totals;
