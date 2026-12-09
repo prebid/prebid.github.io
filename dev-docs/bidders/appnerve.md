@@ -29,7 +29,7 @@ sidebarType: 1
 ## Note
 
 The Appnerve adapter sends each ad unit as its own OpenRTB 2.6 request to
-`https://exchange.appnerve.net/openrtb2/auction`. Bids are gross CPM in USD.
+`https://exchange.appnerve.net/openrtb2/auction`. Bids are net CPM in USD.
 The adapter does not do user syncs. For a publisher account and source IDs,
 contact [prebid@appnerve.com](mailto:prebid@appnerve.com).
 
