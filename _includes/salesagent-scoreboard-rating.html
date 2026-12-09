@@ -1,0 +1,18 @@
+{%- comment -%}
+  Sets passing_percent (whole percent, rounded down) and rating_color (a row
+  shade) from include.passing out of include.scenarios: green when every
+  scenario passes, yellow from 80%, orange from 50%, red below that.
+{%- endcomment -%}
+{%- assign passing_percent = 0 -%}
+{%- if include.scenarios > 0 -%}
+  {%- assign passing_percent = include.passing | times: 100 | divided_by: include.scenarios | floor -%}
+{%- endif -%}
+{%- if include.scenarios > 0 and include.passing == include.scenarios -%}
+  {%- assign rating_color = "#d4edda" -%}
+{%- elsif passing_percent >= 80 -%}
+  {%- assign rating_color = "#fff3cd" -%}
+{%- elsif passing_percent >= 50 -%}
+  {%- assign rating_color = "#ffe5cc" -%}
+{%- else -%}
+  {%- assign rating_color = "#f8d7da" -%}
+{%- endif -%}

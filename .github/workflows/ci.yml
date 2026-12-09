@@ -45,6 +45,15 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
+      - name: Check Sales Agent scoreboard ingestion
+        run: node .github/scripts/test-salesagent-scoreboard.js
+      - name: Check Sales Agent docs publishing
+        run: node .github/scripts/test-salesagent-docs.js
+      # Build the published guides as the deployment does, so links to them resolve here too
+      - name: Refresh Sales Agent docs
+        run: node .github/scripts/refresh-salesagent-docs.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: bundle exec jekyll build
       - name: Build search index
         run: npx -y pagefind@1.5.2 --site _site
