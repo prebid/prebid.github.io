@@ -49,9 +49,7 @@
         <th scope="col">Use case</th>
         <th scope="col" class="text-right">Scenarios</th>
         <th scope="col" class="text-right">Passing %</th>
-        {%- for status in scoreboard.statuses %}
-        <th scope="col" class="text-right">{{ status.label | escape }}</th>
-        {%- endfor %}
+        <th scope="col">Not passing</th>
       </tr>
     </thead>
     <tbody>
@@ -79,13 +77,18 @@
         </th>
         <td class="text-right">{{ scenario_count }}</td>
         <td class="text-right">{{ passing_percent }}%</td>
-        {%- for status in scoreboard.statuses %}
-          {%- assign status_count = 0 %}
-          {%- for feature in use_case.items %}
-            {%- assign status_count = status_count | plus: feature[status.id] %}
+        <td>
+          {%- assign shown = 0 %}
+          {%- for status in scoreboard.statuses %}
+            {%- if status.id == "passing" %}{% continue %}{% endif %}
+            {%- assign status_count = 0 %}
+            {%- for feature in use_case.items %}
+              {%- assign status_count = status_count | plus: feature[status.id] %}
+            {%- endfor %}
+            {%- if status_count > 0 %}{% if shown > 0 %}, {% endif %}{{ status_count }}&nbsp;{{ status.label | downcase | escape }}{% assign shown = shown | plus: 1 %}{% endif %}
           {%- endfor %}
-        <td class="text-right">{{ status_count }}</td>
-        {%- endfor %}
+          {%- if shown == 0 %}&mdash;{% endif -%}
+        </td>
       </tr>
       {%- endfor %}
     </tbody>
@@ -96,9 +99,15 @@
         <th scope="row">Total</th>
         <td class="text-right">{{ offered_totals.scenarios }}</td>
         <td class="text-right">{{ passing_percent }}%</td>
-        {%- for status in scoreboard.statuses %}
-        <td class="text-right">{{ offered_totals[status.id] }}</td>
-        {%- endfor %}
+        <td>
+          {%- assign shown = 0 %}
+          {%- for status in scoreboard.statuses %}
+            {%- if status.id == "passing" %}{% continue %}{% endif %}
+            {%- assign status_count = offered_totals[status.id] | default: 0 %}
+            {%- if status_count > 0 %}{% if shown > 0 %}, {% endif %}{{ status_count }}&nbsp;{{ status.label | downcase | escape }}{% assign shown = shown | plus: 1 %}{% endif %}
+          {%- endfor %}
+          {%- if shown == 0 %}&mdash;{% endif -%}
+        </td>
       </tr>
     </tfoot>
   </table>
