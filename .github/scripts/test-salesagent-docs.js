@@ -64,6 +64,26 @@ test('other relative links point at GitHub at the release tag; absolute links ar
   }
 });
 
+test('links with single-quoted or parenthesized titles are rewritten too', () => {
+  const site = '/agents/salesagent/user-guide/overview.html';
+  assert.equal(rewrite("[guide](user-guide/README.md 'User guide')"), `[guide](${site} 'User guide')`);
+  assert.equal(rewrite('[guide](user-guide/README.md (User guide))'), `[guide](${site} (User guide))`);
+});
+
+test('indented code blocks are left alone; indented list continuations are not code', () => {
+  const code = 'Example:\n\n    [x](missing.md)\n\n    [y](missing.md)\n\nAfter.';
+  assert.equal(rewrite(code), code);
+  assert.equal(rewrite('1. Step\n\n    [guide](user-guide/README.md)'), '1. Step\n\n    [guide](/agents/salesagent/user-guide/overview.html)');
+});
+
+test('Setext headings are anchors', () => {
+  const setext = new Map([...sources, ['docs/quickstart.md', '# Quickstart\n\nDetails\n-------\n\nMore info\n=========\n']]);
+  const resolveSetext = createLinkResolver({ tag: TAG, entries, tree, sources: setext });
+  const link = '[d](#details) [m](#more-info)';
+  assert.equal(rewriteLinks(link, 'docs/quickstart.md', resolveSetext), link);
+  assert.throws(() => rewriteLinks('[x](#nope)', 'docs/quickstart.md', resolveSetext), /no heading for #nope/);
+});
+
 test('links inside code are left alone', () => {
   const code = '```md\n[x](missing.md)\n```\n`[y](missing.md)`\n- item\n\n    ~~~\n    [z](missing.md)\n    ~~~\n\n> ~~~md\n> [q](missing.md)\n> ~~~';
   assert.equal(rewrite(code), code);

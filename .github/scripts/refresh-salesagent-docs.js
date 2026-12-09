@@ -73,17 +73,37 @@ function slug(text) {
     .replace(/ /g, '-');
 }
 
-// true for each line outside fenced code blocks, including fences inside blockquotes.
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+const INDENTED = /^(?: {4}|\t)/;
+
+// true for each line outside code: fenced blocks (including fences inside blockquotes) and
+// indented code blocks. An indented run counts as code only after a blank line that does not
+// follow a list item or its indented continuation, where indentation continues the list instead.
 function proseLines(lines) {
   let fence = null;
+  let indented = false;
+  let previousBlank = true;
+  let inList = false;
   return lines.map(line => {
+    const blank = !line.trim();
     const marker = line.replace(/^(?:\s*>)+/, '').match(/^\s*(`{3,}|~{3,})(.*)$/);
+    let prose;
     if (fence) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
-      return false;
+      prose = false;
+    } else if (indented && (blank || INDENTED.test(line))) {
+      prose = false;
+    } else if (!blank && previousBlank && !inList && INDENTED.test(line)) {
+      indented = true;
+      prose = false;
+    } else {
+      indented = false;
+      if (marker) fence = marker[1];
+      prose = !marker;
+      if (!blank) inList = LIST_ITEM.test(line) || (inList && (INDENTED.test(line) || !previousBlank));
     }
-    if (marker) fence = marker[1];
-    return !marker;
+    previousBlank = blank;
+    return prose;
   });
 }
 
@@ -100,14 +120,23 @@ function mapProse(lines, fn) {
 function anchors(markdown) {
   const ids = new Set();
   const counts = new Map();
-  mapProse(markdown.split('\n'), line => {
+  const lines = markdown.split('\n');
+  const prose = proseLines(lines);
+  const add = text => {
+    const base = slug(text);
+    const count = counts.get(base) || 0;
+    counts.set(base, count + 1);
+    ids.add(count ? `${base}-${count}` : base);
+  };
+  lines.forEach((line, index) => {
+    if (!prose[index]) return;
     const heading = line.match(/^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/);
-    if (heading) {
-      const base = slug(heading[1]);
-      const count = counts.get(base) || 0;
-      counts.set(base, count + 1);
-      ids.add(count ? `${base}-${count}` : base);
-    }
+    const next = lines[index + 1];
+    // Setext: a one-line paragraph underlined with === or ---.
+    const setext = prose[index + 1] && /^ {0,3}(?:=+|-+)\s*$/.test(next || '') && line.trim() &&
+      !(lines[index - 1] || '').trim() && !/^ {0,3}(?:#|>|[-*+]\s|\d+[.)]\s|\||<)/.test(line);
+    if (heading) add(heading[1]);
+    else if (setext) add(line.trim());
     for (const match of line.matchAll(/\b(?:id|name)\s*=\s*["']([^"']+)["']/g)) ids.add(match[1]);
   });
   return ids;
@@ -167,7 +196,7 @@ function createLinkResolver({ tag, entries, tree, sources }) {
   };
 }
 
-const INLINE_LINK = /(!?)\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*(<[^>\n]*>|[^\s()]+)(\s+"[^"]*")?\s*\)/g;
+const INLINE_LINK = /(!?)\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*(<[^>\n]*>|[^\s()]+)(\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)/g;
 
 const referenceLabel = label => label.trim().replace(/\s+/g, ' ').toLowerCase();
 
