@@ -41,10 +41,10 @@ If the requirements above are met, the flow for how the module works is as follo
 
 A Prebid Server host can turn on `requestPreviousAuctionInfo` for a bidder. Prebid Server then marks that bidder's bids with `seatbid[].bid[].ext.prebid.relaypreviousauctioninfo: true`.
 
-Previous auction info can help a bidder lower its bids, so the publisher's configuration decides who receives it. Prebid Server can only narrow that set, never widen it:
+Previous auction info can help a bidder lower its bids, so the publisher's configuration decides who receives it. The flag never overrides that configuration:
 
 * With `previousAuctionInfo.bidders` set, exactly those bidders receive previous auction info, whether or not Prebid Server flags them. A flagged bidder that is not listed gets nothing.
-* With `previousAuctionInfo.bidders` omitted, all client-side bidders receive it. A Prebid Server bidder receives it only once Prebid Server has flagged one of its bids. From then on it is collected for the rest of the page view.
+* With `previousAuctionInfo.bidders` omitted, every bidder requested by name receives it, client-side or Prebid Server, whether or not it is flagged. Seats that answer a stored impression (requested without a bidder) receive it only once Prebid Server has flagged one of their bids. From then on it is collected for the rest of the page view.
 * The flag never turns the module on. If `previousAuctionInfo.enabled` is not `true`, Prebid.js ignores it.
 
 For stored impressions, which are requested without a bidder, the flag and the collected info belong to the seat that responded. The Prebid Server Bid Adapter sends a bidder's `ortb2.ext.prebid.previousauctioninfo` to Prebid Server in `ext.prebid.bidderconfig`.
@@ -57,7 +57,7 @@ This needs a Prebid Server version that supports `requestPreviousAuctionInfo`.
 | Field | Required? | Type | Description |
 | --- | --- | --- | --- |
 | previousAuctionInfo.enabled | yes | boolean | Enables/disables the module. |
-| previousAuctionInfo.bidders | no | array of strings | Array of bidder codes to determine which bidders are allowed to receive collected previous auction info. Omitting this field enables all client-side bidders, and the Prebid Server bidders that Prebid Server flags (see [Prebid Server Bidders](#prebid-server-bidders)). |
+| previousAuctionInfo.bidders | no | array of strings | Array of bidder codes to determine which bidders are allowed to receive collected previous auction info. Omitting this field enables all bidders, plus any stored-impression seats that Prebid Server flags (see [Prebid Server Bidders](#prebid-server-bidders)). |
 | previousAuctionInfo.maxQueueLength | no | integer | The number of previous auction info payloads to store/collect per bidder before injecting these payloads into the bidstream. Any payloads collected for a bidder during one auction will be injected into the bidstream during the next auction that the same bidder participates in with valid bids. If this field is omitted, the value of this field is 10. |
 
 ## Example of Previous Auction Info Payload
