@@ -86,11 +86,13 @@
 
 <h3 id="salesagent-build-next">Build next</h3>
 <p>
-  AdCP grades this agent on {{ board.roadmap.on_path }} storyboards. {{ board.roadmap.ungradable }} of them need
-  <code>comply_test_controller</code>, which Sales Agent does not expose by design, so they are ungradable here and
-  not planned work.
-  {%- if board.measured %} In this CI run, {% if board.roadmap.failing == 0 %}none{% else %}{{ board.roadmap.failing }}{% endif %} failed a step
-  {%- if board.roadmap.not_run > 0 %}, and {{ board.roadmap.not_run }} had no step graded (
+  {%- assign graded = board.roadmap.on_path | minus: board.roadmap.ungradable %}
+  {{ board.roadmap.ungradable }} of the {{ board.roadmap.on_path }} storyboards AdCP grades this agent on need
+  <code>comply_test_controller</code>, which Sales Agent doesn't support yet, so their status is unknown.
+  {%- if board.measured %} Of the other {{ graded }}, in this CI run {{ board.roadmap.no_failures }} had no failures
+  {%- if board.roadmap.by_bundle > 0 %} ({{ board.roadmap.by_bundle }} on the runner's verdict for the whole storyboard){% endif %},
+  {{ board.roadmap.not_run }} had no step graded
+  {%- if board.roadmap.not_run > 0 %} (
   {%- for row in board.roadmap.not_run_by_reason %}
     {%- unless forloop.first %}, {% endunless %}{{ row.count }}
     {%- case row.reason -%}
@@ -100,8 +102,8 @@
       {%- else %} skipped as <code{% if row.description %} title="{{ row.description | escape }}"{% endif %}>{{ row.reason | escape }}</code>
     {%- endcase -%}
   {%- endfor -%}
-  ){% endif %}.
-  {%- else %} This CI run left no runner record, so none is listed as failing.
+  ){% endif %}, and {% if board.roadmap.failing == 0 %}none{% else %}{{ board.roadmap.failing }}{% endif %} failed a step.
+  {%- else %} This CI run left no runner record, so the other {{ graded }} were not measured.
   {%- endif %}
   {%- if board.roadmap.liveness_measured %} {{ board.roadmap.scenario_live }} are graded by a BDD scenario that ran live in the same run.{% endif %}
   The list puts this run's failures first, then storyboards with no BDD scenario (tracked by an issue, then not),

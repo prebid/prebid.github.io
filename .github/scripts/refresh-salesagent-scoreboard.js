@@ -94,7 +94,8 @@ const BUILD_NEXT_LIMIT = 10;
 const STEP_COUNTS = ['passed', 'failed', 'skipped'];
 // A storyboard's verdict from the published CI run, and the coverage gaps build_next lists.
 const ITEM_STATUSES = ['failing', 'ungradable', 'no_failures', 'not_run', 'not_measured'];
-const GRADED = ['failing', 'no_failures'];
+// Where a verdict came from: the run's graded steps, or the runner's one-storyboard bundle verdict.
+const MEASURED_BY = ['steps', 'bundle', null];
 const GAPS = ['untested_tracked', 'untested_untracked', 'claimed_not_live', 'claim_not_measured'];
 
 function validateSource(board, label) {
@@ -213,18 +214,28 @@ function summarizeStoryboard(board) {
     // (an ungradable storyboard is ungradable either way).
     assert(board.measured ? item.status !== 'not_measured' : ['not_measured', 'ungradable'].includes(item.status),
       `${label}: status ${item.status} on a board with measured=${board.measured}`);
-    // Only a storyboard the run graded (a passed or failed step) carries a failure count.
+    // A verdict comes from graded steps (with a failure count) or from a passing bundle
+    // verdict (with none); ungradable, not_run and not_measured storyboards have neither.
+    assert(MEASURED_BY.includes(item.measured_by), `${label}: unexpected measured_by ${item.measured_by}`);
+    assert(item.measured_by === 'steps' ? ['failing', 'no_failures'].includes(item.status)
+      : item.measured_by === 'bundle' ? item.status === 'no_failures'
+        : ['ungradable', 'not_run', 'not_measured'].includes(item.status),
+    `${label}: status ${item.status} with measured_by ${item.measured_by}`);
     assert(item.run_failed === null || (Number.isSafeInteger(item.run_failed) && item.run_failed >= 0), `${label}.run_failed`);
-    assert.equal(item.run_failed !== null, GRADED.includes(item.status), `${label}: run_failed must be set exactly when the run graded it`);
+    assert.equal(item.run_failed !== null, item.measured_by === 'steps', `${label}: run_failed must be set exactly when measured_by is steps`);
     assert.equal(item.status === 'failing', item.run_failed > 0, `${label}: failing must mean a failed step in this run`);
-    assert(item.run_failed === null ? item.ledger_disagrees === null : typeof item.ledger_disagrees === 'boolean',
-      `${label}.ledger_disagrees must be null exactly when run_failed is`);
+    assert(Number.isSafeInteger(item.ledgered_failures) && item.ledgered_failures >= 0, `${label}.ledgered_failures`);
+    const disagrees = item.measured_by === 'steps' ? (item.ledgered_failures > 0) !== (item.run_failed > 0)
+      : item.measured_by === 'bundle' ? item.ledgered_failures > 0 : null;
+    assert.equal(item.ledger_disagrees, disagrees, `${label}.ledger_disagrees must be ${disagrees}`);
     assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
     assert(typeof item.storyboard_id === 'string' && item.storyboard_id.length > 0, `${label}: missing storyboard_id`);
-    if (GRADED.includes(item.status)) {
-      const total = steps.get(item.storyboard_id);
-      assert(total && total.graded > 0, `${label}: ${item.status}, but the run graded none of its steps`);
+    const total = steps.get(item.storyboard_id);
+    if (item.measured_by === 'steps') {
+      assert(total && total.graded > 0, `${label}: measured by steps, but the run graded none of its steps`);
       assert.equal(total.failed, item.run_failed, `${label}: run_failed disagrees with the step dispositions`);
+    } else if (item.measured_by === 'bundle') {
+      assert(!total || total.graded === 0, `${label}: measured by bundle, but the run graded some of its steps`);
     }
     if (item.status === 'not_run') ungraded.set(item.storyboard_id, ungradedReason(item, steps));
   }
@@ -237,6 +248,12 @@ function summarizeStoryboard(board) {
     }))
     .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
   const totals = board.roadmap.totals;
+  // totals.ungradable counts every storyboard that needs comply_test_controller; one of
+  // those whose steps failed in this run shows as failing instead.
+  const ungradable = items.filter(item => item.status === 'ungradable').length;
+  assert(Number.isSafeInteger(totals.ungradable) && totals.ungradable >= ungradable &&
+    totals.ungradable <= ungradable + items.filter(item => item.status === 'failing').length,
+  'roadmap.totals.ungradable must count the storyboards that need comply_test_controller');
   // `failing` counts this run's failures (null when nothing was measured), not the ledger's.
   assert.equal(totals.failing, board.measured ? items.filter(item => item.status === 'failing').length : null,
     'roadmap.totals.failing must count this run\'s failing storyboards');
@@ -265,8 +282,10 @@ function summarizeStoryboard(board) {
   });
   const roadmap = {
     on_path: items.length,
-    ungradable: items.filter(item => item.status === 'ungradable').length,
+    ungradable,
     failing: totals.failing,
+    no_failures: items.filter(item => item.status === 'no_failures').length,
+    by_bundle: items.filter(item => item.measured_by === 'bundle').length,
     not_run: items.filter(item => item.status === 'not_run').length,
     not_run_by_reason: notRunByReason,
     liveness_measured: totals.liveness_measured,
