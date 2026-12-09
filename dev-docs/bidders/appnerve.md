@@ -5,7 +5,8 @@ description: Prebid Appnerve Bidder Adapter
 biddercode: appnerve
 media_types: banner, video, native, audio
 pbjs: true
-pbs: false
+pbs: true
+pbs_app_supported: true
 gvl_id: none
 tcfeu_supported: false
 dsa_supported: false
