@@ -413,16 +413,16 @@ Override the Prebid.js page referrer for some bidders.
 pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 ```
 
-<a name="setConfig-Page-URL-Reduction"></a>
+<a name="setConfig-Page-Detail"></a>
 
-### Page URL Reduction
+### Page Detail
 
 Limit the page URL sent with bid requests to the site's home page, and remove the referrer, the page keywords and the fields that identify or describe the page's content, such as its title. This applies to every bid request, whatever the media types of its ad units, for client-side bidders and Prebid Server alike.
 
 ```javascript
 pbjs.setConfig({
-  pageUrlReduction: {
-    enabled: true,
+  pageDetail: {
+    reduce: true,
     gamVideo: true
   }
 });
@@ -431,15 +431,15 @@ pbjs.setConfig({
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
-| enabled | Boolean | Optional, default `false`. When `true`, the [`transmitPageUrl` activity](/dev-docs/activity-controls.html#activities) is denied to every component. | `true` |
-| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageUrl` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
+| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL. | `true` |
+| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageDetail` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
 
-`pageUrlReduction.enabled` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageUrl` to all components. You can also use `activityControls` directly, for example to deny it only to some bidders or analytics adapters:
+`pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use `activityControls` directly, for example to deny it only to some bidders or analytics adapters:
 
 ```javascript
 pbjs.setConfig({
   activityControls: {
-    transmitPageUrl: {
+    transmitPageDetail: {
       rules: [{
         condition: ({ componentName }) => ['bidderA', 'bidderB'].includes(componentName),
         allow: false
@@ -449,9 +449,9 @@ pbjs.setConfig({
 });
 ```
 
-`activityControls` rules have a higher priority than the `pageUrlReduction.enabled` rule, so a rule with `allow: true` lets specific components receive the full page URL while `enabled` is set.
+`activityControls` rules have a higher priority than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
-When `transmitPageUrl` is denied to a bidder (or to Prebid Server), its request is changed as follows:
+When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
 * `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, which is the origin of the URL with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
 * `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
@@ -460,7 +460,9 @@ When `transmitPageUrl` is denied to a bidder (or to Prebid Server), its request 
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
 
-The requests of components that are allowed `transmitPageUrl`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+The requests of components that are allowed `transmitPageDetail`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its bid request objects, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
 
 Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
 
