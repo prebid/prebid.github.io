@@ -438,7 +438,7 @@ An ad unit is video-only when its `mediaTypes` has `video` and no other media ty
 
 In a reduced bidder request:
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, the matching `legacy` fields and `frameLocation` are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
 * `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
