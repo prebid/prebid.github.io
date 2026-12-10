@@ -26,7 +26,7 @@ The User ID module supports multiple ways of establishing pseudonymous IDs for u
 1. The page defines User ID configuration in `pbjs.setConfig()`
 1. When `setConfig()` is called, and if the user has consented to storing IDs locally, the module is invoked to call the URL if needed
    1. If the relevant local storage is present or the value of the id is specified in the configuration, the module doesn't call the URL and instead parses the scheme-dependent format, injecting the resulting ID into `bidRequest.userId`.
-   1. If GDPR applies, the consent signal from the CMP is hashed and stored in a cookie called `_pbjs_userid_consent_data`. Real-time consent is obtained from the CMP and compared to this value; if the user id is in storage and consent has not changed, the call to the id module may be suppressed to save network traffic. This functionality is provided so that ID sub-modules may be called to refresh their ID if the user's consent preferences have changed from the previous page, for example, the encryption of an id may need to change if the id provider learns it now has consent to share the id with a new DSP. If this value is suppressed by the strictStorageEnforcement, the id call will not be suppressed from refreshing for this reason but may be suppressed by other enforcement settings.
+   1. The page's consent data is hashed and stored next to the ID as `<name>_cst` (see [Storage Keys](#storage-keys)). Real-time consent is obtained from the CMP and compared to this value; if the user id is in storage and consent has not changed, the call to the id module may be suppressed to save network traffic. This functionality is provided so that ID sub-modules may be called to refresh their ID if the user's consent preferences have changed from the previous page, for example, the encryption of an id may need to change if the id provider learns it now has consent to share the id with a new DSP. If this value is suppressed by the strictStorageEnforcement, the id call will not be suppressed from refreshing for this reason but may be suppressed by other enforcement settings.
 1. An object containing one or more IDs (`bidRequest.userId`) is made available to Prebid.js adapters and Prebid Server S2S adapters.
 1. In addition to `bidRequest.userId`, `bidRequest.userIdAsEids` is made available to Prebid.js adapters and Prebid Server S2S adapters. `bidRequest.userIdAsEids` has userIds in ORTB EIDS format.
 1. The page can call [pbjs.getUserIds()](/dev-docs/publisher-api-reference/getUserIds.html), [pbjs.getUserIdsAsEids()](/dev-docs/publisher-api-reference/getUserIdsAsEids.html), or [pbjs.getUserIdsAsync()](/dev-docs/publisher-api-reference/getUserIdsAsync.html).
@@ -104,6 +104,24 @@ The table below has the options that are common across ID systems. See the secti
 | storage.expires | Strongly Recommended | Integer | How long (in days) the user ID information will be stored. If this parameter isn't specified, session cookies are used in cookie-mode, and local storage mode will create new IDs on every page. | `365` |
 | storage.refreshInSeconds | Optional | Integer | The amount of time (in seconds) the user ID should be cached in storage before calling the provider again to retrieve a potentially updated value for their user ID. If set, this value should equate to a time period less than the number of days defined in `storage.expires`. By default the ID will not be refreshed until it expires. | `30` |
 | value | Optional | Object | Used only if the page has a separate mechanism for storing a User ID. The value is an object containing the values to be sent to the adapters. | `{"tdid": "1111", "IDP": "IDP-2233", "id5id": {"uid": "ID5-12345"}}` |
+
+### Storage Keys
+
+Next to the ID itself, the User ID module stores companion keys named after `storage.name`. With `storage.name: "_sharedid"`, for example, the keys are `_sharedid`, `_sharedid_cst`, `_sharedid_last` and `_sharedid_exp`. Sites that list their cookies and local storage should include them.
+
+{: .table .table-bordered .table-striped }
+
+| Key | Cookie | HTML5 local storage | Holds |
+| --- | --- | --- | --- |
+| `<name>` | Yes | Yes | The user ID. |
+| `<name>_cst` | Yes | Yes | A hash of the page's consent data, used to detect consent changes and refresh the ID. |
+| `<name>_last` | Only when `storage.refreshInSeconds` is set | Only when `storage.refreshInSeconds` is set | The time of the last refresh, used to decide when `refreshInSeconds` has passed. |
+| `<name>_exp` | No | Yes | The expiry time of the ID in local storage. Cookies carry their own expiry. |
+
+With `storage.type: "cookie&html5"`, both sets are written. Companion cookies expire with the ID cookie.
+
+{: .alert.alert-info :}
+These names depend on the page's configuration, so the build's `*_disclosures.json` file, which is generated from module metadata, does not list them. With the [Storage Control](/dev-docs/modules/storageControl.html) module in the build, [`pbjs.getStorageUseDisclosures()`](/dev-docs/modules/storageControl.html#storage-disclosure-summary) returns them once User ID storage is configured. It lists `<name>_last` even when `storage.refreshInSeconds` is not set.
 
 ## Permissions
 
