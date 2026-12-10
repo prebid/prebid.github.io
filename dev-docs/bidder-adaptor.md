@@ -441,17 +441,18 @@ const title = getDocumentTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.
 
 It returns an empty string when the title can't be read or when the publisher denies `transmitPageDetail` to your adapter.
 
-Read page meta tags the same way. If your adapter sends the page description, keywords or Open Graph tags, use `getPageMeta` from the same file instead of querying `<meta>` elements:
+Read page meta tags and other page detail the same way. `getPageDocument` from the same file returns the document to read from, or `null` when the document can't be read or the publisher denies `transmitPageDetail` to your adapter; `getMeta` and `getTitle` read from it:
 
 ```javascript
-import { getPageMeta } from '../src/activities/pageDetail.js';
+import { getPageDocument, getMeta } from '../src/activities/pageDetail.js';
 
 const params = activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode);
-const description = getPageMeta(params, ['description', 'og:description'], getWindowTop(), { fallbackWin: window });
-const keywords = getPageMeta(params, ['keywords']);
+const doc = getPageDocument(params, getWindowTop(), { fallbackWin: window });
+const description = doc ? getMeta(doc, { name: 'description' }, { property: 'og:description' }) : '';
+const keywords = doc ? getMeta(doc, { name: 'keywords' }) : '';
 ```
 
-`getPageMeta` returns the content of the first tag it finds among the names you give, in order. Open Graph names (`og:title`, `og:url` and so on) are matched on the tag's `property` attribute and other names on `name`. `fallbackWin` is read when the first window can't be read, such as a cross-origin top window. `getDocumentTitle` takes the same `fallbackWin` option, and `ogTitle: true` to use `og:title` when the page has no title. Both helpers return an empty string when the publisher denies `transmitPageDetail` to your adapter, so send only what your adapter needs and don't read these values from the page in other ways.
+`getMeta` returns the `content` of the first `<meta>` tag that matches one of the selectors, tried in order; a matching tag with empty content stops the search. `fallbackWin` is read when the first window can't be read, such as a cross-origin top window. `getDocumentTitle` takes the same `fallbackWin` option, and `ogTitle: true` to use `og:title` when the page has no title. When `getPageDocument` returns `null`, send none of this page detail, and don't read these values from the page in other ways.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
