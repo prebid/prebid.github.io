@@ -1376,5 +1376,19 @@
       "not_collected": 0,
       "untagged": 0
     }
-  ]
+  ],
+  "offered_totals": {
+    "scenarios": 3195,
+    "passing": 1388,
+    "partial": 143,
+    "dormant": 112,
+    "xfail": 77,
+    "failing": 0,
+    "skipped": 13,
+    "not_collected": 1456,
+    "untagged": 6
+  },
+  "unoffered_use_cases": [],
+  "unoffered_scenarios": 0,
+  "unoffered_not_collected": 0
 }
