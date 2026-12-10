@@ -438,16 +438,16 @@ An ad unit is video-only when its `mediaTypes` has `video` and no other media ty
 
 In a reduced bidder request:
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields, `frameLocation`, `frameBaseUrl` and `ampContextLocation` are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref`, `frameRef`, `topmostFrameRef`, `frameTitle` and `topTitle` are set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
-* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, and the matching `legacy` fields are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
+* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
-* The jwplayer RTD module's per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, is removed from each bid. Its segments still reach bidders in `ortb2.site.content.data`.
-* The video id given to the jwplayer RTD module (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's `ortb2Imp.ext.data`) is removed. The player ids are kept.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
 
 Other bidders' requests, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+
+Modules that add data identifying the page or its content outside of these fields leave it out of reduced requests themselves. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's `ortb2Imp.ext.data`); the player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
 
 This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
 

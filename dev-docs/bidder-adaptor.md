@@ -425,17 +425,9 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `numIframes`: the number of iFrames.
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
-* `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, and it does not reflect the `pageUrl` setting.
-* `frameRef`: the referrer of the window Prebid runs in (`document.referrer`), or null when it is empty. When Prebid runs in an iframe this is usually the embedding page's URL.
-* `frameBaseUrl`: the base URL of the window Prebid runs in (`document.baseURI`), which relative URLs resolve against. It differs from `frameLocation` when the page has a `<base href>` tag, and in `about:srcdoc` or `about:blank` iframes.
-* `topmostFrameRef`: the referrer (`document.referrer`) of the topmost window whose document Prebid can read, or null when it is empty. It equals `ref` when the top window is readable.
-* `topReadable`: a boolean specifying whether the top window's document can be read. When it is true, a null `ref` means the top window has no referrer.
-* `ampContextLocation`: in an AMP ad iframe, the location AMP reports in `window.context.location`; null otherwise.
-* `frameTitle`: the title (`document.title`) of the window Prebid runs in, or null when it is empty.
-* `topTitle`: the title (`document.title`) of the top window, or null when it is empty or the top window can't be read.
-* `pageUrlReduced`: true when the publisher has limited the page URL for this request with the [`videoPageUrl`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL) setting. The URLs above are then the site's home page, and the referrers and titles are null; adapters should not try to recover the page URL in other ways.
+* `pageUrlReduced`: true when the publisher has limited the page URL for this request with the [`videoPageUrl`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL) setting. The URLs above are then the site's home page, and `ref` is null; adapters should not try to recover the page URL in other ways.
 
-Adapters that need the URL or referrer of their own frame should read `frameLocation` and `frameRef` (and `frameBaseUrl`, `topmostFrameRef`, `topReadable`, `ampContextLocation`, `frameTitle` or `topTitle` where they need those) instead of reading `window` or `document`, so that publisher settings that limit the page URL also apply to them.
+Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer`, so that publisher settings that limit the page URL also apply to them.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
