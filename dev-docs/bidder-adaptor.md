@@ -441,6 +441,18 @@ const title = getDocumentTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.
 
 It returns an empty string when the title can't be read or when the publisher denies `transmitPageDetail` to your adapter.
 
+Read page meta tags the same way. If your adapter sends the page description, keywords or Open Graph tags, use `getPageMeta` from the same file instead of querying `<meta>` elements:
+
+```javascript
+import { getPageMeta } from '../src/activities/pageDetail.js';
+
+const params = activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode);
+const description = getPageMeta(params, ['description', 'og:description'], getWindowTop(), { fallbackWin: window });
+const keywords = getPageMeta(params, ['keywords']);
+```
+
+`getPageMeta` returns the content of the first tag it finds among the names you give, in order. Open Graph names (`og:title`, `og:url` and so on) are matched on the tag's `property` attribute and other names on `name`. `fallbackWin` is read when the first window can't be read, such as a cross-origin top window. `getDocumentTitle` takes the same `fallbackWin` option, and `ogTitle: true` to use `og:title` when the page has no title. Both helpers return an empty string when the publisher denies `transmitPageDetail` to your adapter, so send only what your adapter needs and don't read these values from the page in other ways.
+
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
 #### The output of buildRequests: ServerRequest Objects
