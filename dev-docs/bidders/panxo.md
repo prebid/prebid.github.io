@@ -223,29 +223,24 @@ browser and to match the user IDs of its demand partners established through
 user syncs. Bid requests carry it
 only when Prebid allows request credentials: the `accessRequestCredentials`
 activity, governed by `deviceAccess` and, with tcfControl, Purpose 1.
-When Prebid Server sends the `_psid` value as `user.buyeruid`, Panxo uses it
-as it uses `panxo_uid`.
 
 ## Prebid Server
 
-Up to the release that includes
-[prebid-server#5152](https://github.com/prebid/prebid-server/pull/5152), the
-Server adapter sends consent but no user IDs, EIDs or other `user` data. It
-omits `site.page`, `site.ref`, `imp.ext` (including the GPID), `device.ext`,
-IFA, hashed device IDs, IP addresses and the top-level request `ext`, and
-registers no user sync.
+The Server adapter is available from Prebid Server 4.12.0. It sends one request
+per `propertyKey`. Prebid Server core applies its TCF (vendor 1527), COPPA, US
+Privacy and GPP enforcement before the adapter runs. The adapter then sends:
 
-From that release, the Server adapter forwards `user`, the device IDs and the IP
-addresses as Prebid Server core leaves them after its TCF, COPPA, US privacy and
-GPP enforcement. When COPPA applies, it also removes the EIDs, `user.data`,
-`user.ext.data`, `user.keywords`, `user.kwarray`, `user.customdata` and
-`device.ext.ifv`, which core leaves. It also forwards `site.page`, `site.ref`,
-`imp.ext` without the Prebid-internal `bidder` and `prebid` keys, and
-`device.ext` without `device.ext.panxo`, which is never sent. It registers a
-redirect user sync to `https://panxo-sys.com/usersync`.
+- `user`: only the consent string, from `user.consent` and `user.ext.consent`.
+  No user IDs, `buyeruid`, EIDs or other user data are sent.
+- `device`: the fields core leaves, except the IFA, the hashed device, platform
+  and MAC IDs, the IP addresses and `device.ext`.
+- `site` without `page` and `ref`, and `app`. In `site.ext.data.panxo` and
+  `app.ext.data.panxo` the adapter keeps only a boolean `ai`.
+- `imp` without `imp.ext`, so without the GPID, and with impression and deal
+  floors in USD (see [Bid Params](#bid-params)).
+- `regs` and `source` as core leaves them.
 
-In both cases it keeps only a boolean `ai` in `site.ext.data.panxo` and
-`app.ext.data.panxo`, and does not send the top-level request `ext`.
+It does not send the top-level request `ext`, and it registers no user sync.
 
 ## Additional Notes
 
