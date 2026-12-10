@@ -426,9 +426,8 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
 * `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, as distinct from `page`; it does not reflect the `pageUrl` setting. Use `page` for the page URL; `frameLocation` is only for adapters that need the frame's own URL.
-* `pageUrlReduced`: true when the publisher has limited the page URL for this request with the [`videoPageUrl`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL) setting. The URLs above are then the site's home page, and `ref` is null; adapters should not try to recover the page URL in other ways.
 
-Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them.
+Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them. When the publisher denies the [`transmitPageUrl` activity](/dev-docs/activity-controls.html#activities) to your adapter (for example with [`pageUrlReduction`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-URL-Reduction)), these URLs are the site's home page and `ref` is null; don't try to recover the page URL in other ways.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
@@ -681,8 +680,6 @@ Sample data passed to this function:
   "auctionId": "18fd8b8b0bd757"
 }]
 ```
-
-Each entry also carries the `refererInfo` of the bidder request it came from, so a timeout report can use the same (possibly [reduced](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Video-Page-URL)) page URL as the request instead of reading `window.location`.
 
 ### Registering on Bid Won
 

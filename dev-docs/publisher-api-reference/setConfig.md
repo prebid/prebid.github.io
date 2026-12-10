@@ -413,16 +413,16 @@ Override the Prebid.js page referrer for some bidders.
 pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 ```
 
-<a name="setConfig-Video-Page-URL"></a>
+<a name="setConfig-Page-URL-Reduction"></a>
 
-### Video Page URL
+### Page URL Reduction
 
-Limit the page URL sent with bid requests for video-only ad units to the site's home page, and remove the fields that identify or describe the page and its video content. Some publishers have asked for this because of concerns about how the Video Privacy Protection Act (VPPA) might be interpreted.
+Limit the page URL sent with bid requests to the site's home page, and remove the referrer, the page keywords and the fields that identify or describe the page's content, such as its title. This applies to every bid request, whatever the media types of its ad units, for client-side bidders and Prebid Server alike.
 
 ```javascript
 pbjs.setConfig({
-  videoPageUrl: {
-    scope: 'anyVideoOnly',
+  pageUrlReduction: {
+    enabled: true,
     gamVideo: true
   }
 });
@@ -431,27 +431,40 @@ pbjs.setConfig({
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
-| scope | String | Required to turn this on. `'anyVideoOnly'` reduces a bidder's request if it includes at least one video-only ad unit; any display ad units in the same request get the home page too. `'allVideoOnly'` reduces a bidder's request only if every ad unit in it is video-only. | `'anyVideoOnly'` |
-| gamVideo | Boolean | Optional, default `false`. When `true` and `scope` is set, the [GAM video module](/dev-docs/modules/dfp_video.html) uses the home page for the `url` and `description_url` parameters of the VAST tag it builds for a video-only ad unit. A `description_url` you supply yourself is not changed. | `true` |
+| enabled | Boolean | Optional, default `false`. When `true`, the [`transmitPageUrl` activity](/dev-docs/activity-controls.html#activities) is denied to every component. | `true` |
+| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageUrl` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
 
-An ad unit is video-only when its `mediaTypes` has `video` and no other media type.
+`pageUrlReduction.enabled` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageUrl` to all components. You can also use `activityControls` directly, for example to deny it only to some bidders or analytics adapters:
 
-In a reduced bidder request:
+```javascript
+pbjs.setConfig({
+  activityControls: {
+    transmitPageUrl: {
+      rules: [{
+        condition: ({ componentName }) => ['bidderA', 'bidderB'].includes(componentName),
+        allow: false
+      }]
+    }
+  }
+});
+```
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, each entry of `stack`, the matching `legacy` fields and `frameLocation` are set to the home page, which is the origin of the page with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`, and `pageUrlReduced` is set to `true` so that bid adapters can tell the page URL was limited.
+`activityControls` rules have a higher priority than the `pageUrlReduction.enabled` rule, so a rule with `allow: true` lets specific components receive the full page URL while `enabled` is set.
+
+When `transmitPageUrl` is denied to a bidder (or to Prebid Server), its request is changed as follows:
+
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, which is the origin of the URL with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
 * `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
 
-Other bidders' requests, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+The requests of components that are allowed `transmitPageUrl`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
 
-Modules that add data identifying the page or its content outside of these fields leave it out of reduced requests themselves. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's `ortb2Imp.ext.data`); the player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
+Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
 
 This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
-
-With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, so the scope applies to all the ad units in that request: with `'anyVideoOnly'`, the whole Prebid Server request is reduced if any of its ad units is video-only.
 
 Bidders that require one of the removed fields may not bid on a reduced request. For example, the [JW Player bid adapter](/dev-docs/bidders/jwplayer.html) requires `site.content.url` and sends no request without it.
 
