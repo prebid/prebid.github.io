@@ -357,6 +357,28 @@ pbjs.setConfig({
 })
 ```
 
+#### Withhold page detail on some pages
+
+The `transmitPageDetail` activity covers the full page URL, the referrer and the fields that identify the page's content, such as its title (see [Page Detail](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail) for what changes). This example withholds them from every component on pages under `/watch/`, except for one bidder:
+
+```javascript
+const isWatchPage = window.location.pathname.startsWith('/watch/');
+
+pbjs.setConfig({
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ componentType, componentName }) =>
+          isWatchPage && !(componentType === 'bidder' && componentName === 'trustedBidder'),
+        allow: false
+      }]
+    }
+  }
+})
+```
+
+To withhold page detail from every component on every page, use `pbjs.setConfig({ pageDetail: { reduce: true } })` instead.
+
 #### When there's a GPP CMP active, anonymize everything
 
 This example might be useful for publishers using a version

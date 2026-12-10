@@ -459,6 +459,7 @@ When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its reque
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
+* Bid adapters that send the page title read it through Prebid, which gives them an empty title.
 
 The requests of components that are allowed `transmitPageDetail`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
 
@@ -473,6 +474,7 @@ Bidders that require one of the removed fields may not bid on a reduced request.
 Some things are not covered:
 
 * Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
+* Bid adapters that read the page title or meta tags from the document themselves are not affected.
 * User syncs and analytics adapters that read the page URL themselves are not affected.
 
 <a name="setConfig-Price-Granularity"></a>
