@@ -580,7 +580,7 @@ to set these params on the response at `response.seatbid[i].bid[j].ext.prebid.ta
 | --- | --- | --- | --- | --- |
 | pricegranularity | no | Defines how PBS quantizes bid prices into buckets | (see below) | object |
 | pricegranularity.precision | no | How many decimal places are there in price buckets | Defaults to 2 | integer |
-| pricegranularity.ranges | no | Non-overlapping price bucket definitions  | (see below) | array of objects |
+| pricegranularity.ranges | no | Non-overlapping price bucket definitions | (see below) | array of objects |
 | pricegranularity.ranges.max | no | Top end of this range of price buckets. The bottom end is 0 or the max of the previous bucket. Note: in order to prevent ranges with gaps, there's no 'min' attribute. | 5.55 | float |
 | pricegranularity.ranges.increment | no | Size of the buckets in this range. | 1.50 | float |
 | mediatypepricegranularity | no | Defines how PBS quantizes bid prices into buckets, allowing for different ranges by media type. | (see below) | object |
@@ -1901,6 +1901,79 @@ Here's how this works:
 1. If the bidder declares that they don't support multiformat and the incoming request contains multiple formats, then one of the formats is chosen by either `$.ext.prebid.biddercontrols.BIDDER.prefmtype` or config `auction.preferredmediatype.BIDDER`
 1. If multiformat-supported is false, and if the specified prefmtype is not part of the request, then the imp doesn't go out to the bidder.
 
+##### Ad Server Adapters
+
+{: .alert.alert-info :}
+PBS-Go only
+
+An ad server adapter is a bid adapter that returns line items booked in a publisher ad server, together with deal metadata such as the line item type and priority. `ext.prebid.as` tells Prebid Server which bidders are ad server adapters and may return [deal metadata](#ad-server-deal-metadata). For example:
+
+```json5
+{
+  "ext": {
+    "prebid": {
+      "as": {
+        "ap": true,
+        "apb": ["exampleAdServer"],
+        "mode": "pre-auction",
+        "tmax_ms": 150,
+        "floor": { "enabled": true, "source": "priority_adjusted_cpm" },
+        "short_circuit": { "enabled": true, "max_priority": 4 },
+        "priority_offsets": { "exampleAdServer": -2 }
+      }
+    }
+  }
+}
+```
+
+{: .table .table-bordered .table-striped }
+| Attribute | Required? | Description | Example | Type |
+| --- | --- | --- | --- | --- |
+| ap | No | "Allow priority". Nothing in this object takes effect unless `ap` is `true`. Defaults to `false`. | `true` | boolean |
+| apb | No | "Allow priority bidders". The bidder codes trusted to return deal metadata. Deal metadata from any other bidder, or from a bid under an alternate bidder code, is removed. Case insensitive. | `["exampleAdServer"]` | array of strings |
+| mode | No | `parallel` calls all bidders at the same time. `pre-auction` calls the bidders in `apb` first. Defaults to `parallel`. | `"pre-auction"` | string |
+| tmax_ms | No | Timeout in milliseconds for the bidders in `apb` in `pre-auction` mode. Defaults to the timeout of the request. A value of 0 is ignored. When no time is left after these bidders, the other bidders are not called and get a timeout error, except for their stored bid responses. | `150` | integer |
+| floor.enabled | No | In `pre-auction` mode, raise the imp floor for the other bidders to the highest deal value, see [floor from deals](#floor-from-deals). Defaults to `false`. | `true` | boolean |
+| floor.source | No | The deal value used for the floor: `priority_adjusted_cpm` (falls back to `cpm`) or `cpm`. Defaults to `priority_adjusted_cpm`. | `"cpm"` | string |
+| short_circuit.enabled | No | End the auction when every imp has a qualifying deal, see [short-circuit](#short-circuit). Defaults to `false`. | `true` | boolean |
+| short_circuit.max_priority | No | A deal with a priority at or below this value qualifies for short-circuit. Without it, only sponsorships qualify. | `4` | integer |
+| priority_offsets | No | Bidder code to an integer added to each deal priority from this bidder. Case insensitive. | `{"exampleAdServer": -2}` | object |
+
+Prebid Server does the following with `ext.prebid.as`:
+
+1. It does not forward the object to bid adapters.
+1. If the object has a wrong type, an unknown `mode` or `floor.source`, a negative `tmax_ms` or an empty bidder code in `apb`, Prebid Server removes it and returns warning code 10018 in `ext.warnings.general`. The auction goes on as if `ap` were `false`.
+1. When `ap` is `true`, an enabled `floor` in `parallel` mode and a `tmax_ms` of 0 in `pre-auction` mode are ignored with warning code 10018 in `ext.warnings.general`.
+1. When `ap` is `true`, it ranks the bids of each imp by [deal priority](#bid-ranking) and returns a [summary](#ad-server-auction-summary) in the response.
+
+###### Bid Ranking
+
+When `ap` is `true` and the request has `ext.prebid.targeting`, Prebid Server chooses the winning bid of each imp in this order:
+
+1. The lower priority wins. The priority of a bid is `priority` of its [deal metadata](#ad-server-deal-metadata) plus the `priority_offsets` value of its bidder. Deal metadata without `priority` counts as 12 plus the `priority_offsets` value. A bid without deal metadata has priority 12 and gets no `priority_offsets` value.
+1. If `ext.prebid.targeting.preferdeals` is `true`, a bid with a `dealid` wins. A deal with a priority above 12 has already lost to a bid without deal metadata in the first step.
+1. The higher value wins. The value is `priority_adjusted_cpm` of the deal metadata, then `cpm`, then the bid `price`.
+1. The bidder that comes first in `apb` wins.
+
+The winning bid gets the winner targeting keys, for example `hb_pb` and `hb_bidder`. The same order sorts the bids of one bidder for [MultiBid](#multibid).
+
+With `ext.prebid.targeting.includebrandcategory`, Prebid Server keeps one of two bids with the same category. If one of them has deal metadata, the bid that is higher in this order stays. Without deal metadata the bid with the higher price bucket stays.
+
+###### Floor From Deals
+
+With `floor.enabled` in `pre-auction` mode, Prebid Server takes the highest deal value that the bidders in `apb` returned for an imp. If it is above the floor of the imp, it becomes `imp.bidfloor` in the requests to the other bidders and is reported in [`ext.prebid.as.derived_floors`](#ad-server-auction-summary). A deal is not used when floors enforcement rejects its bid or the bid fails bid validation, for example the banner size check. A deal amount that cannot be converted to the floor currency is skipped with warning code 10999 in `ext.warnings.prebid`. When the account adjusts floors for bid adjustments (`adjust_for_bid_adjustment`), the floor sent to a bidder is divided by its bid adjustment factor.
+
+Bids below the floor are rejected only when the [floors feature](/prebid-server/features/pbs-floors.html) is enabled and enforces floors. The bids from the bidders in `apb` are not checked against this floor.
+
+###### Short-Circuit
+
+With `short_circuit.enabled`, Prebid Server ends the auction when every imp of the request has a qualifying bid from a bidder in `apb`. A bid qualifies when its deal metadata was kept, it passes the floor and bid validation, and one of these is true:
+
+- the deal `type` is `1` (sponsorship)
+- `short_circuit.max_priority` is set, and the priority of the bid is at or below it
+
+After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `203`, which the response shows only with `ext.prebid.returnallbidstatus: true`. With `ext.prebid.targeting.includebrandcategory`, category mapping runs after the short-circuit and can remove a qualifying bid, for example a bid without a category.
+
 #### OpenRTB Response Extensions
 
 ##### Bidder Response Times
@@ -2010,6 +2083,126 @@ This contains the request after the resolution of stored requests and implicit i
 }
 ```
 
+`response.ext.debug.as.stripped` (PBS-Go only) lists each bid whose [deal metadata](#ad-server-deal-metadata) Prebid Server removed, with the reason. It is populated only in debug mode and when the request has `ext.prebid.as.ap: true`.
+
+`response.ext.debug.as.skipped` (PBS-Go only) lists the bidders left out by a [short-circuit](#short-circuit).
+
+`response.ext.debug.as.phases` (PBS-Go only) has the time in milliseconds that the bidders in `apb` took (`adserver_ms`) and that the other bidders took (`bidders_ms`). It is present in `pre-auction` mode and in `parallel` mode with `short_circuit.enabled`, when the request has a bidder in `apb`. `bidders_ms` is omitted after a short-circuit, when no time was left for the other bidders and when the request has no other bidders.
+
+`response.ext.debug.as.floors` (PBS-Go only) maps an imp id to the deal values considered for the [floor from deals](#floor-from-deals): the `floor` of the request and its `cur`, and the `bidder`, `dealid` and `value` of each deal in that currency.
+
+```json5
+"ext": {
+  "debug": {
+    "as": {
+      "stripped": [{
+        "seat": "bidderA",
+        "impid": "imp1",
+        "bidid": "bid2",
+        "reason": "bidder bidderA is not in request.ext.prebid.as.apb"
+      }],
+      "skipped": ["bidderB", "bidderC"],
+      "phases": {
+        "adserver_ms": 20,
+        "bidders_ms": 30
+      },
+      "floors": {
+        "imp1": {
+          "floor": 1,
+          "cur": "USD",
+          "deals": [{
+            "bidder": "bidderA",
+            "dealid": "deal1",
+            "value": 12.5
+          }]
+        }
+      }
+    }
+  }
+}
+```
+
+##### Ad Server Deal Metadata
+
+{: .alert.alert-info :}
+PBS-Go only
+
+An [ad server adapter](#ad-server-adapters) returns deal metadata on each bid in `seatbid[].bid[].ext.prebid.deal`. Prebid.js reads it into `bid.meta.deal`. For example:
+
+```json5
+{
+  "id": "bid1",
+  "impid": "imp1",
+  "dealid": "sponsor-123",
+  "price": 5.00,
+  "ext": {
+    "prebid": {
+      "deal": {
+        "type": 1,
+        "cpm": 5.00,
+        "priority_adjusted_cpm": 8.40,
+        "on_schedule": 0.8,
+        "priority": 4,
+        "source": "adserver"
+      }
+    }
+  }
+}
+```
+
+{: .table .table-bordered .table-striped }
+| Attribute | Required? | Description | Type |
+| --- | --- | --- | --- |
+| type | Yes | `0` unknown, `1` sponsorship, `2` reservation, `3` non-reservation, `4` house. | integer |
+| cpm | For types 1 and 2 | Nominal deal CPM. Non-negative. | number |
+| priority_adjusted_cpm | No | The CPM-equivalent value after the ad server applies delivery pressure. Non-negative. | number |
+| on_schedule | No | Delivery pacing, for analytics only. Non-negative. | number |
+| priority | No | Lower value means higher priority. | integer |
+| source | Set by PBS | Prebid Server sets `"adserver"` on deal metadata it checked and kept. A value from the adapter is replaced. | string |
+
+Prebid Server does the following with `ext.prebid.deal`:
+
+1. It keeps the object only when the request has `ext.prebid.as.ap: true`, the bidder that Prebid Server called is in `ext.prebid.as.apb`, the bid seat is that bidder and not an alternate bidder code, and the bid has a non-empty `dealid`.
+1. It removes the object when `type` is missing or not an integer from 0 to 4, when a sponsorship or reservation has no valid `cpm`, or when the object is not a JSON object. An optional field with a wrong type or a negative amount is removed. Prebid Server returns any field that is not in the table above as the bidder sent it.
+1. It converts `cpm` and `priority_adjusted_cpm` to the currency of `price`. [Bid adjustments](#bid-adjustments) do not change these values.
+1. It does not change `price` or `dealid` because of deal metadata. Deal metadata is used for [bid ranking](#bid-ranking). A bid whose deal metadata was removed stays in the auction.
+1. It does not store deal metadata in Prebid Cache.
+1. In debug mode with `ap: true`, it lists a removed object in [`ext.debug.as`](#debug-output) and returns warning code 10019 in `ext.warnings.BIDDER`. When `ap` is not `true`, it removes the object without a warning.
+
+A [stored auction response](#stored-responses) can carry deal metadata. Prebid Server applies the same checks to it and does not convert the amounts. A removed object is listed in `ext.debug.as` only, without the warning.
+
+The /openrtb2/amp and /openrtb2/video endpoints return targeting only, so they do not return deal metadata.
+
+##### Ad Server Auction Summary
+
+{: .alert.alert-info :}
+PBS-Go only
+
+When the request has `ext.prebid.as.ap: true`, Prebid Server returns `ext.prebid.as` in the response. For example:
+
+```json5
+{
+  "ext": {
+    "prebid": {
+      "as": {
+        "mode": "pre-auction",
+        "short_circuited": false,
+        "derived_floors": {
+          "imp2": { "floor": 8.40, "cur": "USD", "bidder": "exampleAdServer" }
+        }
+      }
+    }
+  }
+}
+```
+
+{: .table .table-bordered .table-striped }
+| Attribute | Description | Type |
+| --- | --- | --- |
+| mode | The mode that was applied: `parallel` or `pre-auction`. It is `parallel` when no bidder in `apb` was called first. | string |
+| short_circuited | `true` when a [short-circuit](#short-circuit) ended the auction. | boolean |
+| derived_floors | Imp id to the [floor from deals](#floor-from-deals), its currency and the bidder whose deal set it. | object |
+
 ##### Original Bid CPM
 
 `response.seatbid[].bid[].ext.origbidcpm` and `response.seatbid[].bid[].ext.origbidcur` will contain the original bid price/currency from the bidder.
@@ -2055,6 +2248,7 @@ The codes currently returned:
 | 200 | Request Blocked - General | Java | This impression not sent to the bid adapter for an unspecified reason. |
 | 201 | Request Blocked - Unsupported Channel (app/site/dooh) | Java | The request was not sent to the bidder because they don’t support site, app, or dooh. |
 | 202 | Request Blocked due to mediatype | Java | This impression not sent to the bid adapter because it doesn't support the requested mediatype. |
+| 203 | Request Blocked - Optimized | Go | The bidder was left out by a [short-circuit](#short-circuit). |
 | 204 | Request Blocked - Privacy | Java | The bidder was not called due to TCF Purpose 2. |
 | 300 | Response Rejected - General | Go + Java | The bid response was rejected for an unspecified reason. See warnings in debug mode. (Mostly caused by DSA validation rules) |
 | 301 | Response Rejected - Below Floor | Java | The bid response did not meet the floor for this impression. |
@@ -2132,7 +2326,7 @@ The Prebid SDK version comes from:
 {: .table .table-bordered .table-striped }
 | Extension | Description | Type | Adapter Sees? |
 | --- | --- | --- | --- |
-| imp[]<wbr>.ext<wbr>.data<wbr>.ATTR | Publisher-specific adunit-level first party data.<br>ex: `{"pmp_elig": true}` | any  | yes |
+| imp[]<wbr>.ext<wbr>.data<wbr>.ATTR | Publisher-specific adunit-level first party data.<br>ex: `{"pmp_elig": true}` | any | yes |
 | imp[]<wbr>.ext<wbr>.BIDDER | DEPRECATED bidder parameters.<br>ex: `imp[].ext.prebid.bidder.biddera: { placement: 123 }` | object | Seen as imp[]<wbr>.ext<wbr>.bidder |
 | imp[]<wbr>.ext<wbr>.prebid<wbr>.bidder<wbr>.BIDDER | Bidder parameters.<br>ex: `imp[].ext.prebid.bidder.biddera: { placement: 123 }` | object | Seen as imp[]<wbr>.ext.<wbr>bidder |
 | imp[]<wbr>.ext<wbr>.prebid<wbr>.options<wbr>.echovideoattrs | Causes PBS-core to [echo video attributes](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#echo-storedrequest-video-attributes) on seatbid[].bid[].ext.prebid.storedrequestattributes so the player has access to them<br>ex: `true` | boolean | yes |
@@ -2150,6 +2344,7 @@ The Prebid SDK version comes from:
 | ext<wbr>.prebid<wbr>.auctiontimestamp | Timestamp for use in correlating PBJS and PBS events. | long int | yes |
 | ext<wbr>.prebid<wbr>.aliases | defines alternate names for bidders, see [bidder aliases](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#bidder-aliases). | object | no |
 | ext<wbr>.prebid<wbr>.aliasgvlids | defines the global vendor list IDs for aliases, see [bidder aliases](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#bidder-aliases). | object | no |
+| ext<wbr>.prebid<wbr>.as | (PBS-Go only) ad server adapter configuration, see [ad server adapters](#ad-server-adapters). | object | no |
 | ext<wbr>.prebid<wbr>.bidadjustmentfactors | Adjust the CPM value of bidrequests, see [bid adjustments](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#bid-adjustments) | object | no |
 | ext<wbr>.prebid<wbr>.bidderconfig | bidder-specific first party data, see [first party data](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#first-party-data-support). | array of obj | no |
 | ext<wbr>.prebid<wbr>.bidderparams | Publishers can specify any adapter-specific cross-impression attributes, see [global bid parameters](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#global-bid-adapter-parameters) | object | no |
@@ -2158,7 +2353,7 @@ The Prebid SDK version comes from:
 | ext<wbr>.prebid<wbr>.currency<wbr>.rates | publisher-defined currency conversions, see [currency support](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#currency-support). | object | yes |
 | ext<wbr>.prebid<wbr>.currency<wbr>.usepbsrates | if true, currency.rates is used as a backup if dynamic rates aren't found. If false, dynamic rates are not used.<br>ex: `true` | boolean | yes |
 | ext<wbr>.prebid<wbr>.data.<wbr>bidders | bidders in scope for bidder-specific first party data, see [first party data](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#first-party-data-support). | array of strings | no |
-| ext<wbr>.prebid<wbr>.data.<wbr>eidpermissions | Allows publishers to define which bidders are allowed to see which extended IDs, see [eid permissions](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#eid-permissions) | object  | no |
+| ext<wbr>.prebid<wbr>.data.<wbr>eidpermissions | Allows publishers to define which bidders are allowed to see which extended IDs, see [eid permissions](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#eid-permissions) | object | no |
 | ext<wbr>.prebid<wbr>.debug | Provides debug output in response. | boolean | yes |
 | ext<wbr>.prebid<wbr>.trace | Provides trace output in response. | "verbose" or "basic" | yes |
 | ext<wbr>.prebid<wbr>.events | Enables VAST impression tracking injection for the request when an empty object is provided. This is an alernative method from using account configuration. | object | no |
@@ -2189,6 +2384,7 @@ The Prebid SDK version comes from:
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.bidid | Defines a Prebid-generated id for this bid in case the bidder's ID isn't unique. | string |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.cache<wbr>.bids/vastXml<wbr>.cacheId | ID of the cached object, see [cache bids](#cache-bids). | string |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.cache<wbr>.bids/vastXml<wbr>.url | URL location of the cached object, see [cache bids](#cache-bids). | string |
+| seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.deal | (PBS-Go only) Deal metadata from a trusted ad server adapter, see [ad server deal metadata](#ad-server-deal-metadata). | object |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.events<wbr>.imp | URL for registering an impression event for this bid. | string |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.events<wbr>.win | URL for registering a BIDS_WON event for this bid. | string |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.prebid<wbr>.meta<wbr>.ATTR | bidder-supplied metadata, see [building a bid adapter](/prebid-server/developers/add-new-bidder-go.html) | object |
@@ -2198,9 +2394,14 @@ The Prebid SDK version comes from:
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.origbidcpm | Copy of the unadjusted bid price, see [original bid cpm](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#original-bid-cpm). | float |
 | seatbid[]<wbr>.bid[]<wbr>.ext<wbr>.origbidcur | Copy of the original bid currency, see [original bid cpm](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#original-bid-cpm). | string |
 | ext<wbr>.debug | debug mode: useful output, see [debug output](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#debug-output). | object |
+| ext<wbr>.debug<wbr>.as<wbr>.stripped | (PBS-Go only) Debug Mode: deal metadata that PBS removed, with the reason, see [debug output](#debug-output). | array of objects |
+| ext<wbr>.debug<wbr>.as<wbr>.skipped | (PBS-Go only) Debug Mode: bidders left out by a short-circuit, see [debug output](#debug-output). | array of strings |
+| ext<wbr>.debug<wbr>.as<wbr>.phases | (PBS-Go only) Debug Mode: time of the ad server phase and of the other bidders, see [debug output](#debug-output). | object |
+| ext<wbr>.debug<wbr>.as<wbr>.floors | (PBS-Go only) Debug Mode: deal values considered for the floor of each imp, see [debug output](#debug-output). | object |
 | ext<wbr>.debug<wbr>.httpcalls<wbr>.BIDDER |Debug Mode: the HTTP request/response from the named bidder | object |
 | ext<wbr>.errors<wbr>.BIDDER | Debug Mode: errors from the named bidder | object |
 | ext<wbr>.responsetimemillisv.BIDDER | Debug Mode: how long the named bidder took to respond with a bid. | integer |
+| ext<wbr>.prebid<wbr>.as | (PBS-Go only) Ad server adapter summary, see [ad server auction summary](#ad-server-auction-summary). | object |
 | ext<wbr>.prebid<wbr>.passthrough | Copy of request ext.prebid.passthrough, see [passthrough](#request-passthrough). | object|
 | ext<wbr>.seatnonbid | Details on which bidders did not bid on each imp. See [seatnonbid](#seat-non-bid)| object|
 | ext<wbr>.prebid<wbr>.fledge.auctionconfigs | Bidder-supplied [Fledge](https://github.com/google/ads-privacy/tree/master/proposals/fledge-multiple-seller-testing) responses. | array of objects |

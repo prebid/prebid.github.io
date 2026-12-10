@@ -942,6 +942,9 @@ If you'd like to support [Long Form Video Ad Pods](/dev-docs/modules/adpod.html)
 {: .alert.alert-info :}
 Either `.Bids[].BidVideo.PrimaryCategory` or `.Bids[].Bid.Cat` should be provided.
 
+{: .alert.alert-warning :}
+`.Bids[].DealPriority` and its response field `seatbid[].bid[].ext.prebid.dealpriority` are deprecated. They are used for ad pod deal tiers only. An ad server adapter returns the deal priority in `prebid.deal.priority` of `.Bids[].Bid.Ext`, see [ad server deal metadata](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#ad-server-deal-metadata).
+
 ##### Metadata
 
 Prebid has introduced a standard object model for sharing granular bid response data with publishers, analytics, and reporting systems. We encourage adapters to provide as much information as possible in the bid response.
