@@ -312,6 +312,24 @@ Here's how Prebid SDK processes CMP values:
 - It reads CMP values during the initialization and on each bid request, so the latest value is always used.
 - It doesn’t verify or validate CMP values in any way
 
+#### Trusting the GDPR Applicability Signal
+
+By default, the SDK does not read device data, such as the advertising identifier, when TCF Purpose 1 consent is refused, even if the GDPR applicability signal says that GDPR does not apply. Some CMPs write the `IABTCF_` keys in every region, with `IABTCF_gdprApplies = 0` and an all-zero `IABTCF_PurposeConsents` outside the EEA, so the SDK withholds device data for users who are not subject to GDPR.
+
+To make the SDK apply TCF Purpose 1 only where GDPR applies, set `trustGDPRApplies`:
+
+```swift
+Targeting.shared.trustGDPRApplies = true
+```
+
+The GDPR applicability signal is the value set with `subjectToGDPR`, or otherwise `IABTCF_gdprApplies` written by the CMP.
+
+- When the flag is `true` and the signal says GDPR does not apply, the SDK reads device data whatever the purpose consent values are.
+- Nothing changes when GDPR applies or when its applicability is unknown.
+- Consent strings are still sent to Prebid Server unchanged.
+
+The default is `false`. See the [device information table](/prebid-mobile/prebid-mobile-privacy-regulation.html#sending-device-information) for the complete behavior.
+
 ### CCPA / US Privacy
 
 The California Consumer Protection Act prompted the IAB to implement the "US Privacy" protocol.
@@ -697,6 +715,7 @@ Note that several of the properties noted here are also mentioned above for othe
 | subjectToGDPR | discouraged | boolean | ? | Defines whether this request is in-scope for European privacy regulations. See [above](/prebid-mobile/pbm-api/ios/pbm-targeting-ios#gdpr--tcf-eu) for more information. | `true` |
 | gdprConsentString | discouraged | string | both | See the [GDPR settings](/prebid-mobile/pbm-api/ios/pbm-targeting-ios#gdpr--tcf-eu) section above. | |
 | purposeConsents | discouraged | string | both | See the [GDPR settings](/prebid-mobile/pbm-api/ios/pbm-targeting-ios#gdpr--tcf-eu) section above. | |
+| trustGDPRApplies | optional | boolean | both | Makes the SDK apply TCF Purpose 1 to device data access only where GDPR applies. Defaults to false. See the [GDPR settings](/prebid-mobile/pbm-api/ios/pbm-targeting-ios#trusting-the-gdpr-applicability-signal) section above. | `true` |
 | locationPrecision | optional | NSNumber | both | Number of decimal places to use when rounding latitude/longitude for device geolocation. Default is nil. (full precision) | `NSNumber(value: 2)` |
 
 ### Targeting Class Methods

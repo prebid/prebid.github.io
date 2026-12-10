@@ -492,6 +492,26 @@ Here's how Prebid SDK processes CMP values:
 - It reads CMP values during the initialization and on each bid request, so the latest value is always used.
 - It doesn’t verify or validate CMP values in any way
 
+#### Trusting the GDPR Applicability Signal
+
+By default, the SDK does not read device data, such as the advertising ID and the SharedID, when TCF Purpose 1 consent is refused, even if the GDPR applicability signal says that GDPR does not apply. Some CMPs write the `IABTCF_` keys in every region, with `IABTCF_gdprApplies = 0` and an all-zero `IABTCF_PurposeConsents` outside the EEA, so the SDK withholds device data for users who are not subject to GDPR.
+
+To make the SDK apply TCF Purpose 1 only where GDPR applies, call `setTrustGDPRApplies()`:
+
+```kotlin
+TargetingParams.setTrustGDPRApplies(true)
+```
+
+The GDPR applicability signal is the value set with `setSubjectToGDPR()`, or otherwise `IABTCF_gdprApplies` written by the CMP.
+
+- When the flag is `true` and the signal says GDPR does not apply, the SDK reads device data whatever the purpose consent values are.
+- Nothing changes when GDPR applies or when its applicability is unknown.
+- LMT and COPPA still apply. Consent strings are still sent to Prebid Server unchanged.
+
+The default is `false`. See the [device information table](/prebid-mobile/prebid-mobile-privacy-regulation.html#sending-device-information) for the complete behavior.
+
+Related function: isTrustGDPRApplies()
+
 ### CCPA / US Privacy
 
 The California Consumer Protection Act prompted the IAB to implement the "US Privacy" protocol.
