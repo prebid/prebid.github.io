@@ -223,6 +223,8 @@ browser and to match the user IDs of its demand partners established through
 user syncs. Bid requests carry it
 only when Prebid allows request credentials: the `accessRequestCredentials`
 activity, governed by `deviceAccess` and, with tcfControl, Purpose 1.
+When Prebid Server sends the `_psid` value as `user.buyeruid`, Panxo uses it
+as it uses `panxo_uid`.
 
 ## Prebid Server
 
