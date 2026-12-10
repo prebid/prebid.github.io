@@ -18,7 +18,8 @@ safeframes_ok: true
 deals_supported: true
 floors_supported: true
 fpd_supported: true
-pbs: false
+pbs: true
+pbs_app_supported: true
 prebid_member: false
 multiformat_supported: will-bid-on-one
 ortb_blocking_supported: true
@@ -29,15 +30,15 @@ endpoint_compression: false
 sidebarType: 1
 ---
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name          | Scope    | Description                | Example                                   | Type      |
-|---------------|----------|----------------------------|--------------------------------------     |-----------|
-| `zone`        | required | provided zone ID from Empower                    | `12456`                              | `int`  |
-| `site`  | optional | provided Site Code from Empower    | `"empower_net"`                              | `string`  |
+| Name   | Scope    | Description                     | Example         | Type     |
+|--------|----------|---------------------------------|-----------------|----------|
+| `zone` | required | Provided zone ID from Empower   | `12456`         | `int`    |
+| `site` | optional | Provided site code from Empower | `"empower_net"` | `string` |
 
-### Test Parameters
+## Test Parameters
 
 ```javascript
 var adUnits = [
@@ -52,7 +53,7 @@ var adUnits = [
       bids: [{
          bidder: 'empower',
          params: {
-            tagId: 123456
+            zone: 123456
          }
        }]
    },
@@ -67,7 +68,7 @@ var adUnits = [
         bids: [{
             bidder: 'empower',
             params: {
-               tagId: 123456
+               zone: 123456
             }
         }]
     },
@@ -85,7 +86,7 @@ var adUnits = [
         bids: [{
             bidder: 'empower',
             params: {
-               tagId: 123456
+               zone: 123456
             }
         }]
     };
