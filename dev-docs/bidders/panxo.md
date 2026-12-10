@@ -177,9 +177,10 @@ are forwarded as Prebid core leaves them (see
 
 The adapter forwards First Party Data from `ortb2` and `ortb2Imp`:
 
-- `site`: all fields. `page` and `ref` come from `ortb2.site`, otherwise from
-  Prebid's `refererInfo`; a publisher value, even an empty one, wins. An
-  explicit `ortb2.app` is sent instead of `site`.
+- `site`: all fields. `page` and `ref` are sent as they are in `ortb2.site`,
+  where Prebid core fills them from the page unless the publisher sets them; an
+  empty publisher value suppresses the field. An explicit `ortb2.app` is sent
+  instead of `site`, and DOOH requests (`ortb2.dooh`) carry no `site`.
 - `user`: consent, `buyeruid`, `eids`, `ext.eids` and `data` as Prebid core
   leaves them after its `transmitEids` and `transmitUfpd` activity checks.
   Other user fields are not sent.
@@ -202,7 +203,8 @@ moves the RTD context from `site` to `app`.
 The adapter returns one image sync,
 `https://panxo-sys.com/usersync?source=prebid`, adding `gdpr`, `gdpr_consent`,
 `us_privacy`, `gpp` and `gpp_sid` when Prebid supplies them. Where GDPR applies,
-it requires TCF Purpose 1. It returns no iframe sync.
+it requires TCF Purpose 1, and it returns no sync when COPPA applies. It returns
+no iframe sync.
 
 Prebid's default
 [user sync configuration](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Configure-User-Syncing)
@@ -215,19 +217,31 @@ allows image syncs for every bidder. No sync runs when:
 
 The sync sets Panxo's `_psid` cookie on `panxo-sys.com`. Panxo's server does not
 set `_psid` without valid consent or after a US opt-out (USP, or GPP with US
-sections), and on a US opt-out it expires an existing `_psid`. The cookie
-identifies the browser to Panxo for frequency capping, audiences and matching
-with demand partners' user IDs established by user syncs. Bid requests carry it
+sections), and on a US opt-out it expires an existing `_psid`. `_psid` is
+Panxo's browser identifier on `panxo-sys.com`. Panxo uses it to recognise the
+browser and to match the user IDs of its demand partners established through
+user syncs. Bid requests carry it
 only when Prebid allows request credentials: the `accessRequestCredentials`
 activity, governed by `deviceAccess` and, with tcfControl, Purpose 1.
 
 ## Prebid Server
 
-As of Prebid Server v4.12.0, the Server adapter sends consent but no user IDs,
-EIDs or other `user` data. It omits `site.page`, `site.ref`, `imp.ext`
-(including the GPID), `device.ext`, IFA, hashed device IDs, IP addresses and the
-top-level request `ext`. It keeps only a boolean `ai` in `site.ext.data.panxo`
-and `app.ext.data.panxo`, and registers no user sync.
+Up to the release that includes
+[prebid-server#5152](https://github.com/prebid/prebid-server/pull/5152), the
+Server adapter sends consent but no user IDs, EIDs or other `user` data. It
+omits `site.page`, `site.ref`, `imp.ext` (including the GPID), `device.ext`,
+IFA, hashed device IDs, IP addresses and the top-level request `ext`, and
+registers no user sync.
+
+From that release, the Server adapter forwards `user`, the device IDs and the IP
+addresses as Prebid Server core leaves them after its TCF, COPPA, US privacy and
+GPP enforcement. It also forwards `site.page`, `site.ref`, `imp.ext` without the
+Prebid-internal `bidder` and `prebid` keys, and `device.ext` without
+`device.ext.panxo`, which is never sent. It registers a redirect user sync to
+`https://panxo-sys.com/usersync`.
+
+In both cases it keeps only a boolean `ai` in `site.ext.data.panxo` and
+`app.ext.data.panxo`, and does not send the top-level request `ext`.
 
 ## Additional Notes
 
