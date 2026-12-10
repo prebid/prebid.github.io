@@ -434,11 +434,11 @@ pbjs.setConfig({
 | reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL. | `true` |
 | gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageDetail` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
 
-`pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use `activityControls` directly, for example to deny it only to some bidders or analytics adapters:
+`pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
 
 ```javascript
 pbjs.setConfig({
-  activityControls: {
+  allowActivities: {
     transmitPageDetail: {
       rules: [{
         condition: ({ componentName }) => ['bidderA', 'bidderB'].includes(componentName),
@@ -449,7 +449,7 @@ pbjs.setConfig({
 });
 ```
 
-`activityControls` rules have a higher priority than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
+`allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
 When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
