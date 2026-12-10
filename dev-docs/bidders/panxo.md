@@ -237,10 +237,12 @@ registers no user sync.
 
 From that release, the Server adapter forwards `user`, the device IDs and the IP
 addresses as Prebid Server core leaves them after its TCF, COPPA, US privacy and
-GPP enforcement. It also forwards `site.page`, `site.ref`, `imp.ext` without the
-Prebid-internal `bidder` and `prebid` keys, and `device.ext` without
-`device.ext.panxo`, which is never sent. It registers a redirect user sync to
-`https://panxo-sys.com/usersync`.
+GPP enforcement. When COPPA applies, it also removes the EIDs, `user.data`,
+`user.ext.data`, `user.keywords`, `user.kwarray`, `user.customdata` and
+`device.ext.ifv`, which core leaves. It also forwards `site.page`, `site.ref`,
+`imp.ext` without the Prebid-internal `bidder` and `prebid` keys, and
+`device.ext` without `device.ext.panxo`, which is never sent. It registers a
+redirect user sync to `https://panxo-sys.com/usersync`.
 
 In both cases it keeps only a boolean `ai` in `site.ext.data.panxo` and
 `app.ext.data.panxo`, and does not send the top-level request `ext`.
