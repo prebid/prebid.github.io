@@ -31,7 +31,7 @@ about:
 
 {% capture jsCode %}
 const PREBID_TIMEOUT = 1000;
-const REQUEST_HOOK_TIMEOUT = 1500;
+const TIMEOUT_BUFFER_MS = 100;
 
 const adUnits = [{
   code: 'div-1',
@@ -62,22 +62,24 @@ googletag.cmd.push(function() {
   googletag.defineSlot('/19968336/header-bid-tag-1', [[300, 250]], 'div-1')
     .addService(googletag.pubads());
 
-  // Enable single-request mode with a hook timeout slightly above PREBID_TIMEOUT.
+  // Enable single-request mode; requestHookTimeoutMs defaults to 'auto'.
   googletag.setConfig({
-    singleRequest: true,
-    requestHookTimeoutMs: REQUEST_HOOK_TIMEOUT
+    singleRequest: true
   });
 
   // Run a Prebid auction and apply targeting before every outgoing GPT ad request
   // (initial display, lazy load, or refresh).
-  googletag.pubads().registerRequestHook(async ({ slots }) => {
+  googletag.pubads().registerRequestHook(async ({ slots, timeoutMs }) => {
     await new Promise(resolve => pbjs.que.push(resolve));
     // Map requested GPT slots to Prebid adUnit.code values (div IDs here; use
     // slot.getAdUnitPath() or a custom matcher if keyed by GPT ad unit path).
     const adUnitCodes = slots.map(slot => slot.getSlotElementId());
+    const timeout = typeof timeoutMs === 'number'
+      ? Math.max(1, Math.min(PREBID_TIMEOUT, timeoutMs - TIMEOUT_BUFFER_MS))
+      : PREBID_TIMEOUT;
     await pbjs.requestBids({
       adUnitCodes,
-      timeout: PREBID_TIMEOUT
+      timeout
     });
     pbjs.setTargetingForGPTAsync(adUnitCodes);
   }, 'prebid-docs-request-hook');
@@ -90,6 +92,6 @@ googletag.cmd.push(function() {
 
 ## Integration Notes
 
-- **Hook timeout:** GPT waits for request hooks up to `requestHookTimeoutMs`, then sends the ad request. Set it to `"auto"` or slightly above the Prebid auction timeout, which is `bidderTimeout` or the `timeout` passed to `pbjs.requestBids()`. This timeout also covers the case where Prebid.js fails to load, so the page needs no separate failsafe timer.
+- **Hook timeout:** GPT waits for request hooks up to `requestHookTimeoutMs` (default `"auto"`) and passes the active deadline to the hook as `timeoutMs`. Capping `pbjs.requestBids({ timeout })` to `Math.min(bidderTimeout, timeoutMs - buffer)` leaves standard auctions unchanged when GPT's timeout is wider while keeping in-time bids inside the ad request whenever a tighter GPT timeout is active. Publishers who want a fixed cap can also set `requestHookTimeoutMs` explicitly via `googletag.setConfig()`. Because GPT's hook timeout also covers the case where Prebid.js fails to load, the page needs no separate failsafe timer.
 - **Slot matching:** This example keys `adUnits` by div ID, so the hook maps slots with `slot.getSlotElementId()`. If your `adUnits` are keyed by GPT ad unit path, use `slot.getAdUnitPath()` or the same logic as your [`customGptSlotMatching`](/dev-docs/publisher-api-reference/setConfig.html#customGptSlotMatching) function.
 - **Other header bidding wrappers:** The hook runs only when GPT starts an ad request. A wrapper that still uses `disableInitialLoad()` and calls `googletag.pubads().refresh()` after its own auction therefore delays the Prebid auction. Register each wrapper as a GPT request hook so that the auctions run in parallel.
