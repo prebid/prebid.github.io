@@ -34,7 +34,9 @@ For a commercial auction, set `endpoint` and exactly one of `placementId` or `pl
 
 ## Requesting a bid
 
-Run Prebid on the registered publisher origin and use the site's existing privacy integration. The page reported by Prebid must share the origin of the window running the auction. The following example makes one auction request with an 800 ms publisher timeout.
+Run Prebid on the registered publisher origin and use the site's existing privacy integration. The page reported by Prebid, including any `pageUrl` override, must share the origin of the browser page and the window running the auction.
+
+The adapter forwards the timeout supplied by Prebid. The Nexus gateway limits its own processing time to 1,000 ms. This example starts an auction with an 800 ms timeout.
 
 ```js
 window.pbjs = window.pbjs || { que: [] };
