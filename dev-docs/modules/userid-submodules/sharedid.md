@@ -80,10 +80,11 @@ Without `pixelCookieDomain`, the request is unchanged.
 
 SharedID turns itself off when a `_pubcid_optout` cookie or localStorage item is present (any non-empty value). It then provides no ID and never calls `pixelUrl`.
 
-Since Prebid.js 11.54, it also makes the opt-out last and reach a first-party SharedID endpoint, without any network request:
+Since Prebid.js 11.58, it also makes the opt-out last and reach a first-party SharedID endpoint, without any network request:
 
 - If the opt-out is only in localStorage, it writes the `_pubcid_optout` cookie too (value `1`, 365 days, `SameSite=Lax`, on the same domain as the ID cookie). A `pixelUrl` endpoint can't read localStorage, but sees the cookie on its next request and can delete its own copies of the ID, including HttpOnly ones.
 - It deletes the stored ID (`storage.name`) and the User ID module's companion entries (`_cst`, `_last`, and `_exp` for html5).
+- If the opt-out appears while a page is open, for example set from another tab, the next `refreshUserIds()` on that page drops the ID it already held.
 
 Both go through Prebid.js storage controls: if writing the cookie isn't allowed (for example by [activity controls](/dev-docs/activity-controls.html)), it's skipped and logged. Once the cookie is set and the ID is gone, later page views write nothing.
 
