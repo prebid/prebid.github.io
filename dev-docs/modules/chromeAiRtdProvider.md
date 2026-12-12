@@ -150,12 +150,12 @@ Either way, these are left out: script, style, `noscript`, `template`, SVG and i
 
 ### Model downloads and user activation
 
-Chrome only downloads a model when the page has transient user activation. When the API a feature would use reports `downloadable` or `downloading` and the user hasn't interacted with the page, the feature waits for the next click, key press or tap and tries again. Language detection keeps its original behaviour and doesn't wait.
+Chrome only downloads a model when the page has transient user activation. When the API a feature would use reports `downloadable` or `downloading` and the user hasn't interacted with the page, the feature waits for the next click, key press or tap and tries again. Language detection doesn't wait.
 
 {: .alert.alert-warning :}
-**Model downloads use your visitors' bandwidth and disk.** With the default `allowModelDownload: true`, enabling a feature can make a visitor's browser download its model in the background: the Decisions API's model is about 163 MB, and Gemini Nano, for the Prompt API, about 3.5 GB. Any click or key press on the page is enough to start it.
+**Model downloads use your visitors' bandwidth and disk.** With the default `allowModelDownload: true`, enabling a feature can make a visitor's browser download its model in the background, after any click or key press on the page. The Decisions API and Prompt API models are large downloads, see [Model selection](#model-selection).
 
-To use only models already on the visitor's device, set `allowModelDownload: false`. Every feature, language detection included, then uses an API only when it reports `available`, and skips enrichment when it reports `downloadable` or `downloading`, without starting a download or waiting for user activation. `allowModelDownload` needs a Prebid.js release that includes [prebid/Prebid.js#16404](https://github.com/prebid/Prebid.js/pull/16404).
+To use only models already on the visitor's device, set `allowModelDownload: false`. Every feature, language detection included, then uses an API only when it reports `available`. When it reports `downloadable` or `downloading`, the feature is skipped and logs why, without starting a download or waiting for user activation. `allowModelDownload` must be a boolean: any other value logs a warning and leaves downloads allowed. `allowModelDownload` is in Prebid.js 11.58.0 and later.
 
 ### Model selection
 
@@ -166,7 +166,7 @@ Categories and publisher questions can use either the Decisions API (`DecisionMo
 3. otherwise the Decisions API if it is `downloadable`, so the smaller download is started;
 4. otherwise the Prompt API, if it is `downloadable`.
 
-For publisher questions, the Prompt API is only considered while `decisions.promptFallback` is on. Keywords only use the Prompt API.
+For publisher questions, the Prompt API is only considered while `decisions.promptFallback` is on. Keywords only use the Prompt API. With `allowModelDownload: false`, only step 1 applies.
 
 The Decisions API and the Prompt API classified categories about equally well in testing. Publisher questions haven't been compared on the two APIs.
 
