@@ -91,6 +91,10 @@ Configuration file: /Users/me/git/prebid.github.io/_config.yml
 
 Open the `Server address` URL in your browser, and you should see a locally running copy of the site.
 
+The Sales Agent testing scoreboard uses a checked-in summary for local builds. Refresh it with `node .github/scripts/refresh-salesagent-scoreboard.js`. The Pages workflow refreshes the summary before each deployment and runs daily; it deploys the downloaded data without committing it to the repository.
+
+The Sales Agent guides under `/agents/salesagent/` are published from the latest [salesagent](https://github.com/prebid/salesagent) release and are not committed. Before `jekyll serve`, generate them with `node .github/scripts/refresh-salesagent-docs.js`; without them, the Sales Agent sidebar links return 404 locally. Netlify builds run the script from `_plugins/salesagent_docs.rb`. To publish another salesagent page, add it to `_data/salesagent_docs.yml` and to the Prebid Agents section of `_data/sidebar.yml`.
+
 <a name="checking-links"></a>
 
 ## Checking Links
@@ -123,6 +127,12 @@ The Downloads page is generated from [the Markdown bidder adapter docs](https://
 This means an adaptor is not available to download from Prebid.org as soon as the code gets merged into Prebid.js - it will be available after the next release (usually in a couple of weeks).
 
 <a name="thanks"></a>
+
+## Sidebar
+
+The left navigation comes from `_data/sidebar.yml`. Each top-level section is an entry with `isSectionHeader: 1` and an `sbSecId`; its pages are the entries with the same `sbSecId`. A page's `sidebarType` front matter names the section that opens when you're on it.
+
+`sbSecId` is an ID, not a position: to reorder sections, move their blocks in `sidebar.yml`. Pages don't need to change. A new section needs an unused `sbSecId`.
 
 ## Liquid Templating
 
