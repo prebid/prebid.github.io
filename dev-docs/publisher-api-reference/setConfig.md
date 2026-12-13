@@ -485,7 +485,7 @@ Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is
 * The bidder's image and iframe user syncs that Prebid.js fires.
 * Scripts that Prebid.js loads for the component.
 
-The site's origin is still sent in the request itself (`site.domain`, and the home page in `site.page`), and cross-origin requests still carry the `Origin` header.
+Bid requests still carry the site's origin (`site.domain`, and the home page in `site.page`), and CORS requests carry the `Origin` header. Image and iframe user syncs and script loads carry neither, so their endpoints receive no page origin at all.
 
 Everything else follows the page's own Referrer-Policy: for example, pixels, iframes and HTML that modules create themselves (such as win notifications and viewability trackers), and the creative. To keep the page URL out of those as well, set a page-level policy, for example a `Referrer-Policy: strict-origin` response header or `<meta name="referrer" content="strict-origin">`.
 
