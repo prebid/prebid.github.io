@@ -1276,7 +1276,7 @@ The module will do this by leveraging the already-existing implementation for an
 
 `bidRequest.floorData.matchedRules` records, at request time, the rule the module matches for each media type the ad unit declares. Because it is set before any bidder responds, analytics adapters can log it for requests that get no bids. It is available in the `auctionInit` and `bidRequested` events.
 
-Each entry is the rule matched by `getFloor({mediaType: <type>, size: '*'})`. As with `getFloor()`, a `*` size resolves to the ad unit's size when that media type declares exactly one. **It is not necessarily the floor a given bidder used**: adapters call `getFloor()` with their own media type and size, bid adjustments may change the floor per bidder, and custom schema fields don't see bidder-specific request properties.
+Each entry is the rule matched by `getFloor({mediaType: <type>, size: '*'})`. As with `getFloor()`, a `*` size resolves to the ad unit's size when that media type declares exactly one. **It is not necessarily the floor a given bidder used**: adapters call `getFloor()` with their own media type and size, bid adjustments may change the floor per bidder, and custom schema fields don't see bidder-specific request properties. It is also computed from the ad unit as passed to `requestBids`, before `sizeConfig` filtering and the rest of ad unit preprocessing, so for a responsive ad unit it can name a different rule than `getFloor()` matches on the processed request.
 
 `matchedRules` is set only when floor data is available, floors are not skipped for the auction, and the bidder is not in `noFloorSignalBidders`. Media types with no matching rule are left out.
 
