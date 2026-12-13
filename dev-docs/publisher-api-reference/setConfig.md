@@ -477,6 +477,20 @@ Some things are not covered:
 * Bid adapters that read the page title or meta tags from the document themselves are not affected.
 * User syncs and analytics adapters that read the page URL themselves are not affected.
 
+#### Referer header
+
+Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is denied `transmitPageDetail` use the referrer policy `no-referrer`, so the browser sends no `Referer` header with them, whatever the page's own Referrer-Policy. This covers:
+
+* Requests the component sends through Prebid's `ajax`, `fetch` and `sendBeacon` helpers, such as bid requests and analytics beacons.
+* The bidder's image and iframe user syncs that Prebid.js fires.
+* Scripts that Prebid.js loads for the component.
+
+The site's origin is still sent in the request itself (`site.domain`, and the home page in `site.page`), and cross-origin requests still carry the `Origin` header.
+
+Everything else follows the page's own Referrer-Policy: for example, pixels, iframes and HTML that modules create themselves (such as win notifications and viewability trackers), and the creative. To keep the page URL out of those as well, set a page-level policy, for example a `Referrer-Policy: strict-origin` response header or `<meta name="referrer" content="strict-origin">`.
+
+In ES5 builds of Prebid.js, the `fetch` polyfill ignores the referrer policy, so requests sent through the `ajax`, `fetch` and `sendBeacon` helpers follow the page's Referrer-Policy.
+
 <a name="setConfig-Price-Granularity"></a>
 
 ### Price Granularity
