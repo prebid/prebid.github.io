@@ -514,7 +514,7 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 
 **When:** a click on a creative rendered by Prebid.js was observed: a click on a link in a banner creative rendered by the display renderer (`method: 'creativeClick'`), or a click reported by a native creative (`method: 'nativeClick'`). It fires at most once per bid (native clicks can be reported every time with `bidClickTracking.dedupeNativeClicks: false`). Banner clicks are ignored until the user has interacted with the page. Experimental, since 11.50.
 
-**Requires:** `bidClickTracking: { enabled: true }` in `setConfig`. Prebid.js core emits this event; the `bidClickTracking` module is only needed for `bidClickInferred`.
+**Requires:** `bidClickTracking: { enabled: true }` in `setConfig`; see [Bid Click Tracking](/dev-docs/modules/bidClickTracking.html). Prebid.js core emits this event; the `bidClickTracking` module is only needed for `bidClickInferred`.
 
 **Payload:**
 
@@ -655,7 +655,7 @@ Requires the [Prebid Server adapter](/dev-docs/modules/prebidServer.html) (`preb
 
 #### bidClickInferred
 
-**Requires:** the `bidClickTracking` module, with `bidClickTracking: { enabled: true, desktopFallback: true }`. Experimental, since 11.50.
+**Requires:** the [`bidClickTracking` module](/dev-docs/modules/bidClickTracking.html), with `bidClickTracking: { enabled: true, desktopFallback: true }`. Experimental, since 11.50.
 
 **When:** on a desktop device (fine pointer with hover), focus moved from the page into a banner creative's iframe, other than with the keyboard, after the user has interacted with the page. It is a best-effort guess for creatives whose clicks Prebid.js can't observe. It doesn't fire if a `bidClick` was already reported for the bid.
 
