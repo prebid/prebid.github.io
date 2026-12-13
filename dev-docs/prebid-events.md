@@ -94,6 +94,7 @@ For one auction, events fire in this order. Steps 3 to 9 happen for each bidder,
 | [`beforePBSHttp`](#beforepbshttp) | a request to Prebid Server is about to be sent | `{ endpointUrl, requestJson, customHeaders }` | Prebid Server adapter |
 | [`pbsAnalytics`](#pbsanalytics) | Prebid Server returned analytics data | `{ seatnonbid, atag, auctionId, ... }` | Prebid Server adapter |
 | [`tcf2Enforcement`](#tcf2enforcement) | after each auction, TCF enforcement results | lists of blocked modules | TCF control module |
+| [`unauthorizedVideo`](#unauthorizedvideo) | a banner bid showed video it wasn't authorized to | `{ bid, adUnitCode, stage, reason, signals }` | `bidResponseFilter` module |
 | [`bidViewable`](#bidviewable) | a rendered bid became viewable | bid | a bid viewability module |
 | [`bidClickInferred`](#bidclickinferred) | a click was inferred from focus moving into a creative | `{ bid, adId, adUnitCode, bidder, method }` | `bidClickTracking` module |
 | [`billableEvent`](#billableevent) | a module recorded something it bills for | `{ vendor, type, billingId, ... }` | some RTD modules |
@@ -362,8 +363,9 @@ pbjs.onEvent('beforeBidderHttp', function (bidderRequest, request) {
 | `'Unable to convert currency'` | the Currency module |
 | `'Bid does not provide required DSA transparency info'`, `'Bid indicates inappropriate DSA rendering method'` | the DSA control module |
 | `'Bid price exceeds maximum value'` | core: the price is above the maximum allowed |
+| `'Category is not allowed'`, `'Adv domain is not allowed'`, `'Attr is not allowed'`, `'Media type is not allowed'`, `'Unauthorized video'` | the [Bid Response Filter module](/dev-docs/modules/bidResponseFilter.html) |
 
-The reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rejected bids have timing fields, `cpm` and `adUnitCode` set, but no price buckets or targeting.
+The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rejected bids have timing fields, `cpm` and `adUnitCode` set, but no price buckets or targeting.
 
 ```javascript
 { bidder: 'exampleBidder', adUnitCode: 'div-top', cpm: 0.12, currency: 'USD', rejectionReason: 'Bid does not meet price floor', /* ... */ }
@@ -614,6 +616,29 @@ Requires the [Prebid Server adapter](/dev-docs/modules/prebidServer.html) (`preb
 
 ```javascript
 { storageBlocked: ['exampleIdSystem'], biddersBlocked: ['exampleBidder'], analyticsBlocked: [], ufpdBlocked: [], eidsBlocked: ['exampleBidder'], geoBlocked: [] }
+```
+
+### Bid Response Filter module
+
+#### unauthorizedVideo
+
+**Requires:** the [Bid Response Filter module](/dev-docs/modules/bidResponseFilter.html) (`bidResponseFilter`), with `bidResponseFilter.unauthorizedVideo.enabled: true`. Since 11.54.
+
+**When:** a banner bid showed video that the ad unit blocks (`battr` contains `6` or `7`) or that the bid didn't declare in `bid.meta.attr`. It fires at most once per bid for each stage: when the bid's markup is scanned on arrival, and, for a sample of bids, after `adRenderSucceeded` when a `<video>` element appears in the rendered document.
+
+**Payload:**
+
+{: .table .table-bordered .table-striped }
+| Field | Type | Description |
+| --- | --- | --- |
+| `bid` | `Bid` | The [bid](#bid-object). |
+| `adUnitCode` | string | The ad unit code. |
+| `stage` | string | `'bidResponse'` for the markup scan, `'render'` for the post-render check. |
+| `reason` | string | `'blocked'` or `'undeclared'`. |
+| `signals` | `string[]` | What indicated video: `videoElement`, `vast`, `imaSdk`, or `pattern:<pattern>` for a configured pattern. |
+
+```javascript
+{ bid: { bidder: 'exampleBidder', adId: '2f1a...', /* ... */ }, adUnitCode: 'div-top', stage: 'bidResponse', reason: 'undeclared', signals: ['imaSdk'] }
 ```
 
 ### Bid viewability modules
