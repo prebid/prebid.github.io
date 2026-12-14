@@ -482,7 +482,7 @@ Some things are not covered:
 Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is denied `transmitPageDetail` use the referrer policy `no-referrer`, so the browser sends no `Referer` header with them, whatever the page's own Referrer-Policy. This covers:
 
 * Requests the component sends through Prebid's `ajax`, `fetch` and `sendBeacon` helpers, such as bid requests and analytics beacons.
-* The bidder's image and iframe user syncs that Prebid.js fires.
+* The bidder's image and iframe user syncs that Prebid.js fires, including the ones that Prebid Server's `cookie_sync` response asks for. Those syncs also get `no-referrer` when Prebid Server is denied `transmitPageDetail`, since they redirect back to it.
 * Scripts that Prebid.js loads for the component.
 
 Bid requests still carry the site's origin (`site.domain`, and the home page in `site.page`), and CORS requests carry the `Origin` header. Image and iframe user syncs and script loads carry neither, so their endpoints receive no page origin at all.
