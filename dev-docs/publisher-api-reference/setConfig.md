@@ -453,19 +453,18 @@ pbjs.setConfig({
 
 When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, which is the origin of the URL with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
-* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* The page URL (`ortb2.site.page`) is set to the site's home page: the origin of the URL with a trailing `/`, for example `https://example.com/`. The other page URLs Prebid gives the bidder are reduced the same way. The referrer (`ortb2.site.ref`), `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
-* The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
-* Bid adapters that send the page title read it through Prebid, which gives them an empty title.
+* The same applies to bidder-specific first party data set with `setBidderConfig`.
+* Bidders that read the page title, description or keywords through Prebid get them empty.
 
-The requests of components that are allowed `transmitPageDetail`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+The requests of components that are allowed `transmitPageDetail` are not changed.
 
-With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its bid request objects, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its ad unit data, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
 
-Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
+Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes the content id it adds to bid requests, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
 
 This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
 
@@ -473,9 +472,7 @@ Bidders that require one of the removed fields may not bid on a reduced request.
 
 Some things are not covered:
 
-* Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
-* Bid adapters that read the page title or meta tags from the document themselves are not affected.
-* User syncs and analytics adapters that read the page URL themselves are not affected.
+* Bidders, analytics adapters and user syncs that read the page URL, referrer, title or meta tags directly from the page, instead of from what Prebid gives them, are not affected.
 
 <a name="setConfig-Price-Granularity"></a>
 
