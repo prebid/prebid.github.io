@@ -4,7 +4,8 @@ title: Adapex
 description: Prebid Adapex Bidder Adapter
 biddercode: adapex
 pbjs: true
-pbs: false
+pbs: true
+pbs_app_supported: true
 media_types: banner, video, native
 safeframes_ok: true
 sidebarType: 1
@@ -42,9 +43,21 @@ The Adapex bidder adapter connects publishers to the Adapex programmatic exchang
 
 Bid requests are sent to `https://hb.adapex.io/pbjs?seat={seat}`, one request per distinct seat. Parameter and configuration types are exported from `prebid.js/modules/adapexBidAdapter` for publishers using TypeScript.
 
+## Prebid Server
+
+The Adapex adapter is available in Prebid Server Go (`prebid-server`) and Prebid Server Java (`prebid-server-java`) as an alias of the Floxis adapter, and also supports audio there. Requests are sent to `https://hb.adapex.io/pbs?seat={seat}`, one request per seat. User sync uses the standard Prebid Server cookie-sync mechanism.
+
+## Prebid Server Bid Params
+
+{: .table .table-bordered .table-striped }
+
+| Name | Scope | Description | Example | Type |
+| ---- | ----- | ----------- | ------- | ---- |
+| `seat` | required | Seat identifier provided by Adapex | `"testSeat"` | `string` |
+
 ## Error and Timeout Telemetry
 
-By default, the adapter sends cookieless `keepalive` beacons to `https://sync.adapex.io/event` for auction timeouts and bidder transport errors. They contain the seat, region label, event type and available operational fields (HTTP status, timeout flag, duration and publisher domain). Error beacons also carry consent signals when available; timeout beacons carry none. They contain no user, device or auction identifier and are deduplicated per seat per event.
+By default, the adapter sends cookieless `keepalive` beacons to `https://sync.adapex.io/event` for auction timeouts and bidder transport errors. They contain the seat, region label, event type and available operational fields (HTTP status, timeout flag, duration and publisher domain). Error beacons also carry consent signals when available. Timeout beacons carry no consent signals, but list the timed-out bid ids (`bidIds`, at most 32), the same random per-bid ids already sent as `imp.id` in the bid request. Beacons contain no user or device identifier and are deduplicated per seat per event.
 
 Publishers can disable these beacons. Bidding and user sync continue to operate independently:
 
