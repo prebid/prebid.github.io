@@ -10,7 +10,7 @@ coppa_supported: true
 gpp_sids: tcfeu
 schain_supported: true
 dchain_supported: false
-userId: all
+userIds: all
 media_types: banner, video
 deals_supported: true
 floors_supported: true
