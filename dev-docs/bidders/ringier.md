@@ -43,24 +43,20 @@ Sizes, floors, consent, user IDs and first party data are taken from the ad unit
 
 ## Configuration
 
-Optional settings via `pbjs.setConfig({ ringier: { ... } })`:
+Optional settings via `pbjs.bidderSettings.ringier`:
 
 {: .table .table-bordered .table-striped }
-| Name            | Description                                                                                                     | Type                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `clientBidders` | Bidders the publisher calls client-side on the page. The Bidlayer does not call them a second time server-side. | `string[]`           |
-| `configVersion` | Version of the publisher setup the page was built with.                                                         | `string` or `number` |
-| `pvId`          | Page view ID of the publisher. Defaults to the page view ID that Prebid.js assigns to this bidder.              | `string`             |
-| `sendEvents`    | `true` switches on the event pixels (win, render, timeout, error). Default: `false`.                            | `boolean`            |
-| `endpoint`      | Overrides the auction endpoint for testing. Only https URLs on `ringier-advertising.ch` are accepted.           | `string`             |
+| Name            | Description                                                                                                     | Type       |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ---------- |
+| `clientBidders` | Bidders the publisher calls client-side on the page. The Bidlayer does not call them a second time server-side. | `string[]` |
+| `sendEvents`    | `true` switches on the event pixels (win, render, timeout, error). Default: `false`.                            | `boolean`  |
 
 ```javascript
-pbjs.setConfig({
+pbjs.bidderSettings = {
   ringier: {
-    clientBidders: ['exampleBidder'],
-    configVersion: '2026-11-05.1'
+    clientBidders: ['exampleBidder']
   }
-});
+};
 ```
 
 ## Multiformat
@@ -99,7 +95,7 @@ When `filterSettings` names bidders for iframe syncs (an `include` or an `exclud
 
 ## Disclosures
 
-- Events: the adapter can record win, render, timeout and error events with a keepalive request to the Bidlayer domain. They are off by default; `setConfig({ ringier: { sendEvents: true } })` switches them on. The requests carry the cookies of the Bidlayer domain.
+- Events: the adapter can record win, render, timeout and error events with a keepalive request to the Bidlayer domain. They are off by default; `sendEvents: true` in `pbjs.bidderSettings.ringier` switches them on. The requests carry the cookies of the Bidlayer domain.
 - Billing: billing URLs (`burl`) are handed to Prebid.js as impression trackers and fire when the bid wins. They do not depend on `sendEvents`. The adapter has no `onBidBillable` handler, so for ad units with `deferBilling` the creative shows only after `pbjs.triggerBilling()`.
 - Video: bids are answered with VAST XML, so an instream ad unit needs a configured cache, for example `pbjs.setConfig({ cache: { useLocal: true } })`.
 - Requests are gzip-compressed where the browser supports it and sent with credentials.
