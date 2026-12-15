@@ -234,7 +234,7 @@ User IDs are forwarded the same way. Any ID module enabled on the page writes it
 
 ## Deals
 
-A bid for a campaign the network sold directly carries the deal id `epom-direct`, surfaced by Prebid as `bid.dealId` and as the `hb_deal_epom_as` targeting key; house campaigns and programmatic demand bought through Epom never carry it. Publishers who want those direct campaigns to take precedence over programmatic demand rather than compete with it on price can target an ad server line item on that key.
+A bid for a campaign the network sold directly carries the deal id `epom-direct`, surfaced by Prebid as `bid.dealId` and as the `hb_deal_epom_as` targeting key. A house campaign's bid carries `epom-house` instead, and programmatic demand bought through Epom carries no deal id. Publishers who want those direct campaigns to take precedence over programmatic demand rather than compete with it on price can target an ad server line item on `hb_deal_epom_as` set to `epom-direct` — the value, not only the key, or house bids match it too. A low-priority line item on `epom-house` lets house campaigns fill below everything else. The deal id also lets Prebid Server accept a house bid priced at 0.
 
 ## Notes
 
