@@ -29,6 +29,8 @@ This functionality is also relevant to the Prebid Sustainability Taskforce, as r
 
 The Prebid.js Shaping Rules module processes JSON data in the floors-syntax format, which it fetches from the endpoint specified in the module’s configuration. It parses the JSON configuration, evaluates the conditions used to determine model groups, and assigns the user to the appropriate group. Within that model group, it then evaluates the conditions defined in the schema functions and, when those conditions are met, applies the corresponding `includeBidders` or `excludeBidders` rule using the Activity Controls mechanism.
 
+In Prebid.js 12, `shapingRules.auctionDelayScheduling` defaults to `"urgent"`. [Set it to `"timer"` to keep the 11.x behavior](/features/timeouts.html#scheduling-auction-delays).
+
 ## Rules engine JSON
 
 ### Example
@@ -94,7 +96,7 @@ in Japan. It can be provided either statically or by fetching it from external e
 | `ruleSets[]`                                            | One or more independent sets of rules.                                                                                                     | —       |
 | `ruleSets[].enabled`                                    | Indicates whether this ruleset is active; useful for troubleshooting.                                                                      | —       |
 | `ruleSets[].timestamp`                                  | Optional timestamp of the last update (ISO 8601 format: `YYYY-MM-DDThh:mm:ss[.sss][Z or ±hh:mm]`).                                         | —       |
-| `ruleSets[].stage`                                      | Indicates which module stage the ruleset applies to. Can be either `processed-auction-request` or `processed-auction`                                                                                       | —       |
+| `ruleSets[].stage`                                      | Indicates which module stage the ruleset applies to. Can be either `processed-auction-request` or `processed-auction`                      | —       |
 | `ruleSets[].name`                                       | Human-readable name of the ruleset.                                                                                                        | —       |
 | `ruleSets[].modelGroups[]`                              | Allows A/B testing with different rule configurations.                                                                                     | —       |
 | `ruleSets[].modelGroups[].weight`                       | Determines selection probability; only one object within the group is chosen.                                                              | —       |
@@ -112,24 +114,24 @@ in Japan. It can be provided either statically or by fetching it from external e
 
 ### Schema functions
 
-| Function         | Args                             | Value                                                                                                                                                                                                                           |
-|------------------|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Function          | Args                            | Value                                                                                                                                                                                                                           |
+|-------------------|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `deviceCountry`   | null                            | Return device.geo.country.                                                                                                                                                                                                      |
-| `deviceCountryIn` | array of strings (country codes)| Check if device.geo.country is in the array (case sensitive). Empty array = treat as null.                                                                                                                                    |
-| `channel`         | null                            | Returns ext.prebid.channel (web/amp/app). Return "" if none. Return "pbjs" as "web".                                                                                                                                           |
+| `deviceCountryIn` | array of strings (country codes)| Check if device.geo.country is in the array (case sensitive). Empty array = treat as null.                                                                                                                                      |
+| `channel`         | null                            | Returns ext.prebid.channel (web/amp/app). Return "" if none. Return "pbjs" as "web".                                                                                                                                            |
 | `eidAvailable`    | null                            | true if user.eids exists and is non-empty. Otherwise false.                                                                                                                                                                     |
 | `userFpdAvailable`| null                            | true if user.ext.data or user.data exists and not empty.                                                                                                                                                                        |
 | `fpdAvailable`    | null                            | true if any of: user.ext.data, user.data, site.ext.data, site.content.data, app.ext.data, app.content.data exists with data.                                                                                                    |
-| `gppSidAvailable` | null                            | true if any regs.gpp_sid values > 0.                                                                                                                                                                                           |
+| `gppSidAvailable` | null                            | true if any regs.gpp_sid values > 0.                                                                                                                                                                                            |
 | `gppSidIn`        | array of ints                   | true if intersection between regs.gpp_sid and array is non-empty.                                                                                                                                                               |
-| `tcfInScope`      | null                            | true if regs.gdpr == "1".                                                                                                                                                                                                      |
+| `tcfInScope`      | null                            | true if regs.gdpr == "1".                                                                                                                                                                                                       |
 | `percent`         | int                             | true if random int 0–100 < pct. Default 5 if null. Min 0, max 100.                                                                                                                                                              |
 | `domain`          | null                            | Return publisher.domain or domain from {site, app, dooh}.                                                                                                                                                                       |
 | `domainIn`        | array of strings                | true if any supplied domain matches publisher.domain or domain.                                                                                                                                                                 |
 | `bundleIn`        | array of strings                | true if any supplied value matches app.bundle.                                                                                                                                                                                  |
-| `bundle`        | null               | return app.bundle                                                                                                                                                                                  |
+| `bundle`          | null                            | return app.bundle                                                                                                                                                                                                               |
 | `mediaTypeIn`     | array of strings                | true if any supplied mediaType is present in imp.                                                                                                                                                                               |
-| `adUnitCode`      | null                            | Return first of: imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id.                                                                                                                             |
+| `adUnitCode`      | null                            | Return first of: imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id.                                                                                                                               |
 | `adUnitCodeIn`    | array of strings                | true if any supplied string matches imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id, imp.id.                                                                                                    |
 | `deviceTypeIn`    | array of integers               | true if any supplied integer matches device.devicetype.                                                                                                                                                                         |
 | `bidPrice`        | [operator, value, currency]     | Compare bid response price with operator/value in currency. Example: gt 5 EUR.                                                                                                                                                  |
@@ -148,7 +150,7 @@ Both functions behave almost identically.
 
 The function argument is an array of objects, each of which may include the following attributes:
 
-| Arg            | Value Type        | Required? | Meaning                         | Default |
+| Arg            | Value Type         | Required? | Meaning                          | Default |
 |----------------|--------------------|-----------|----------------------------------|---------|
 | bidders        | array of strings   | yes       | The bidders to include/exclude   | none    |
 | analyticsValue | string             | no        | Value sent to the aTag           | none    |

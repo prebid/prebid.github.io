@@ -127,6 +127,8 @@ There are several places where the Floor module changes the behavior of the Preb
 6. The Price Floors Module will mark all bids below the floor as bids rejected. Prebid core will submit all eligible bids to the publisher ad server
     * The Price Floors Module emits floor event / bid data to Analytics adapters to allow Floor Providers a feedback loop on floor performance for model training
 
+In Prebid.js 12, `floors.auctionDelayScheduling` defaults to `"urgent"`. [Set it to `"timer"` to keep the 11.x behavior](/features/timeouts.html#scheduling-auction-delays).
+
 ## Defining Floors
 
 How price floors are used in the page will depend on how you’re obtaining the floors and how Prebid.js is integrated into the pages. For optimal revenue performance, we strongly recommend an automated flooring method compared to manual, sporadic updates.

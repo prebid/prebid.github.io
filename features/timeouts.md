@@ -47,6 +47,26 @@ should consider setting [s2sConfig.timeout](/dev-docs/publisher-api-reference/se
 4. **Timeout Adjustment** - In order to minimize the chance of missing the client-side
 ad server call, Prebid Server shaves off a safety buffer and responds to Prebid.js before the original `tmax` value time is up. See the [Prebid Server timeout reference](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#timeout) for details.
 
+## Scheduling auction delays
+
+Before an auction starts, [Price Floors](/dev-docs/modules/floors.html), [Currency](/dev-docs/modules/currency.html) and [Shaping Rules](/dev-docs/modules/shapingRulesModule.html) can wait for remote data. Each module has its own `auctionDelay` in milliseconds. If the data arrives first, the module stops waiting immediately. A delay of `0` means the module does not wait.
+
+In Prebid.js 12, `auctionDelayScheduling` defaults to `"urgent"` for these three modules. In 11.x, the default is `"timer"`. If you already set either value explicitly, your choice stays in effect.
+
+With `"urgent"`, Prebid asks the browser to prioritize the timeout. On a busy page the auction may start closer to the configured delay, before the latest floors, exchange rates or rules arrive. The browser cannot guarantee an exact deadline. Browsers without `scheduler.postTask()` use a regular timer.
+
+To keep the 11.x behavior for a module, add `auctionDelayScheduling: 'timer'` next to `auctionDelay` in its existing configuration. For example, this change keeps the regular timer for dynamic floors and leaves the other modules on their own settings.
+
+```diff
+  floors: {
+    auctionDelay: 100,
++   auctionDelayScheduling: 'timer',
+    endpoint: { url: 'https://floorprovider.com/a1001-mysite.json' }
+  }
+```
+
+You can apply the same change independently to `currency` and `shapingRules`. The setting does not change the bidder timeout.
+
 ## Troubleshooting Timeouts
 
 In general, your [analytics reports](/overview/analytics.html) will alert you to the existence of timeouts.
