@@ -17,11 +17,10 @@ pid: 10
 
 ## Basic Prebid.js Example
 
-{% capture htmlCodePrebid %}
-<!-- DO NOT add this script in prod -->
-<script src="intercept-banner-not-for-prod.js" ></script>
-<!-- END -->
+<!-- Test intercept, not for prod: it runs before the example code so the debugging config is set before requestBids. -->
+<script src="intercept-banner-not-for-prod.js"></script>
 
+{% capture htmlCodePrebid %}
 <h5>Div-1</h5>
 <div id='div-1' style="min-height:250px;">
   <script type='text/javascript'>
