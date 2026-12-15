@@ -79,6 +79,7 @@ The PPID in GAM (which is unrelated to the PPID UserId Submodule) has strict rul
 
 | Param under userSync | Scope | Type | Description | Example |
 | --- | --- | --- | --- | --- |
+| auctionDelayScheduling | Optional | String | [How to schedule the auction delay](#scheduling-the-auction-delay). Defaults to `"timer"` in 11.x and `"urgent"` in 12.0. | `"urgent"` |
 | ppid | Optional | String | Must be a source from the [pbjs.getUserIdsAsEids()](#getUserIdsAsEids) array | `"pubcid.org"` |
 | autoRefresh | Optional | Boolean | Refresh IDs automatically when their configuration changes. Defaults to `false`. | `true` |
 | retainConfig | Optional | Boolean | When set to `false`, previously configured IDs are removed if they are not present in updated configuration. Defaults to `true`. | `false` |
@@ -104,6 +105,26 @@ The table below has the options that are common across ID systems. See the secti
 | storage.expires | Strongly Recommended | Integer | How long (in days) the user ID information will be stored. If this parameter isn't specified, session cookies are used in cookie-mode, and local storage mode will create new IDs on every page. | `365` |
 | storage.refreshInSeconds | Optional | Integer | The amount of time (in seconds) the user ID should be cached in storage before calling the provider again to retrieve a potentially updated value for their user ID. If set, this value should equate to a time period less than the number of days defined in `storage.expires`. By default the ID will not be refreshed until it expires. | `30` |
 | value | Optional | Object | Used only if the page has a separate mechanism for storing a User ID. The value is an object containing the values to be sent to the adapters. | `{"tdid": "1111", "IDP": "IDP-2233", "id5id": {"uid": "ID5-12345"}}` |
+
+### Scheduling the auction delay
+
+When `userSync.auctionDelay` is positive, the auction starts as soon as the ID providers finish or the timeout fires, whichever comes first. On a busy page, the browser may run the timeout late. Set `userSync.auctionDelayScheduling` to choose how the browser schedules it.
+
+* `"timer"` (default in 11.x) uses an ordinary timer. Queued work can delay the auction, giving slower providers more time to supply IDs.
+* `"urgent"` (default in 12.0) also schedules a high-priority task with `scheduler.postTask()`. The first of the task and the timer to run ends the wait. The auction can start closer to the configured delay, so fewer IDs may be available for the first auction.
+
+Browsers without `scheduler.postTask()` use the ordinary timer in both modes. Neither mode can interrupt a running task. This setting leaves the post-auction `syncDelay` unchanged.
+
+To opt in on 11.x, add these fields to your existing `userSync` configuration. To keep the 11.x behavior on 12.0, use `"timer"`.
+
+```js
+pbjs.mergeConfig({
+  userSync: {
+    auctionDelay: 200,
+    auctionDelayScheduling: 'urgent'
+  }
+});
+```
 
 ## Permissions
 
