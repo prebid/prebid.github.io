@@ -292,7 +292,12 @@ The final method of obtaining floor data allows the publisher to delay the aucti
 2. The Publisher configures Prebid.js to resolve and enforce the price floor
 3. The Floor provider makes a JSON file available with floor data
 
-Here’s an example defining a simple GET endpoint:
+When `floors.auctionDelay` is positive, `floors.auctionDelayScheduling` controls how the browser schedules the timeout while dynamic floors load. If the floor data arrives first, the auction continues immediately.
+
+* `"timer"` (the 11.x default) uses an ordinary timer. On busy pages, queued work may give the floor provider extra time to respond.
+* `"urgent"` requests a high-priority timeout. The auction can start closer to the configured delay and may use fallback floors more often. Browsers without `scheduler.postTask()` use an ordinary timer.
+
+This example opts into urgent scheduling for a dynamic floor request.
 
 ```javascript
 pbjs.setConfig({
@@ -301,6 +306,7 @@ pbjs.setConfig({
            floorDeals: true, //default to false
         },
         auctionDelay: 100,   // in milliseconds
+        auctionDelayScheduling: 'urgent',
         endpoint: {
             url: 'https://floorprovider.com/a1001-mysite.json'
         }
