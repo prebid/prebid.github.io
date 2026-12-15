@@ -6,6 +6,7 @@ description: Observes clicks on Prebid-rendered creatives, emits bidClick events
 module_code : bidClickTracking
 display_name : Bid Click Tracking
 enable_download : true
+min_js_version: 11.50.0
 sidebarType : 1
 ---
 
@@ -101,6 +102,8 @@ Analytics adapters receive `bidClick` and `bidClickInferred` like other events. 
 | `assetId` | The clicked native asset, if any |
 
 The [generic analytics adapter's](/dev-docs/analytics/generic.html) `skinny` preset includes both events, with bid identifiers but without the bid, creative markup or click URL.
+
+A click that navigates the same tab unloads the page before queued events are normally sent. Since Prebid.js 11.50, analytics adapters that opt in send them when the page is hidden; see [Sending analytics events when the page is hidden](/dev-docs/analytics-page-hide.html) for which adapters do.
 
 ## Further Reading
 

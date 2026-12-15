@@ -91,6 +91,10 @@ Configuration file: /Users/me/git/prebid.github.io/_config.yml
 
 Open the `Server address` URL in your browser, and you should see a locally running copy of the site.
 
+The Sales Agent testing scoreboard uses a checked-in summary for local builds. Refresh it with `node .github/scripts/refresh-salesagent-scoreboard.js`. The Pages workflow refreshes the summary before each deployment and runs daily; it deploys the downloaded data without committing it to the repository.
+
+The Sales Agent guides under `/agents/salesagent/` are published from the latest [salesagent](https://github.com/prebid/salesagent) release and are not committed. Before `jekyll serve`, generate them with `node .github/scripts/refresh-salesagent-docs.js`; without them, the Sales Agent sidebar links return 404 locally. Netlify builds run the script from `_plugins/salesagent_docs.rb`. To publish another salesagent page, add it to `_data/salesagent_docs.yml` and to the Prebid Agents section of `_data/sidebar.yml`.
+
 <a name="checking-links"></a>
 
 ## Checking Links
