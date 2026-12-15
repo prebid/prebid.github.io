@@ -19,7 +19,7 @@ pbs_app_supported: true
 floors_supported: true
 ---
 
-{% include dev-docs/reports-timeout-events.md endpoint="s.seedtag.com/se/hb/timeout" data="its publisher ID, ad unit ID and the auction timeout" %}
+{% include dev-docs/reports-timeout-events.md endpoint="s.seedtag.com/se/hb/timeout" data="its publisher token, ad unit ID and auction timeout; Prebid Server also sends source, app bundle or site domain, and transaction ID" %}
 
 ## Note
 
