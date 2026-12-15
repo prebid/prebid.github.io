@@ -48,7 +48,7 @@ var adUnits = [{
   bids: [{
     bidder: 'msft',
     params: {
-      placement_id: 'XXXXXXX' //not used in prod
+      placement_id: 13144370 // placeholder; the test intercept answers this bid, not for prod
     }
   }]
 }];
