@@ -113,7 +113,7 @@ Leave the example's `<script src>` tags for Prebid.js and GPT outside the marker
 {% include code/web-example.html id="my-example" html=htmlCode js=example.js scripts="pbjs,gpt" %}
 ```
 
-`example.url` links to the source file at the pinned ref. The build fails if a referenced file or one of its marker pairs is missing. Without network access, the build keeps an existing `_data/prebidjs_examples.json` for the same ref; to build from a local Prebid.js checkout instead, set `PREBIDJS_EXAMPLES_DIR` to its path. Set `prebidjs_examples_ref` to a Prebid.js release tag so the docs show code that works with the released Prebid.js.
+The Markdown copy of each page (`.md` and `llms.txt`) is published without running Liquid, so it has no example code; link the source file on Prebid.js master with a literal URL so those readers can find it. The build fails if a referenced file or one of its marker pairs is missing. Without network access, the build keeps an existing `_data/prebidjs_examples.json` for the same ref; to build from a local Prebid.js checkout instead, set `PREBIDJS_EXAMPLES_DIR` to its path. Set `prebidjs_examples_ref` to a Prebid.js release tag so the docs show code that works with the released Prebid.js.
 
 <a name="checking-links"></a>
 

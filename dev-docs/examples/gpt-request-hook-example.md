@@ -25,7 +25,7 @@ about:
 
 {% include code/web-example.html id="gpt-request-hook-example" html=htmlCodePrebid js=example.js scripts="pbjs,gpt" %}
 
-This example's code comes from [`integrationExamples/gpt/hello_world_request_hook.html`]({{ example.url }}) in the Prebid.js repository.
+This example's code comes from [`integrationExamples/gpt/hello_world_request_hook.html`](https://github.com/prebid/Prebid.js/blob/master/integrationExamples/gpt/hello_world_request_hook.html) in the Prebid.js repository.
 
 ## Integration Notes
 
