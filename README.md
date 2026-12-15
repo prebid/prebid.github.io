@@ -95,6 +95,26 @@ The Sales Agent testing scoreboard uses a checked-in summary for local builds. R
 
 The Sales Agent guides under `/agents/salesagent/` are published from the latest [salesagent](https://github.com/prebid/salesagent) release and are not committed. Before `jekyll serve`, generate them with `node .github/scripts/refresh-salesagent-docs.js`; without them, the Sales Agent sidebar links return 404 locally. Netlify builds run the script from `_plugins/salesagent_docs.rb`. To publish another salesagent page, add it to `_data/salesagent_docs.yml` and to the Prebid Agents section of `_data/sidebar.yml`.
 
+### Examples from the Prebid.js repository
+
+Some pages under `dev-docs/examples/` show code taken from an example page in the Prebid.js repository's `integrationExamples/` directory, so the docs and the repository share one copy. Every build (GitHub Actions, Netlify and local `bundle exec jekyll build`) runs `.github/scripts/fetch-prebidjs-examples.js` from `_plugins/prebidjs_examples.rb`. The script downloads each referenced example at `prebidjs_examples_ref` in `_config.yml` and writes the marked sections to `_data/prebidjs_examples.json`, which is not committed:
+
+* `<!-- docs:html:start -->` … `<!-- docs:html:end -->` around the markup shown in the html tab
+* `// docs:js:start` … `// docs:js:end` inside the page's inline script, around the code shown in the js tab
+
+Leave the example's `<script src>` tags for Prebid.js and GPT outside the markers: the example widget loads the hosted non-prod Prebid.js and GPT itself. The page includes `intercept-banner-not-for-prod.js`, which answers every bid request with a test creative, so the example keeps its own bidder and params. A page reads an example like this:
+
+```liquid
+{% assign example = site.data.prebidjs_examples["integrationExamples/gpt/hello_world_request_hook.html"] %}
+{% capture htmlCode %}
+<script src="intercept-banner-not-for-prod.js"></script>
+{{ example.html }}
+{% endcapture %}
+{% include code/web-example.html id="my-example" html=htmlCode js=example.js scripts="pbjs,gpt" %}
+```
+
+The Markdown copy of each page (`.md` and `llms.txt`) is published without running Liquid, so it has no example code; link the source file on Prebid.js master with a literal URL so those readers can find it. The build fails if a referenced file or one of its marker pairs is missing. Without network access, the build keeps an existing `_data/prebidjs_examples.json` for the same ref; to build from a local Prebid.js checkout instead, set `PREBIDJS_EXAMPLES_DIR` to its path. Set `prebidjs_examples_ref` to a Prebid.js release tag so the docs show code that works with the released Prebid.js.
+
 <a name="checking-links"></a>
 
 ## Checking Links

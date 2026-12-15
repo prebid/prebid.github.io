@@ -22,3 +22,6 @@ node_modules/
 
 # Sales Agent guides generated from prebid/salesagent by .github/scripts/refresh-salesagent-docs.js
 /agents/salesagent/
+
+# Prebid.js integration examples extracted by .github/scripts/fetch-prebidjs-examples.js
+/_data/prebidjs_examples.json
