@@ -32,6 +32,8 @@ be provided in the page.
 1. Default rates can be provided in case the file cannot be loaded.
 1. When `requestBids` is called, the Currency Module will delay the auction up to the supplied amount of time in `currency.auctionDelay` or as soon as the dynamic endpoint returns data, whichever is first.
 
+In Prebid.js 12, `currency.auctionDelayScheduling` defaults to `"urgent"`. [Set it to `"timer"` to keep the 11.x behavior](/features/timeouts.html#scheduling-auction-delays).
+
 ## Currency Architecture
 
 The numbered circles in this diagram are explained below.
