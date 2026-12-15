@@ -202,7 +202,7 @@ For trusted bids:
 
 Priority and the ranking value decide:
 
-* the winning bid whose targeting is sent to the ad server;
+* the winning bid, whose targeting goes in the top-bid keys (`hb_pb`, `hb_adid` and so on);
 * the bids kept under [`sendBidsControl.bidLimit`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Send-Bids-Control);
 * the order of a bidder's bids with [multibid](/dev-docs/modules/multibid.html);
 * the bids returned by [`pbjs.getBestBids`](/dev-docs/publisher-api-reference/getBestBids.html).
@@ -281,7 +281,7 @@ Neither Prebid Server implementation (PBS-Go or PBS-Java) reads `ext.prebid.as` 
 2. Trust the responder: `allowPriorityBids: true` in its [`bidderSettings`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids), or its bidder code in `s2sConfig.allowPriorityBids` for Prebid Server. Use its own bidder code, or alias, not `standard`.
 3. To accept its house bids at a 0 CPM, also set [`allowHouseBids: true`](/dev-docs/publisher-api-reference/bidderSettings.html#213-allowhousebids) in its `bidderSettings`, for client-side and Prebid Server bidders alike.
 4. If you use [price floors](/dev-docs/modules/floors.html) with `enforcement.floorDeals: true`, check that the responder's deal bids are above the floor; house bids at 0 CPM aren't.
-5. If the page renders the winner itself, use [`pbjs.getBestBids`](/dev-docs/publisher-api-reference/getBestBids.html), not `getHighestCpmBids`. If the winner goes to an ad server as key-values, the ad server needs line items for the price buckets the trusted bids report, including the zero bucket for 0 CPM house bids.
+5. If the page renders the winner itself, use [`pbjs.getBestBids`](/dev-docs/publisher-api-reference/getBestBids.html), not `getHighestCpmBids`. If the winner goes to an ad server as key-values instead, the ad server still picks the final winner on price: with [`enableSendAllBids`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Send-All-Bids) (the default), every bidder's bidder-specific keys carry its own price bucket, so a $10 priority sponsorship would lose to a $20 bid there. To keep Prebid's priority winner, set `enableSendAllBids: false` (without `targetingControls.alwaysIncludeDeals`) or target the line items only on the top-bid keys, and create line items for the price buckets the trusted bids report, including the zero bucket for 0 CPM house bids.
 6. Check the result in the browser: `pbjs.getBidResponses()` shows each bid's `meta.deal`, `priority` and `desirability`.
 
 ## Further reading
