@@ -12,7 +12,7 @@ gpp_sids: tcfeu
 schain_supported: true
 deals_supported: true
 floors_supported: false
-fpd_supported: false
+fpd_supported: true
 ortb_blocking_supported: false
 multiformat_supported: will-bid-on-any
 userIds: all
