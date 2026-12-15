@@ -10,7 +10,7 @@ usp_supported: true
 coppa_supported: true
 schain_supported: true
 dchain_supported: false
-userId: all
+userIds: all
 media_types: banner
 safeframes_ok: false
 deals_supported: false
@@ -21,7 +21,7 @@ pbs: false
 prebid_member: false
 multiformat_supported: will-bid-on-any
 ortb_blocking_supported: false
-privacy_sandbox: no
+privacy_sandbox: 'no'
 sidebarType: 1
 ---
 
@@ -31,13 +31,7 @@ The Aivertise bidding adapter requires setup before beginning. Please contact us
 
 ## Description
 
-The Aivertise adapter sends a single OpenRTB 2.6 bid request per auction to Aivertise's auction endpoint. Along with Prebid's standard first-party data, the request carries:
-
-- TCF consent (`regs.gdpr`, `user.consent`), US Privacy (`regs.us_privacy`), GPP (`regs.gpp`, `regs.gpp_sid`) and COPPA (`regs.coppa`) signals,
-- the supply chain object (`source.schain`),
-- user IDs from any configured User ID module (`user.eids`),
-- the page section from `ortb2.site.ext.data.section` or an `article:section` meta tag, and keywords from `article:tag` meta tags when none are configured,
-- `device.devicetype` and, where the browser exposes it, `device.connectiontype`.
+The Aivertise adapter sends a single OpenRTB 2.6 bid request per auction to Aivertise's auction endpoint. Besides Prebid's standard first-party data, it sends the page section from `ortb2.site.ext.data.section` or an `article:section` meta tag, keywords from `article:tag` meta tags when none are configured, `device.devicetype` and, where the browser exposes it, `device.connectiontype`.
 
 Bids are returned in EUR, net revenue. Aivertise creatives are not compatible with SafeFrames; render them in a friendly iframe.
 
@@ -96,7 +90,7 @@ pbjs.setConfig({
 });
 ```
 
-The sync URL carries the page's GDPR, US Privacy and GPP signals. Aivertise doesn't sync users on child-directed (COPPA) pages or when the US Privacy string opts out of sale.
+Aivertise doesn't sync users on child-directed (COPPA) pages or when the US Privacy string opts out of sale.
 
 ## Testing
 
