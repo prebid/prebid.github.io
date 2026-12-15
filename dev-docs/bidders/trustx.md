@@ -7,6 +7,8 @@ pbs: true
 biddercode: trustx
 media_types: banner, video
 multiformat_supported: will-bid-on-any
+tcfeu_supported: true
+gvl_id: 1624
 usp_supported: true
 schain_supported: true
 floors_supported: true
