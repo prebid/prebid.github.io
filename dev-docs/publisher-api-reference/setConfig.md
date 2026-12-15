@@ -422,8 +422,7 @@ Limit the page URL sent with bid requests to the site's home page, and remove th
 ```javascript
 pbjs.setConfig({
   pageDetail: {
-    reduce: true,
-    gamVideo: true
+    reduce: true
   }
 });
 ```
@@ -431,8 +430,8 @@ pbjs.setConfig({
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
-| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL. | `true` |
-| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageDetail` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
+| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL, and the GAM video tag (see below). | `true` |
+| gamVideo | Boolean | Optional, defaults to the value of `reduce`. Whether `pageDetail` denies `transmitPageDetail` to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`). Set it to `false` to keep the GAM video tag unchanged while `reduce` is `true`; set it to `true` without `reduce` to reduce only the GAM video tag. | `false` |
 
 `pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
 
@@ -450,6 +449,24 @@ pbjs.setConfig({
 ```
 
 `allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
+
+When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds. A `url` or `description_url` you supply yourself is not changed. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
+
+```javascript
+pbjs.setConfig({
+  pageDetail: { reduce: true },
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ component }) => component === 'prebid.gamAdServerVideo',
+        allow: true
+      }]
+    }
+  }
+});
+```
+
+In Prebid.js 11.57, `reduce: true` did not apply to the GAM video tag unless `gamVideo: true` was also set; this was fixed in 11.58.
 
 When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
