@@ -57,8 +57,10 @@ For one auction, events fire in this order. Steps 3 to 9 happen for each bidder,
 10. If the auction timed out: `auctionTimeout`, then `bidTimeout`.
 11. `auctionEnd`, then `tcf2Enforcement` if the TCF control module is in use. The `bidsBackHandler` passed to `requestBids` runs after `auctionEnd`.
 12. `setTargeting`: when the page sets ad server targeting, usually from `bidsBackHandler`.
-13. When a bid is rendered: `staleRender` or `expiredRender` if they apply, then `adRenderSucceeded` or `adRenderFailed`, and `bidWon`. `browserIntervention` can follow.
+13. When a bid is rendered: `staleRender` or `expiredRender` if they apply, then `bidWon` (the first time only), then `adRenderSucceeded` or `adRenderFailed` once the result is known. The result can come before `bidWon` when it is known immediately: with `auctionOptions.legacyRender`, or when `renderAd` refuses to write into the page's own document. If the bid can't be found, only `adRenderFailed` fires. `browserIntervention` can follow.
 14. Later: `bidViewable` and `bidClick` or `bidClickInferred`, if the modules or settings that emit them are in use.
+
+If an auction has no valid bid requests, `auctionInit` and the events for bidders don't fire, but `auctionEnd` does.
 
 `auctionDebug` can fire at any point. Bidders that time out can still produce `bidResponse`, `bidRejected`, `bidderError`, `bidderDone` and `noBid` events after `auctionEnd`.
 
@@ -172,6 +174,7 @@ One per bidder per ad unit: in a bidder request's `bids`, and the payload of `no
 | `src` | string | yes | `'client'` or `'s2s'`. |
 | `auctionsCount`, `bidRequestsCount`, `bidderRequestsCount`, `bidderWinsCount` | number | yes | How many auctions this ad unit was in, how many times it was requested, how many client-side requests went to this bidder for it, and how many times this bidder won it. |
 | `deferBilling` | boolean | yes | The ad unit's `deferBilling`. |
+| `rendererSupport` | object | yes | For each media type in the request, `{ renderer, safeRenderer }`: booleans that say whether a renderer of that type provided by the bidder will be used. Since 11.51. |
 | `sizes` | array | yes | Deprecated: use the sizes in `mediaTypes`. |
 | `userIdAsEids` | array | with the User ID module | The bidder's extended IDs: an alias of `ortb2.user.ext.eids`. Empty when the `transmitEids` activity is denied. |
 | `renderer`, `safeRenderer`, `nativeParams`, `nativeOrtbRequest`, `element` | | no | Copied from the ad unit when it has them. |
@@ -222,11 +225,13 @@ The [activity controls](/dev-docs/activity-controls.html) redact what each bidde
 * `transmitUfpd`: `ortb2.user.data`, `ext.data`, `yob`, `gender`, `keywords`, `kwarray`, `id`, `buyeruid`, `customdata` and `ortb2.device.ifa` are removed.
 * `transmitPreciseGeo`: latitude and longitude in `ortb2.user.geo` and `ortb2.device.geo` are rounded to two decimals, and `ortb2.device.ip` and `ipv6` are truncated.
 * `transmitTid`: `ortb2Imp.ext.tid` and `ortb2.source.tid` are removed.
+* `transmitPageDetail` (since 11.57): `ortb2.site.page` and the URLs in `refererInfo` are replaced with the site's home page. The referrer (`ortb2.site.ref`, `refererInfo.ref`), `ortb2.site.search`, the site's keywords, and the `ortb2.site.content` fields that identify the content are removed.
 
-Two things are not redacted per bidder:
+Some data is not redacted per bidder:
 
 * the auction's `adUnits` (in `auctionInit` and `auctionEnd`): with the User ID module, each `adUnits[].bids[]` entry has `userIdAsEids`, the EIDs for that bidder, regardless of activity controls.
-* `beforePBSHttp`'s `requestJson`: the request to Prebid Server, redacted according to the activities for the Prebid Server adapter rather than for each bidder.
+* bidder requests and bid requests for Prebid Server bidders (`src: 's2s'`): redacted according to the activities for the Prebid Server adapter, not the individual bidder.
+* `beforePBSHttp`'s `requestJson`: global first party data is redacted according to the activities for the Prebid Server adapter; bidder-specific data is redacted according to those for both the adapter and the bidder.
 
 Analytics adapters are not redacted separately: an adapter that's allowed to run sees the same payloads as any other listener.
 
@@ -407,7 +412,7 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 
 **When:** the auction's timeout expired before every bidder finished. It is followed by `bidTimeout` and then `auctionEnd`.
 
-**Payload:** the [auction object](#auction-object), as it is when the timeout fires: `auctionEnd` is `undefined` and `timedOutRequests` is empty.
+**Payload:** the [auction object](#auction-object), as it is when the timeout fires: `auctionEnd` is `undefined`. Since 11.52, `timedOutRequests` is already filled in; before that, it was empty.
 
 ### bidTimeout
 
@@ -421,7 +426,7 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 
 ### auctionEnd
 
-**When:** the auction has ended: every bidder has finished, or the timeout expired. Fired before the `bidsBackHandler` runs.
+**When:** the auction has ended: every bidder has finished (other than [`auctionOptions.secondaryBidders`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-auctionOptions), which the auction doesn't wait for), or the timeout expired. Fired before the `bidsBackHandler` runs.
 
 **Payload:** the [auction object](#auction-object), with `auctionStatus: 'completed'`, `auctionEnd` set and, since 11.48, `timedOutRequests`.
 
@@ -442,7 +447,7 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 **Payload:** the [bid](#bid-object). `onEvent('bidWon', handler, adUnitCode)` registers a handler for one ad unit only.
 
 ```javascript
-{ bidder: 'exampleBidder', adId: '6a2c...', adUnitCode: 'div-top', cpm: 1.25, currency: 'USD', status: 'targetingSet', /* ... */ }
+{ bidder: 'exampleBidder', adId: '6a2c...', adUnitCode: 'div-top', cpm: 1.25, currency: 'USD', status: 'rendered', /* ... */ }
 ```
 
 ### staleRender
@@ -453,9 +458,9 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 
 ### expiredRender
 
-**When:** a bid is rendered after its TTL has expired. It is still rendered, unless `auctionOptions.suppressExpiredRender` is set.
+**When:** a bid is rendered after its TTL has expired. It is still rendered, unless `auctionOptions.suppressExpiredRender` is set or [`auctionOptions.replaceExpiredBid`](/dev-docs/publisher-api-reference/setConfig.html#auctionOptions-replaceExpiredBid) (since 11.53) provides another bid to render in its place.
 
-**Payload:** the [bid](#bid-object).
+**Payload:** the expired [bid](#bid-object). If it was replaced, the events that follow are for the replacement.
 
 ### adRenderSucceeded
 
@@ -492,6 +497,7 @@ The core reasons are the values of `REJECTION_REASON` in `src/constants.ts`. Rej
 | `'exception'` | Rendering threw an error, or (since 11.48) a renderer's script failed to load or its `render` threw. |
 | `'cannotFindAd'` | No bid has the `adId` that was asked for. |
 | `'missingDocOrAdid'` | `renderAd` was called without a document or an `adId`. |
+| `'invalidElement'` | [Safe Rendering module](/dev-docs/modules/safeRendering.html) only: the bid's element is missing, not attached to a window, or not in Prebid.js's page or a same-origin frame inside it. |
 
 ```javascript
 { reason: 'cannotFindAd', message: "Cannot find ad '6a2c...'", adId: '6a2c...' }
