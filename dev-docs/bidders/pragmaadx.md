@@ -6,7 +6,7 @@ biddercode: pragmaadx
 pbjs: true
 pbs: false
 media_types: video, banner
-tcfeu_supported: true
+tcfeu_supported: false
 usp_supported: true
 gpp_supported: true
 coppa_supported: false
@@ -40,10 +40,13 @@ bidders who priced honestly.
 `pragmaadx` does not yet have a Prebid Server (`pbs`) adapter or an IAB
 Global Vendor List ID. `getUserSyncs` returns a pixel sync to
 `https://apps.pragma-crm.com/api/adx/sync` when `pixelEnabled` is true;
-Pragma does not operate a user-ID graph, so the pixel signals DSP partners
-that the browser has been on a Pragma-monetised page. `onBidWon` and
-`onTimeout` are not implemented — win/impression accounting happens
-server-side off the VAST tracking beacons baked into the returned creative.
+Pragma does not operate a user-ID graph, so the pixel matches no user IDs.
+`onTimeout` reports timed-out bids to Pragma for diagnostics. `onBidWon` is
+not implemented — win/impression accounting happens server-side off the
+tracking beacons in the returned creative.
+
+When GDPR applies but no TCF consent string is available, the adapter sends
+neither a bid request nor a user sync.
 
 ## Bid Params
 
