@@ -18,7 +18,7 @@ deals_supported: true
 floors_supported: true
 fpd_supported: true
 pbjs: true
-pbs: false
+pbs: true
 prebid_member: false
 multiformat_supported: will-bid-on-any
 ortb_blocking_supported: true
@@ -33,6 +33,10 @@ Amli Media dashboard each time they create a new end point. Contact [anand@amlim
 
 Each ad unit is sent to Amli Media as its own OpenRTB request, with first party data,
 device data, user ids, supply chain, floors and the GDPR, US Privacy, GPP and COPPA signals.
+
+The same `pid` / `test` / `bidfloor` params work for Prebid.js and Prebid Server. Prebid Server
+splits multi-imp auctions into one OpenRTB request per impression because the exchange auctions a
+single imp.
 
 ## Bid Params
 
@@ -55,7 +59,7 @@ Amli Media bids in USD. Publishers with a non-USD ad server currency should incl
 [currency module](/dev-docs/modules/currency.html) so Amli Media bids are converted. Floors in other
 currencies are converted to USD with the currency module, or left out when they cannot be converted.
 
-## Example
+## Example (Prebid.js)
 
 ```javascript
 var adUnits = [{
@@ -70,7 +74,28 @@ var adUnits = [{
 }];
 ```
 
+## Example (Prebid Server)
+
+```json
+{
+  "id": "request-id",
+  "imp": [{
+    "id": "imp-1",
+    "banner": { "w": 300, "h": 250 },
+    "ext": {
+      "prebid": {
+        "bidder": {
+          "amlimedia": { "pid": "amli-123", "test": 1 }
+        }
+      }
+    }
+  }]
+}
+```
+
 ## User Sync
+
+### Prebid.js
 
 Amli Media syncs through an iframe, falling back to an image pixel when iframes are not allowed,
 so image syncing works without any configuration. To allow the iframe sync:
@@ -84,3 +109,8 @@ pbjs.mergeConfig({
   }
 });
 ```
+
+### Prebid Server
+
+Prebid Server hosts use the redirect user sync declared in the Amli Media bidder info. No extra
+publisher configuration is required beyond enabling cookie sync on the host.
