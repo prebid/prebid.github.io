@@ -195,7 +195,7 @@ pbjs = pbjs || {};
 pbjs.yield = false;
 ```
 
-`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not affect auctions; to yield between bid adapter calls, use [`auctionOptions.yield`](#auctionOptions-yield). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
+`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not make auctions yield between bid adapter calls; for that, use [`auctionOptions.yield`](#auctionOptions-yield). With `viewabilityMeasurement` unset, `pbjs.yield = false` also changes its default to `'boundingBox'` (see [Auction Options](#setConfig-auctionOptions)). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
 
 ### Send All Bids
 
