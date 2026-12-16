@@ -10,6 +10,17 @@ usp_supported: true
 coppa_supported: true
 schain_supported: true
 floors_supported: true
+gpp_supported: true
+gpp_sids: tcfeu, usp
+dsa_supported: true
+dchain_supported: false
+safeframes_ok: true
+deals_supported: true
+fpd_supported: true
+endpoint_compression: false
+ortb_blocking_supported: true
+privacy_sandbox: no
+prebid_member: false
 userIds: all
 media_types: banner, video, native
 multiformat_supported: will-bid-on-any
@@ -18,9 +29,7 @@ sidebarType: 1
 
 ## Note
 
-The LuponMedia bidder adapter requires setup and approval from the LuponMedia support team, even for existing LuponMedia publishers. Please contact us at [info@luponmedia.com](mailto:info@luponmedia.com).
-
-Each ad unit sends an integration key issued by LuponMedia. All bids are returned under the `luponmedia` bidder code.
+Publishers get their integration key from [info@luponmedia.com](mailto:info@luponmedia.com). Each ad unit sends that key. All bids are returned under the `luponmedia` bidder code.
 
 ## Bid Params
 
