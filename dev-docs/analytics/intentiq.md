@@ -31,10 +31,7 @@ No registration for this module is required.
 | options. ABTestingConfigurationSource | Required | String | Determines how AB group will be defined. Possible values: `"IIQServer"` – group defined by IIQ server, `"percentage"` – generated group based on abPercentage, `"group"` – define group based on value provided by partner. | `IIQServer` |
 | options.abPercentage | Optional | Number | Percentage for A/B testing group. Default value is `95` | `95` |
 | options.group | Optional | String | Define group provided by partner, possible values: `"A"`, `"B"` | `"A"` |
-| options.region  | Required | String | Region identifier used to automatically build server endpoints. When specified, region-specific endpoints will be used. Mandatory for GDPR traffic (`gdpr`). Optional for other regions (`emea`, `apac`). | `"gdpr"` |
-| options.groupChanged            | Optional | Function | A callback that is triggered every time the user’s A/B group is set or updated.                                                                                         |`(group) => console.log('Group changed:', group)` |
-| options.callback                | Optional | Function | This is a callback which is triggered with data                                                                                                                                                                                                                                                                               | `(data) => console.log({ data })` |
-| options.gamParameterName        | Optional | String   | The name of the targeting parameter that will be used to pass the group. If not specified, the default value is `"iiq_group_`<wbr>`[partner_id]"`.                                                                                                                                                                                                        | `"iiq_group_`<wbr>`[partner_id]"`                           |
+| options.region  | Optional | String | Region identifier used to automatically build server endpoints. When specified, region-specific endpoints will be used. Mandatory for GDPR traffic (`gdpr`). Optional for other regions (`emea`, `apac`). | `"gdpr"` |
 | options.gamObjectReference | Optional | Object | This is a reference to the Google Ad Manager (GAM) object, which will be used to set targeting. If this parameter is not provided, the group reporting will not be configured. | `googletag` |
 | options.browserBlackList | Required | String | This is the name of a browser that can be added to a blacklist. | `"chrome"` |
 | options.domainName | Required | String | Specifies the domain of the page in which the IntentIQ object is currently running and serving the impression. This domain will be used later in the revenue reporting breakdown by domain. For example, cnn.com. It identifies the primary source of requests to the IntentIQ servers, even within nested web pages. | `"currentDomain.com"` |
@@ -51,12 +48,8 @@ const configObject = {
    browserBlackList: "chrome",
    ABTestingConfigurationSource: "IIQServer",
    region: "gdpr", // only for GDPR traffic
-   callback: (data) => { // Optional parameter
-       console.log(data);
-   }, // your logic here
    domainName: "currentDomain.com",
    gamObjectReference: window.googletag, // Optional parameter
-   gamParameterName: "iiq_group_123456", // Optional parameter
 };
 
 pbjs.enableAnalytics({
@@ -132,4 +125,4 @@ window.intentIqAnalyticsAdapter_[partner_id].reportExternalWin(reportData);
 
 ## Full Intent IQ modules integration
 
-Full example can be found also here: [link to file or url](https://agent.intentiq.com/Prebid/setup.html)
+A full example is available here: [IntentIQ Prebid setup example](https://agent.intentiq.com/Prebid/setup.html)
