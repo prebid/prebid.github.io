@@ -7,32 +7,32 @@ bidRequestUserId: intentiqid
 eidsource: intentiq.com
 example: '"1111"'
 ---
- 
+
 # Intent IQ Universal ID module
- 
+
 By leveraging the Intent IQ identity graph, our module helps publishers, SSPs, and DSPs overcome the challenges of monetizing cookie-less inventory and preparing for a future without 3rd-party cookies. Our solution implements 1st-party data clustering and provides Intent IQ person IDs with over 90% coverage and unmatched accuracy in supported countries while remaining privacy-friendly and CCPA compliant. This results in increased CPMs, higher fill rates, and, ultimately, lifting overall revenue
- 
+
 # All you need is a few basic steps to start using our solution
- 
+
 ## Registration
- 
+
 Navigate to [our portal](https://www.intentiq.com/) and contact our team for partner ID.
 check our [documentation](https://be.documents.intentiq.com/intent-iq-prebid-module) to get more information about our solution and how to utilze it's full potential
- 
+
 ## Integration
- 
+
 ```bash
 gulp build –modules=intentIqIdSystem
 ```
- 
+
 We recommend including the Intent IQ Analytics adapter module for improved visibility
- 
+
 ## Configuration
- 
+
 ### Parameters
- 
+
 Please find below list of parameters that could be used in configuring Intent IQ Universal ID module
- 
+
 {: .table .table-bordered .table-striped }
 | Param under userSync.userIds[] | Scope | Type | Description | Example |
 | ------------------------------ | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -66,9 +66,9 @@ Please find below list of parameters that could be used in configuring Intent IQ
 | params.additionalParams [0].parameterName | Optional | String | Name of the custom parameter. This will be sent as a query parameter. | `"abc"` |
 | params.additionalParams [0].parameterValue | Optional | String / Number | Value to assign to the parameter. | `123` |
 | params.additionalParams [0].destination | Optional | Array | Array of numbers either `1` or `0`. Controls where this parameter is sent `[sendWithSync, sendWithVr, winreport]`. | `[1, 0, 0]` |
- 
+
 ### Configuration example
- 
+
 ```javascript
 const configObject = {
    partner: 123456, // valid partner id
@@ -82,7 +82,7 @@ const configObject = {
    gamObjectReference: window.googletag, // Optional parameter
    gamParameterName: "iiq_group_123456", // Optional parameter
 };
- 
+
 pbjs.setConfig({
    userSync: {
        userIds: [
@@ -100,11 +100,11 @@ pbjs.setConfig({
    },
 });
 ```
- 
+
 ### Using another ID module's ID as the partner client ID
- 
+
 `partnerClientIdSource` anchors IntentIQ on an ID another User ID module already provides, such as SharedID, without reading its cookie yourself:
- 
+
 ```javascript
 pbjs.setConfig({
     userSync: {
@@ -122,8 +122,7 @@ pbjs.setConfig({
     }
 });
 ```
- 
+
 ## Full Intent IQ modules integration
- 
+
 A full example is available here: [IntentIQ Prebid setup example](https://agent.intentiq.com/Prebid/setup.html)
- 

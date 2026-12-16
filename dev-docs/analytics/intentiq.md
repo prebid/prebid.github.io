@@ -4,21 +4,21 @@ title: Intent IQ
 description: IntentIQ Analytics Adapter
 modulecode: intentIq
 ---
- 
+
 ## Description
- 
+
 By using this Intent IQ adapter, you will be able to obtain comprehensive analytics and metrics regarding the performance of the Intent IQ Unified ID module. This includes how the module impacts your revenue, CPMs, and fill rates related to bidders and domains.
- 
+
 ### Intent IQ Universal ID Registration
- 
+
 No registration for this module is required.
- 
+
 ### Intent IQ Universal ID Configuration
- 
+
 **IMPORTANT**: only effective when Intent IQ Universal ID module be installed and configured. [(How-To)](https://docs.prebid.org/dev-docs/modules/userid-submodules/intentiq.html)
- 
+
 ### Analytics Options
- 
+
 {: .table .table-bordered .table-striped }
 | Parameter | Scope | Type | Description | Example |
 | --- | --- | --- | --- | --- |
@@ -39,9 +39,9 @@ No registration for this module is required.
 | options. additionalParams[0].parameterName | Optional | String | Name of the custom parameter. This will be sent as a query parameter. | `"abc"` |
 | options. additionalParams[0].parameterValue | Optional | String / Number | Value to assign to the parameter. | `123` |
 | options. additionalParams[0].destination | Optional | Array | Array of numbers either `1` or `0`. Controls where this parameter is sent `[sendWithSync, sendWithVr, winreport]`. | `[1, 0, 0]` |
- 
+
 #### Example Configuration
- 
+
 ```js
 const configObject = {
    partner: 123456, // valid partner id
@@ -51,37 +51,37 @@ const configObject = {
    domainName: "currentDomain.com",
    gamObjectReference: window.googletag, // Optional parameter
 };
- 
+
 pbjs.enableAnalytics({
    provider: "iiqAnalytics",
    options: configObject,
 });
 ```
- 
+
 ### Manual Report Trigger with reportExternalWin
- 
+
 The reportExternalWin function allows for manual reporting, meaning that reports will not be sent automatically but only when triggered manually.
- 
+
 To enable this manual reporting functionality, you must set the manualWinReportEnabled parameter in Intent IQ Unified ID module configuration is true. Once enabled, reports can be manually triggered using the reportExternalWin function.
- 
+
 ### Calling the reportExternalWin Function
- 
+
 To call the reportExternalWin function, you need to pass the partner_id parameter as shown in the example below:
- 
+
 ```js
 window.intentIqAnalyticsAdapter_[partner_id].reportExternalWin(reportData)
 ```
- 
+
 Example use with Partner ID = 123455
- 
+
 ```js
 window.intentIqAnalyticsAdapter_123455.reportExternalWin(reportData)
 ```
- 
+
 ### Function Parameters
- 
+
 The reportExternalWin function takes an object containing auction win data. Below is an example of the object:
- 
+
 ```js
 var reportData = {
 biddingPlatformId: 1, // Platform ID. The value 1 corresponds to PreBid.
@@ -99,7 +99,7 @@ size: '320x250', // Size of adUnit item,
 pos: 0 // The following values are defined in the ORTB 2.5 spec
 }
 ```
- 
+
 {: .table .table-bordered .table-striped }
 | Field | Data Type | Description | Example | Mandatory |
 | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------- |
@@ -116,14 +116,13 @@ pos: 0 // The following values are defined in the ORTB 2.5 spec
 | adType | String | Specifies the type of ad served. Possible values: “banner“, “video“, “native“, “audio“. | banner | No |
 | size | String | Size of adUnit item | 320x250 | No |
 | pos | number | The pos field specifies the position of the adUnit on the page according to the OpenRTB 2.5 specification | 0 | No |
- 
+
 To report the auction win, call the function as follows:
- 
+
 ```js
 window.intentIqAnalyticsAdapter_[partner_id].reportExternalWin(reportData);
 ```
- 
+
 ## Full Intent IQ modules integration
- 
+
 A full example is available here: [IntentIQ Prebid setup example](https://agent.intentiq.com/Prebid/setup.html)
- 
