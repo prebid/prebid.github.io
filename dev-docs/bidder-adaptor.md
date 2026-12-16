@@ -425,6 +425,7 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `numIframes`: the number of iFrames.
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
+* `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, as distinct from `page`, and it does not reflect the `pageUrl` setting. Use `page` for the page URL; `frameLocation` is for adapters that need the URL of their own frame, which should read it here instead of reading `window.location`.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
