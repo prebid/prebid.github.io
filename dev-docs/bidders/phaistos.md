@@ -34,11 +34,11 @@ iframe user sync):
 ## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                                                                                      | Type              |
-| ----------- | -------- | ------------------------------------------------------------------------------------------------ | ----------------- |
-| `id`        | required | ad unit id                                                                                       | `string`/`number` |
+| Name        | Scope    | Description                                                                                            | Type              |
+| ----------- | -------- | ------------------------------------------------------------------------------------------------------ | ----------------- |
+| `id`        | required | ad unit id                                                                                             | `string`/`number` |
 | `accountId` | required | Publisher identifier. The same value on every Phaistos ad unit on the page. Sent on the bidder params. | `string`          |
-| `host`      | optional | the grxchange origin. When omitted, Phaistos prebid server fallbacks to `https://x.grxchange.gr` | `string`          |
+| `host`      | optional | the grxchange origin. When omitted, Phaistos prebid server fallbacks to `https://x.grxchange.gr`       | `string`          |
 
 ## First Party Data
 
