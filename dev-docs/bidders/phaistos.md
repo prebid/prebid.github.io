@@ -37,8 +37,8 @@ iframe user sync):
 | Name        | Scope    | Description                                                                                      | Type              |
 | ----------- | -------- | ------------------------------------------------------------------------------------------------ | ----------------- |
 | `id`        | required | ad unit id                                                                                       | `string`/`number` |
+| `accountId` | required | Publisher identifier. The same value on every Phaistos ad unit on the page. Sent on the bidder params. | `string`          |
 | `host`      | optional | the grxchange origin. When omitted, Phaistos prebid server fallbacks to `https://x.grxchange.gr` | `string`          |
-| `accountId` | optional | Override for `site.publisher.id`. Defaults to eTLD+1 of the page domain.                         | `string`          |
 
 ## First Party Data
 
