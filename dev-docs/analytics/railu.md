@@ -23,7 +23,7 @@ winner (bidder, price, deal) and, when Google Publisher Tag is on the page, whet
 
 | Name | Scope | Description | Example | Type |
 | --- | --- | --- | --- | --- |
-| `tid` | required | The seller's public Railu tag ID; reports count as the seller's on its own domains | `'t_k3m9p2x7q4w8z6'` | `string` |
+| `tagid` | required | The seller's public Railu tag ID; reports count as the seller's on its own domains | `'t_k3m9p2x7q4w8z6'` | `string` |
 | `sample` | optional | Share of page views to report, 0 to 1 (default 1; 0 reports none); Railu weighs each report by 1 / sample | `0.25` | `number` |
 | `endpoint` | optional | Override the endpoint | `'https://api.railu.ai/v1/observe'` | `string` |
 
@@ -32,6 +32,6 @@ winner (bidder, price, deal) and, when Google Publisher Tag is on the page, whet
 ```js
 pbjs.enableAnalytics({
   provider: 'railu',
-  options: { tid: 't_k3m9p2x7q4w8z6' }
+  options: { tagid: 't_k3m9p2x7q4w8z6' }
 });
 ```

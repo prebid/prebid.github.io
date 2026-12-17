@@ -20,7 +20,7 @@ fpd_supported: true
 pbjs: true
 pbs: false
 prebid_member: false
-multiformat_supported: will-bid-on-one
+multiformat_supported: will-bid-on-any
 ortb_blocking_supported: partial
 privacy_sandbox: no
 sidebarType: 1
@@ -35,8 +35,10 @@ trafficked Railu tag. The adapter sets no cookies and asks for no user syncs. Se
 console (Connect your supply); see [docs.railu.dev](https://docs.railu.dev) or contact [dev@railu.ai](mailto:dev@railu.ai).
 
 An ad unit with several formats sends them all; Railu answers in the first one it can fill, in the order the ad unit
-declares them (or `params.format` first). The publisher's `badv` and `bcat` are honoured; `battr` and `bapp` are
-forwarded.
+declares them. The request is built by Prebid's OpenRTB converter, so first-party data, consent, floors, the
+supply chain, the publisher's blocks (`badv`, `bcat`) and private marketplace deals (`ortb2Imp.pmp`) arrive as
+standard OpenRTB. Where the slot sits on the page (`topscroll`, `midscroll`, `instream`, ...) is read from
+`ortb2Imp.ext.data.placement`.
 
 ## Bid Params
 
@@ -44,14 +46,9 @@ forwarded.
 
 | Name | Scope | Description | Example | Type |
 | --- | --- | --- | --- | --- |
-| `tid` | recommended | The seller's public Railu tag ID. Bids count as the seller's on its own verified domains | `'t_k3m9p2x7q4w8z6'` | `string` |
+| `tagid` | recommended | The seller's public Railu tag ID. Bids count as the seller's on its own verified domains | `'t_k3m9p2x7q4w8z6'` | `string` |
 | `source` | optional | The seller's registered Railu source key | `'src_7f3a'` | `string` |
-| `placement` | optional | Where the slot sits on the page: `topscroll`, `midscroll`, `interscroller`, `skin`, `outstream`, `instream`, `infeed` or `display`. Also read from `ortb2Imp.ext.data.placement` | `'topscroll'` | `string` |
-| `format` | optional | The format Railu answers in first when the ad unit declares several; by default the order the ad unit declares them in | `'video'` | `string` |
-| `domain` | optional | The property, when `refererInfo` cannot see it | `'news.example.com'` | `string` |
-| `segments` | optional | The seller's declared first-party segments for this impression | `['sports', 'auto']` | `Array<string>` |
-| `signals` | optional | The seller's declared signal ids | `['sig_42']` | `Array<string>` |
-| `test` | optional | `true`: Railu answers every slot with a fixed sample bid ($0.50), never billed; for integration testing | `true` | `boolean` |
+| `test` | optional | `true`: Railu answers every slot with a fixed sample bid, never billed; for integration testing. Defaults to `ortb2.test` | `true` | `boolean` |
 | `endpoint` | optional | Override the bid endpoint | `'https://api.railu.ai/v1/ortb/bid'` | `string` |
 
 ## Test Parameters
