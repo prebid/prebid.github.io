@@ -63,6 +63,8 @@ adUnit.fetchDemand(adObject: gamRequest, request: prebidRequest) { [weak self] b
 }
 ```
 
+#### BidInfo
+
 The `BidInfo` provides the following properties:
 
 - `resultCode` - the object of type `ResultCode` describing the status of the bid request.
@@ -73,6 +75,13 @@ The `BidInfo` provides the following properties:
   - **EVENT_WIN** - this bid was chosen by the ad server as the one to display. This is the main metric for banner and native. This returns the OpenRTB `seatbid.bid.ext.prebid.events.win` field. (requires SDK v2.1.6)
   - **EVENT_IMP** - the ad creative for this bid was actually displayed. This is often the main metric for video ads. This returns the OpenRTB `seatbid.bid.ext.prebid.events.imp` field. (requires SDK v2.1.6; before SDK v3.4.0, this key returned the `win` URL by mistake)
 - `topBidFiltered` - `true` when [`filterOutUncachedBids`](/prebid-mobile/pbm-api/ios/pbm-targeting-ios.html#filtering-uncached-bids) dropped the bid Prebid Server chose as the winner and a lower-priced cached bid took its place. The result code stays `.prebidDemandFetchSuccess`. (requires SDK v3.4.0)
+- `price` - `NSNumber?`, the exact net price (`seatbid.bid.price`) of the winning bid, as Prebid Server sent it. `nil` when there is no winning bid, which doesn't mean a zero price. (requires SDK v3.5.0)
+- `currency` - `String?`, the bid response's `cur`, as sent. `nil` when the response omits it or there is no winning bid. The SDK doesn't substitute the OpenRTB default `USD`. (requires SDK v3.5.0)
+- `creativeId` - `String?`, the winning bid's `crid`. (requires SDK v3.5.0)
+- `adId` - `String?`, the winning bid's `adid`. (requires SDK v3.5.0)
+- `requestId` - `String?`, the bid response `id`, a UUID the SDK generates for each bid request. It's set whenever a parsed response reaches the ad unit, even without a winning bid. It's `nil` when the request failed or timed out, the response didn't parse, or `filterOutUncachedBids` removed every bid. (requires SDK v3.5.0)
+
+The winning bid is the bid whose targeting keywords are returned. When `topBidFiltered` is `true`, `price`, `currency`, `creativeId`, and `adId` describe the cached bid that took its place.
 
 Code sample to extract the events:
 
@@ -135,6 +144,8 @@ banner.adFormats = [.banner, .video]
 ```
 
 `BannerView` renders `.banner` and `.video` only. An empty set, or a set with any other format such as `.native`, is ignored with a warning, and the current value is kept. Auto-refresh waits while a video creative is playing.
+
+Video creatives start with sound unless you set `isMuted = true`, and show no sound button unless you set `isSoundButtonVisible = true` (requires SDK v3.5.0). A server-side `ismuted` overrides `isMuted` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
 
 {: .alert.alert-warning :}
 Starting from PrebidMobile `3.4.0`, the `adFormat` property is deprecated and will be removed in a future major release. Use `adFormats` instead.
@@ -202,7 +213,13 @@ Wait until the ad will be loaded and present it to the user in any suitable time
 func interstitialDidReceiveAd(_ interstitial: InterstitialRenderingAdUnit) {
     // Now the ad is ready for display
 }
+
+func interstitialDidDisplayAd(_ interstitial: InterstitialRenderingAdUnit) {
+    // The ad is on screen
+}
 ```
+
+To know when the ad is on screen, implement `interstitialDidDisplayAd(_:)` (requires SDK v3.5.0). It's called once per `show(from:)`, after the ad is presented. `interstitialWillPresentAd(_:)` is called before the presentation, so it's also called when the presentation fails.
 
 #### Rewarded
 
@@ -258,7 +275,13 @@ func rewardedAdDidReceiveAd(_ rewardedAd: RewardedAdUnit) {
         rewardedAd.show(from: self)
     }
 }
+
+func rewardedAdDidDisplayAd(_ rewardedAd: RewardedAdUnit) {
+    // The ad is on screen
+}
 ```
+
+To know when the ad is on screen, implement `rewardedAdDidDisplayAd(_:)` (requires SDK v3.5.0). It's called once per `show(from:)`, after the ad is presented. `rewardedAdWillPresentAd(_:)` is called before the presentation, so it's also called when the presentation fails.
 
 ###### Step 4: Handle the reward
 {:.no_toc}

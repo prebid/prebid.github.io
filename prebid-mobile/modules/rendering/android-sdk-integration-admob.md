@@ -100,6 +100,8 @@ adUnit.setAdUnitFormats(EnumSet.of(AdUnitFormat.BANNER, AdUnitFormat.VIDEO))
 
 A null or empty set is ignored, and the current value is kept. Unlike `BannerView`, the mediation ad unit doesn't know whether the Prebid bid won in the mediation SDK, so auto-refresh keeps running during video playback. If the refresh interval is shorter than the video creatives, call `stopRefresh()` and `resumeRefresh()` around playback.
 
+Prebid-rendered video creatives start with sound and show the sound button unless you call `setIsMuted(true)` or `setIsSoundButtonVisible(false)` (requires SDK v3.5.0). A server-side `ismuted` overrides `setIsMuted()` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
+
 #### Step 4: Make a bid request
 {:.no_toc}
 
@@ -394,6 +396,10 @@ The `fetchDemand` method makes a bid request to the prebid server and provides a
 {:.no_toc}
 
 Now load an native ad from AdMob according to the [AdMob instructions](https://developers.google.com/admob/android/native/start). Everything else will be handled by GMA SDK and prebid adapters.
+
+## Bid Information
+
+{% include mobile/mediation-fetch-demand-android.md %}
 
 ## Additional Ad Unit Configuration
 

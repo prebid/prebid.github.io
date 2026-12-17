@@ -13,7 +13,7 @@ sidebarType: 2
 # Prebid SDK Integration for iOS
 {:.no_toc}
 
-Get started with Prebid Mobile by creating a [Prebid Server account](/prebid-mobile/prebid-mobile-getting-started.html). Once your account is set up include the Prebid Mobile SDK in your app by either using dependencies managers or by [cloning the repo](https://github.com/prebid/prebid-mobile-ios) and using our included script to build the SDK.
+Get started with Prebid Mobile by creating a [Prebid Server account](/prebid-mobile/prebid-mobile-getting-started.html). Once your account is set up include the Prebid Mobile SDK in your app by either using Swift Package Manager or by [cloning the repo](https://github.com/prebid/prebid-mobile-ios) and using our included script to build the SDK.
 
 - TOC
 {:toc}
@@ -28,58 +28,17 @@ Prebid SDK supports the following minimum iOS versions by release:
 
 ## SDK Integration
 
-### Cocoapods
-
-If you are not familiar with using Cocoapods for dependency management, visit their [getting started page](https://guides.cocoapods.org/using/getting-started.html). Once you have your `Podfile` setup, include the following:
-
-```bash
-target 'MyAmazingApp' do
-    pod 'PrebidMobile'
-end
-```
-
-Now run `pod install` to add the Prebid SDK to project dependencies.
-
-{: .alert.alert-warning :}
-Support for CocoaPods will be discontinued in Q4 2026. As CocoaPods is transitioning to read-only mode, it will no longer be supported for future updates. For more details, please refer to the official [announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/).
-
-We strongly recommend that publishers migrate to Swift Package Manager (SPM) to ensure ongoing compatibility and access to future releases. Please follow the [instructions](/prebid-mobile/pbm-api/ios/code-integration-ios.html#swift-package-manager-spm) to transition your integration.
-
-### Carthage
-
-If you are not familiar with the Carthage package builder, please refer to the project [github page](https://github.com/Carthage/Carthage) for more details.
-
-1. Install Carthage
-2. Add `github "prebid/prebid-mobile-ios" == 3.4.0-carthage` to your `Cartfile`.
-3. Run `carthage update --use-xcframeworks --platform ios`.
-4. Drag `PrebidMobile.xcframework` from `Carthage/Build` to `General -> Frameworks, Libraries, and Embedded Content` and select `Embed & Sign`.
-5. Drag `OMSDK_Prebidorg.xcframework` from `Carthage/Checkouts/prebid-mobile-ios/Frameworks` to the same section and select `Embed & Sign`. `PrebidMobile` links the Open Measurement SDK dynamically, and Carthage doesn't copy it to `Carthage/Build`.
-
-Only the core SDK is available through Carthage. The GAM, AdMob, and MAX adapters are not.
-
-{: .alert.alert-warning :}
-Support for Carthage will be discontinued in Q4 2026.
-
-We strongly recommend that publishers migrate to Swift Package Manager (SPM) to ensure ongoing compatibility and access to future releases. Please follow the [instructions](/prebid-mobile/pbm-api/ios/code-integration-ios.html#swift-package-manager-spm) to transition your integration.
-
-### XCFramework
-
-1. Clone the project and run script `scripts/buildPrebidMobile.sh`
-2. Drag `XCPrebidMobile.xcframework` from `generated/output` directory into your project. Make sure "Copy items if needed" is selected. The same directory contains `XCPrebidMobileGAMEventHandlers.xcframework`, `XCPrebidMobileAdMobAdapters.xcframework`, and `XCPrebidMobileMAXAdapters.xcframework` if you need an adapter.
-3. Go to your Xcode project’s `General -> Frameworks, Libraries, and Embedded Content` settings. Use `Embed & Sign` for dynamic and `Do Not Embed` for static linking
-4. Add `Frameworks/OMSDK_Prebidorg.xcframework` from the cloned repo the same way, with `Embed & Sign`. The SDK links the Open Measurement SDK dynamically, and the build script doesn't copy it to `generated/output`.
-
 ### Swift Package Manager (SPM)
 
-Starting from version `3.1.0`, PrebidMobile supports the Swift Package Manager (SPM), making integration much easier and more maintainable compared to manual setups or CocoaPods.
+Starting from PrebidMobile `3.5.0`, Swift Package Manager (SPM) is the only distribution channel. SPM is supported since version `3.1.0`.
 
 To [add the Prebid Mobile SDK package dependency](https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app#Add-a-package-dependency) using SPM, follow these steps:
 
 1. In Xcode, install the Prebid Mobile SDK by navigating to File > Add Package Dependencies...
-2. In the prompt that appears, use the search field to find the appropriate package based on your integration needs. Search for `Prebid Mobile SDK` to install the core SDK, or `Prebid Mobile SDK Adapters` if you need mediation adapters (GAM, AdMob, MAX).
+2. In the prompt that appears, use the search field to find the appropriate package based on your integration needs. Search for `Prebid Mobile SDK` to install the core SDK, or `Prebid Mobile SDK Adapters` if you need the GAM, AdMob, or MAX adapters.
 
     `Prebid Mobile SDK`
-    
+
     ```bash
     https://github.com/prebid/prebid-mobile-ios-sdk.git
     ```
@@ -91,7 +50,21 @@ To [add the Prebid Mobile SDK package dependency](https://developer.apple.com/do
     ```
 
 3. Select the version of the Prebid Mobile SDK you want to use. For new projects, we recommend using the `Up to Next Major Version`.
-4. In the package selection screen, make sure to check the modules you need for your integration and link it to your application target.
+4. In the package selection screen, make sure to check the modules you need for your integration and link it to your application target. The core package provides `PrebidMobile`. The adapters package provides `PrebidMobileGAMEventHandlers`, `PrebidMobileAdMobAdapters`, and `PrebidMobileMAXAdapters`.
+
+### CocoaPods and Carthage
+
+{: .alert.alert-warning :}
+PrebidMobile `3.4.1` is the last version published to CocoaPods trunk (`PrebidMobile`, `PrebidMobileGAMEventHandlers`, `PrebidMobileAdMobAdapters`, `PrebidMobileMAXAdapters`) and the last Carthage tag (`3.4.1-carthage`). These versions stay installable, but later versions are available only through SPM. CocoaPods trunk is read-only, see the [announcement](https://blog.cocoapods.org/CocoaPods-Specs-Repo/).
+
+To migrate, remove the Prebid pods from your `Podfile` (or the Prebid line from your `Cartfile`) and add the packages as described in [Swift Package Manager (SPM)](#swift-package-manager-spm).
+
+### XCFramework
+
+1. Clone the project and run script `scripts/buildPrebidMobile.sh`
+2. Drag `XCPrebidMobile.xcframework` from `generated/output` directory into your project. Make sure "Copy items if needed" is selected. The same directory contains `XCPrebidMobileGAMEventHandlers.xcframework`, `XCPrebidMobileAdMobAdapters.xcframework`, and `XCPrebidMobileMAXAdapters.xcframework` if you need an adapter.
+3. Go to your Xcode project’s `General -> Frameworks, Libraries, and Embedded Content` settings. Use `Embed & Sign` for dynamic and `Do Not Embed` for static linking
+4. Add `Frameworks/OMSDK_Prebidorg.xcframework` from the cloned repo the same way, with `Embed & Sign`. The SDK links the Open Measurement SDK dynamically, and the build script doesn't copy it to `generated/output`.
 
 ### Build framework from source
 

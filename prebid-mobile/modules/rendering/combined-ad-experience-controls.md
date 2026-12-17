@@ -17,7 +17,9 @@ If you use Prebid SDK to render the winning bid you can customize behaviour usin
 
 ## Rendering Controls
 
-The following properties enable rendering customization of Video Interstitial Ads.
+The following properties enable rendering customization of Video Interstitial Ads. Starting from SDK `3.5.0`, [Application Muted](#application-muted) and [Sound Button](#sound-button) also apply to outstream video in `BannerView` and `MediationBannerAdUnit`.
+
+A server property comes from `seatbid[].bid[].ext.prebid.passthrough[].adconfiguration` in the bid response and overrides the ad unit property. Starting from SDK `3.5.0`, it applies only to the ad of that bid: the ad unit keeps the app's value for the next ad. Earlier versions kept the server value on interstitial and rewarded ad units for later loads.
 
 ### Max Video Duration
 
@@ -42,18 +44,18 @@ This setting determines the longest video duration allowed, measured in seconds.
 
 ### Application Muted
 
-This option lets you switch the sound on or off during playback.  
+This option sets whether video playback starts muted. The user can still unmute the ad with the sound button. For banners, the value is read for each video creative, so it also applies to auto-refreshed ads.
 
 {% capture android %}
   {: .table .table-bordered .table-striped }
-  |**API Object**         | `InterstitialAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedVideoAdUnit` |
+  |**API Object**         | `InterstitialAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedVideoAdUnit`, <br />`BannerView`, `MediationBannerAdUnit` (SDK 3.5.0+) |
   |**Ad Unit Property**   | `adUnit.setIsMuted(true)`|
   |**Server Property**    | `ismuted` |
   |**Default Value**      | `false`|
 {% endcapture %}
 {% capture ios %}
   {: .table .table-bordered .table-striped }
-  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit` |
+  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit`, <br />`BannerView`, `MediationBannerAdUnit` (SDK 3.5.0+) |
   |**Ad Unit Property**   | `adUnit.isMuted`|
   |**Server Property**    | `ismuted` |
   |**Default Value**       | `false`|
@@ -269,10 +271,10 @@ This option switches on or off the visibility of the sound/mute button for users
 {% capture android %}
   {: .table .table-bordered .table-striped }
 
-  |**API Object**         |`InterstitialAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedVideoAdUnit` |
+  |**API Object**         |`InterstitialAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedVideoAdUnit`, <br />`BannerView`, `MediationBannerAdUnit` (SDK 3.5.0+) |
   |**Ad Unit Property**   | `adUnit.setIsSoundButtonVisible(true)`|
   |**Server Property**    | *not supported*|
-  |**Default Value**      | `false`|
+  |**Default Value**      | `false` for interstitial and rewarded ads, `true` for banners|
 
   Customization Example
 
@@ -285,7 +287,7 @@ This option switches on or off the visibility of the sound/mute button for users
 {% capture ios %}
   {: .table .table-bordered .table-striped }
 
-  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit` |
+  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit`, <br />`BannerView`, `MediationBannerAdUnit` (SDK 3.5.0+) |
   |**Ad Unit Property**   | `adUnit.isSoundButtonVisible`|
   |**Server Property**    | *not supported*|
   |**Default Value**      | `false`|
@@ -299,6 +301,30 @@ This option switches on or off the visibility of the sound/mute button for users
 {% endcapture %}
 
 {% include code/mobile-sdk.html id="sound-button" kotlin=android swift=ios %}
+
+### Video Progress Indicator
+
+This option controls the countdown of the remaining video time in fullscreen video ads. Outstream video never shows it. The value is read when each ad loads, so a change after loading applies to the next ad.
+
+{% capture android %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         | *not supported*|
+  |**Ad Unit Property**   | *not supported*|
+  |**Server Property**    | *not supported*|
+{% endcapture %}
+
+{% capture ios %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit` (SDK 3.5.0+) |
+  |**Ad Unit Property**   |`adUnit.isVideoProgressIndicatorVisible`|
+  |**Server Property**    |`isvideoprogressindicatorvisible`|
+  |**Allowed Values**     |`true`, `false`|
+  |**Default Value**      |`true` for rewarded ads, `false` for interstitials|
+{% endcapture %}
+
+{% include code/mobile-sdk.html id="video-progress-indicator" kotlin=android swift=ios %}
 
 ### Code Example
 
@@ -337,6 +363,7 @@ Here is how you can implement all the API's to customize your ad.
   interstitialController?.skipButtonPosition = .topRight
   interstitialController?.closeButtonPosition = .topRight
   interstitialController?.isAutoCloseOnCompletionEnabled = false
+  interstitialController?.isVideoProgressIndicatorVisible = true
   ```
   
 {% endcapture %}

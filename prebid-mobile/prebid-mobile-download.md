@@ -18,7 +18,7 @@ Follow the full instructions for [integrating the Android SDK](/prebid-mobile/pb
 
 ## iOS
 
-- Option 1: Cocoapod [PrebidMobile](https://cocoapods.org/pods/PrebidMobile)
+- Option 1: Swift Package Manager [prebid/prebid-mobile-ios-sdk](https://github.com/prebid/prebid-mobile-ios-sdk) (and [prebid/prebid-mobile-ios-adapters](https://github.com/prebid/prebid-mobile-ios-adapters) for the GAM, AdMob, and MAX adapters). Version 3.4.1 is the last one on CocoaPods.
 - Option 2: clone and build [prebid/prebid-mobile-ios](https://github.com/prebid/prebid-mobile-ios)
 
 Follow the full instructions for [integrating the iOS SDK](/prebid-mobile/pbm-api/ios/code-integration-ios.html).
