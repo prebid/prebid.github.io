@@ -40,6 +40,8 @@ In addition to the parameters documented above in the Basic Configuration sectio
 | storage.name | String | Required | The name of the cookie or html5 local storage where the user ID will be stored. | `_pubcid` |
 | storage.type | String | Required | This is where the results of the user ID will be stored. Must be either: Must be either: "cookie" or "html5". For server side implementations, which have the best identifier life and revenue impact, this must be a cookie. | `cookie` |
 
+Besides `storage.name`, the User ID module stores companion keys such as `_sharedid_cst`, `_sharedid_last` and `_sharedid_exp`. See [Storage Keys](/dev-docs/modules/userId.html#storage-keys) for what each one holds.
+
 ### Sending consent to the pixelUrl endpoint
 
 Since Prebid.js 11.52, `params.pixelConsent: true` adds the page's consent data to the `pixelUrl` request, both when an ID is created and when it is extended. A `pixelUrl` endpoint sets and deletes the ID cookie itself, so it needs to decide on consent too. Without these parameters it has to find the consent on its own, for example from a CMP cookie, which may be missing or out of date.
