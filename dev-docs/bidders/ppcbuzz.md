@@ -4,6 +4,8 @@ title: Ppcbuzz
 description: Prebid Ppcbuzz Bidder Adapter
 biddercode: ppcbuzz
 aliasCode: smarthub
+tcfeu_supported: true
+gvl_id: 1536
 usp_supported: true
 coppa_supported: true
 schain_supported: true
