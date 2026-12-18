@@ -15,11 +15,7 @@ sidebarType: 2
 
 ## Setup
 
-Prebid SDK is integrated into AppLovin MAX setup thru custom adapters. To integrate Prebid adapters into your app add the following line to your Podfile:
-
-```swift
-pod 'PrebidMobileMAXAdapters'
-```
+Prebid SDK is integrated into AppLovin MAX setup thru custom adapters. To integrate Prebid adapters into your app, add the `Prebid Mobile SDK Adapters` package (`https://github.com/prebid/prebid-mobile-ios-adapters.git`) with Swift Package Manager and link the `PrebidMobileMAXAdapters` module to your app target. See [SDK Integration](/prebid-mobile/pbm-api/ios/code-integration-ios.html#swift-package-manager-spm).
 
 ## Adunit Specific Instructions
 
@@ -70,6 +66,8 @@ adUnit.adFormats = [.banner, .video]
 ```
 
 Only `.banner` and `.video` are supported. An empty set, or a set with any other format, is ignored with a warning. Auto-refresh waits while a Prebid video creative is playing. The `adFormat` property is deprecated; use `adFormats` instead.
+
+Prebid-rendered video creatives start with sound unless you set `isMuted = true`, and show no sound button unless you set `isSoundButtonVisible = true` (requires SDK v3.5.0). A server-side `ismuted` overrides `isMuted` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
 
 #### Step 4: Make bid request
 {:.no_toc}
@@ -313,6 +311,10 @@ The `fetchDemand` method makes a bid request to Prebid Server and provides a res
 {:.no_toc}
 
 Load a native ad from MAX according to the [MAX instructions](https://dash.applovin.com/documentation/mediation/ios/getting-started/native-manual#load-the-native-ad). 
+
+## Bid Information
+
+{% include mobile/mediation-fetch-demand-ios.md %}
 
 ## Additional Ad Unit Configuration
 
