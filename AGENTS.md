@@ -206,7 +206,6 @@ after the colon. "Shown as" is what the Features table displays.
 | `fpd_supported` | `true` / `false` | yes / no; document which fields are read | |
 | `ortb_blocking_supported` | `true`, `partial`, `false` | as written; `true` requires `bcat`, `badv`, `battr` and `bapp` | |
 | `endpoint_compression` | `true` / `false` | yes / no | adapter gzips requests |
-| `privacy_sandbox` | `'no'` (quoted), or comma list of `paapi`, `topics` | shown as written; unquoted `no` is YAML `false` and shows "check with bidder" | PBS or older Prebid.js only |
 | `prebid_member` | `true` / `false` | Prebid.org member | |
 | `enable_download` | `false` to hide | layout note "not available in current versions"; download page skips it | |
 | `pbjs_version_notes` | e.g. `removed in 11.0` | layout note and download page | |
@@ -249,7 +248,6 @@ floors_supported: true
 fpd_supported: true
 ortb_blocking_supported: partial
 endpoint_compression: false
-privacy_sandbox: 'no'
 prebid_member: false
 sidebarType: 1
 ---
