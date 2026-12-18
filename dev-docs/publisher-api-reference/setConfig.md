@@ -450,7 +450,7 @@ pbjs.setConfig({
 
 `allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
-When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds. The home page also replaces a `url` or `description_url` you supply yourself (in `params` or in the query string of `url`), and the `__page-url__` macro in any parameter. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
+When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds. A `url` or `description_url` you supply yourself is not changed, but the `__page-url__` macro (which the IMA SDK expands to the full page URL) is replaced by the home page wherever it appears. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
 
 ```javascript
 pbjs.setConfig({
