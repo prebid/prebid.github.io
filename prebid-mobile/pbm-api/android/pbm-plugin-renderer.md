@@ -96,13 +96,31 @@ class PpmBannerPluginRendererFragment : AdFragment(), BannerViewListener {
         super.onCreate(savedInstanceState)
         
         // Init your Plugin Renderer
-        PrebidMobile.registerPluginRenderer(SampleCustomRenderer())
+        PrebidMobile.registerPlugin(SampleCustomRenderer(), PluginCapability.RENDERER)
         
         initAdViews()
         requestAd()
     }
 }
 ```
+
+#### Registration functions
+
+(requires SDK v3.5.0)
+
+Prebid SDK registers plugins of every kind with the same three functions. The second argument is the plugin's capability, which is `PluginCapability.RENDERER` for a Plugin Renderer. The compiler checks that the plugin's type matches the capability.
+
+{: .table .table-bordered .table-striped }
+| Function | Description |
+| --- | --- |
+| `PrebidMobile.registerPlugin(plugin, capability)` | Registers the renderer. A renderer whose name is already registered is ignored, whatever its version. To replace a renderer, unregister it first. |
+| `PrebidMobile.unregisterPlugin(plugin, capability)` | Unregisters the renderer with the same name. |
+| `PrebidMobile.containsPlugin(plugin, capability)` | Returns whether a renderer with the same name is registered. |
+
+Register plugins during the SDK setup. Registering or unregistering the same plugin from several threads at once, or from inside the plugin's own callbacks, is not supported.
+
+{: .alert.alert-warning :}
+`PrebidMobile.registerPluginRenderer()`, `PrebidMobile.unregisterPluginRenderer()` and `PrebidMobile.containsPluginRenderer()` are deprecated and will be removed in PrebidMobile 4.0. Use the functions above instead.
 
 #### Take advantage of the Plugin Renderer fields
 
@@ -128,6 +146,10 @@ It is important to notice that the compliant formats you set on `isSupportRender
 ### Original API
 
 The Plugin Renderer feature does not work with [GAM Original API](/prebid-mobile/pbm-api/android/android-sdk-integration-gam-original-api.html) since the ad rendering does not happen in the Prebid SDK but externally. Despite that if you are using the regular GAM integration it will work fine.
+
+### Mediation Adapters
+
+Starting from Prebid SDK `3.4.0`, the [AdMob](/prebid-mobile/modules/rendering/android-sdk-integration-admob.html) and [AppLovin MAX](/prebid-mobile/modules/rendering/android-sdk-integration-max.html) adapters render banner, interstitial, and rewarded bids through the Plugin Renderer that the bid names as its preferred renderer, the same way the Rendering API does. If the Plugin Renderer doesn't return an ad view or interstitial controller, the adapter falls back to the default Prebid renderer. Earlier versions always used the default Prebid renderer in the adapters.
 
 ## Ad Event Listeners
 An optional dedicated generic ad event listener is offered in case of the existing event listeners are insufficient to keep your ad consumer fully aware of your ad lifecycle.
@@ -223,7 +245,7 @@ class PpmBannerPluginEventListenerFragment : AdFragment(), SampleCustomRendererE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        PrebidMobile.registerPluginRenderer(SampleCustomRenderer())
+        PrebidMobile.registerPlugin(SampleCustomRenderer(), PluginCapability.RENDERER)
     }
 
     override fun initAd(): Any? {
@@ -264,7 +286,7 @@ The following list contains documentation for known supported Plugin Renderer pr
 
 {: .table .table-bordered .table-striped }
 
-| Company | Documentation                                                                                 |
-|-------|-----------------------------------------------------------------------------------------------|
+| Company | Documentation |
+| --- | --- |
 | Teads | [Teads Plugin Renderer Docs](https://support.teads.tv/support/solutions/articles/36000459747) |
 | InMobi | [InMobi Plugin Renderer Docs](https://support.inmobi.com/monetize/integrating-inmobi-with-mediation/prebid-plugin-renderer) |
