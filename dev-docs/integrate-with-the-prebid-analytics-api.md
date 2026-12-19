@@ -95,7 +95,7 @@ Analytics adapter for Example.com. Contact prebid@example.com for information.
 
 ### Step 2: Add analytics source code
 
-1. Create a JS file under `modules` with the name of the bidder suffixed with 'AnalyticsAdapter', e.g., `exAnalyticsAdapter.js`
+1. Create a TypeScript file under `modules` with the provider name suffixed with `AnalyticsAdapter`, e.g., `exampleAnalyticsAdapter.ts`. A JavaScript adapter must import its exported parameter types from an adjacent `.d.ts` file.
 
 2. Create an analytics adapter to listen for [Prebid events](/dev-docs/publisher-api-reference/onEvent.html) and call the analytics library or server. See the existing *AnalyticsAdapter.js files in the repo under [modules](https://github.com/prebid/Prebid.js/tree/master/modules).
 
@@ -116,37 +116,54 @@ the base class function to set up the events.
 
 The best way to get started is to look at some of the existing AnalyticsAdapter.js files in [the repository](https://github.com/prebid/Prebid.js/tree/master/modules).
 
-Here's a skeleton outline:
+Here's a skeleton outline. Replace the placeholder endpoint, ID, and event handling with the provider's implementation. Queue and batch reports off the critical path, and cancel the adapter's own timers and discard its queued data when disabled.
 
-```javascript
-import {ajax} from '../src/ajax.js';
+```typescript
 import adapter from '../libraries/analyticsAdapter/AnalyticsAdapter.js';
-import CONSTANTS from '../src/constants.json';
-import adaptermanager from '../src/adaptermanager.js';
+import type { AnalyticsConfig } from '../libraries/analyticsAdapter/AnalyticsAdapter.js';
+import adapterManager from '../src/adapterManager.js';
+import { EVENTS } from '../src/constants.js';
 
-const analyticsType = 'endpoint';
-const url = 'URL_TO_SERVER_ENDPOINT';
+const CODE = 'example';
+const URL = 'https://analytics.example.com/events';
 
-let exAnalytics = Object.assign(adapter({url, analyticsType}), {
-  // ... code ...
+export type ExampleAnalyticsOptions = { accountId: string };
+
+declare module '../libraries/analyticsAdapter/AnalyticsAdapter' {
+  interface AnalyticsProviderConfig {
+    example: { options: ExampleAnalyticsOptions };
+  }
+}
+
+let accountId: string | undefined;
+const base = adapter<typeof CODE>({ url: URL, analyticsType: 'endpoint' });
+const baseEnable = base.enableAnalytics;
+const baseDisable = base.disableAnalytics;
+
+const exampleAnalytics = Object.assign(base, {
+  enableAnalytics(config: AnalyticsConfig<typeof CODE>) {
+    accountId = config.options?.accountId;
+    baseEnable.call(this, config);
+  },
+  track({ eventType }) {
+    if (eventType === EVENTS.AUCTION_END && accountId) {
+      // Queue only the data needed for a later batched report.
+    }
+  },
+  disableAnalytics() {
+    // Cancel any timers and discard any data queued by this adapter.
+    accountId = undefined;
+    baseDisable.call(this);
+  },
 });
 
-// save the base class function
-exAnalytics.originEnableAnalytics = exAdapter.enableAnalytics;
-
-// override enableAnalytics so we can get access to the config passed in from the page
-exAnalytics.enableAnalytics = function (config) {
-  initOptions = config.options;
-  exAnalytics.originEnableAnalytics(config);  // call the base class function
-};
-
-adaptermanager.registerAnalyticsAdapter({
-  adapter: exAnalytics,
-  code: 'exAnalytics',
-  gvlid: 1
+adapterManager.registerAnalyticsAdapter({
+  adapter: exampleAnalytics,
+  code: CODE,
+  gvlid: 1234 // Use your own IAB Global Vendor List ID.
 });
 
-export default exAnalytics;
+export default exampleAnalytics;
 ```
 
 #### Reading TCF2 enforcement actions
