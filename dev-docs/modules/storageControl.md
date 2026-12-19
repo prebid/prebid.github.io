@@ -13,7 +13,7 @@ min_js_version: 10.0.0
 
 # Storage Control Module
 
-This module checks other modules' use of device storage against their disclosed list of storage keys and warns about or (optionally) denies undisclosed storage use.
+This module checks other modules' use of device storage against their disclosed list of storage keys. Since Prebid.js 11.0, it denies access to undisclosed keys by default; publishers can change the enforcement setting.
 Additionally, it provides an API to list all disclosed storage keys.
 
 ## Background
@@ -62,8 +62,8 @@ Possible values for it are:
 {: .table .table-bordered .table-striped }
 | Value | Description |
 | ------------ | ------------ |
-| `'off'` | The default. Use of undisclosed storage keys only generates a console warning. |
-| `'strict'` | Deny access to undisclosed storage keys |
+| `'off'` | Use of undisclosed storage keys only generates a console warning. This was the default in Prebid.js 10. |
+| `'strict'` | Deny access to undisclosed storage keys. This is the default since Prebid.js 11.0. |
 | `'allowAliases'` | Deny access to undisclosed storage keys, unless the use is from an alias of a module that does disclose them, in which case only log a warning. This can happen for instance when a bidder provides an alias linked to a different vendor in the GVL. |
 
 ### Storage Disclosure Summary
@@ -106,10 +106,10 @@ The return value follows the same format as the TCF [disclosures array](https://
 
 ## Adapter Integration
 
-Modules that use storage should publish a [disclosure file](https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/Vendor%20Device%20Storage%20%26%20Operational%20Disclosures.md) listing all keys that the pass to `storageManager` for the first party domain (`'*'`). This can be done by either:
+Modules that use storage must disclose every key they pass to `storageManager` for the first party domain (`'*'`) in a [disclosure file](https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/Vendor%20Device%20Storage%20%26%20Operational%20Disclosures.md). This can be done by either:
 
 - providing a GVL ID in your adapter. The corresponding `deviceStorageDisclosureUrl` from the GVL is then used as your disclosure. If your adapter declares several GVL IDs (Prebid.js 11.46+), the disclosures of all of them are used, and a key counts as disclosed if it appears in any one of them.
-- providing a `disclosureURL` directly. This does not require membership in the GVL, and overrides its disclosure if provided. For example:
+- providing a `disclosureURL` directly when the GVL disclosure does not cover the keys. This does not require membership in the GVL, and overrides its disclosure if provided, so the selected file must disclose **all** keys the module uses. It may point to a local file under `metadata/disclosures/modules/` using `local://modules/<filename>.json`. Do not add an empty disclosure or one for storage the module does not use. For example:
 
 ```javascript
 registerBidder({

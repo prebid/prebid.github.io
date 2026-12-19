@@ -25,11 +25,13 @@ A user ID module is responsible for providing user ID data to Prebid.js. The flo
 
 ## Module interface
 
-A user ID module is a javascript file in the [modules](https://github.com/prebid/Prebid.js/tree/master/modules) folder that:
+A user ID module is a TypeScript or JavaScript file in the [modules](https://github.com/prebid/Prebid.js/tree/master/modules) folder that:
 
-* has a file name that ends with 'IdSystem.js';
+* has a file name that ends with `IdSystem.ts` or `IdSystem.js`;
 * is listed as a userID submodule in [.submodules.json](https://github.com/prebid/Prebid.js/blob/master/modules/.submodules.json);
 * registers a module object using `submodule('userId', userIdSpec)`.
+
+New modules and changes to parameters must export their parameter types. Define them in TypeScript, or import them into a JavaScript module from an adjacent `.d.ts` file, and add them to `ProviderParams` in `modules/userId/spec.ts`.
 
 `userIdSpec` has the following properties:
 
@@ -48,7 +50,7 @@ See [SharedIdSystem](https://github.com/prebid/Prebid.js/blob/master/modules/sha
 
 <a id="getId"></a>
 
-### `getId(config, consentData, storedId)`
+### `getId(config, consentData, storedId, handle)`
 
 Invoked when:
 
@@ -69,6 +71,13 @@ Invoked when:
 | `consentData.usp` | String | US Privacy string when [consentManagementUsp](/dev-docs/modules/consentManagementUsp.html) is included, or null otherwise |
 | `consentData.coppa` | Boolean | COPPA flag as set by [publisher configuration](https://docs.prebid.org/dev-docs/publisher-api-reference/setConfig.html#coppa) |
 | `storedId` | String or Object | Your previously stored ID data, if any, as was returned by `getId` or `extendId` |
+| `handle` | Object | Since Prebid.js 11.52, storage access for this invocation; see [Managing ID storage](#managing-id-storage). |
+
+#### Managing ID storage
+
+By default the User ID module stores the ID data returned by the submodule according to the publisher's storage configuration. If the submodule must manage that storage itself, use the `handle` passed to `getId` or `extendId`: `get()` reads it, `set(value)` writes it, `touch()` marks it current, `remove()` deletes it, and `manage()` takes over storage without writing. Calling `manage`, `set`, `touch`, or `remove` makes the submodule responsible for storage for that invocation; a returned ID then updates memory only. The handle is valid until the invocation completes, or until its callback first calls `setId`.
+
+Disclose any keys the submodule itself reads or writes; [Storage Control](/dev-docs/modules/storageControl.html#adapter-integration) can block undisclosed access.
 
 #### Return value
 
@@ -93,30 +102,43 @@ function getId(config, consentData, storedId) {
 }
 ```
 
-#### Example: aynschronous ID retrieval
+#### Example: asynchronous ID retrieval
 
 ```javascript
-function getId(config, consentData, storedId) {
-    return {
-        callback: function(setId) {
-            fetch(ENDPOINT_URL, {
-                body: JSON.stringify({
-                    params: config.params,
-                    consentData
-                })
-            }).then(async function(response) {
-                if (reponse.ok) {
-                    setId((await response.json()).id);
-                }
-            });
+import { ajax } from '../src/ajax.js';
+import { formatQS } from '../src/utils.js';
+import { parseUntrustedJSON } from '../src/utils/untrustedJson.js';
+import { getUserSyncParams } from '../libraries/userSyncUtils/userSyncUtils.js';
+
+const ENDPOINT_URL = 'https://id.example.com/id';
+
+function getId(config, consentData) {
+  if (typeof config.params?.partnerId !== 'number') return undefined;
+  const params = getUserSyncParams(consentData?.gdpr, consentData?.usp, consentData?.gpp);
+  if (params.gpp_sid == null) delete params.gpp_sid;
+  params.partner = String(config.params.partnerId);
+  return {
+    callback(setId) {
+      ajax(`${ENDPOINT_URL}?${formatQS(params)}`, {
+        success(response) {
+          try {
+            setId(parseUntrustedJSON(response)?.id);
+          } catch (e) {
+            setId(undefined);
+          }
+        },
+        error() {
+          setId(undefined);
         }
+      }, undefined, { method: 'GET' });
     }
+  };
 }
 ```
 
 <a id="extendId"></a>
 
-### `extendId(config, consentData, storedId)`
+### `extendId(config, consentData, storedId, handle)`
 
 If provided, it's invoked when `getId` is not; namely:
 
@@ -143,7 +165,7 @@ Arguments are:
 
 Should return an object with at least one entry where the key is an identifier for your ID provider and the value is the ID (which can have any type or structure).
 
-The return value is what's made available to publishers through [`getUserIds()`](/dev-docs/publisher-api-reference/getUserIds.html) and to bid adapters in `bidRequest.userId`; it's also used to generate EIDs using your [EID configuration](#eidConfig).
+The return value is made available to publishers through [`getUserIds()`](/dev-docs/publisher-api-reference/getUserIds.html). Your [EID configuration](#eidConfig) also converts it to EIDs for bid adapters in `bidRequest.userIdAsEids` and `bidderRequest.ortb2.user.ext.eids`.
 
 For example:
 
@@ -153,11 +175,13 @@ function decode(data, config) {
 }
 ```
 
-would populate `bidRequest.userId.exampleId` and `pbjs.getUserIds().exampleId` with the ID as provided by `getId`; and would be used to generate EIDs your module's `eids.exampleId` configuration.
+would populate `pbjs.getUserIds().exampleId` with the ID provided by `getId`; the module's `eids.exampleId` configuration determines the EID passed to adapters.
 
 <a id="eidConfig"></a>
 
 ### EID configuration
+
+Declare `eids` on the submodule itself, keyed by the corresponding key returned by `decode`; use the provider's actual domain as the EID `source`. Do not add provider-specific configuration to the generic `modules/userId/eids.js` file.
 
 For each `key` and `idValue` entry in the object returned by `decode`, Prebid.js will:
  
@@ -185,7 +209,7 @@ exampleIdSpec.eids = {
     exampleId: function(idValues, config) {
         return {
             source: 'exampleId.com',
-            uid: idValues.map(value => ({
+            uids: idValues.map(value => ({
                 id: value,
                 atype: 1
             }))

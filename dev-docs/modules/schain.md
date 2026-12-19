@@ -28,7 +28,7 @@ Two modes are supported:
 ## How to Use the Module
 
 {: .alert.alert-warning :}
-Since Prebid 10, schain is treated as first party data: this module just copies `schain.config` into `ortb2.source.ext.schain`. You may provide it (or `ortb2.source.schain`) directly, removing the need for this module.
+Since Prebid 10, schain is treated as first party data: this module copies `schain.config` into the first-party data, which core normalizes to `ortb2.source.ext.schain` for adapters. You may provide it as `ortb2.source.schain` or `ortb2.source.ext.schain` directly, removing the need for this module.
 Like other first party data, a bidder-specific schain is merged with the global one, so the bidder receives the global nodes followed by its own. Up to Prebid.js 9, it replaced the global schain instead; since Prebid.js 11.45 you can restore that with `firstPartyData.replaceGlobalSchain`. See [Global and Bidder-Specific Together](#global-and-bidder-specific-together).
 
 First, build the schain module into your Prebid.js package:
@@ -163,10 +163,7 @@ pbjs.setBidderConfig({
 
 ## Adapter Information
 
-{: .alert.alert-warning :}
-**Prebid 10 :** Adapters can read `bidderRequest.ortb2.source.ext.schain` instead of `bidRequest.schain`.
-
-Adapters can read the `bidRequest.schain` object and pass it through to their endpoint. The adapter does not need to be concerned about whether a bidder-specific schain was provided; the system will provide the relevant one.
+Since Prebid.js 10, adapters read the normalized chain from `bidderRequest.ortb2.source.ext.schain` or `bidRequest.ortb2.source.ext.schain` and pass it through to their endpoint. Core provides the applicable global and bidder-specific chain.
 
 If your endpoint only accepts SupplyChain 1.0, set `schainVersion: '1.0'` in your adapter's spec (Prebid.js 11.56 and later). Prebid.js then converts a 1.1 chain to 1.0 before calling `buildRequests`, as described in [SupplyChain 1.1](#supplychain-11). Without it, the schain is passed through as the publisher set it. A publisher's `schainVersion` setting takes precedence over the adapter's.
 
