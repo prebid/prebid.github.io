@@ -1661,6 +1661,7 @@ The controls publishers have over the RTD modules:
 | Field | Required? | Type | Description |
 | --- | --- | --- | --- |
 | realTimeData.auctionDelay | no | integer | Defines the maximum amount of time, in milliseconds, the header bidding auction will be delayed while waiting for the RTD modules flagged with `waitForIt`. The default is 0 ms delay, which means that RTD modules need to obtain their data when the page initializes. |
+| realTimeData.auctionDelayScheduling | no | string | Schedules the `auctionDelay` timeout with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page, an ordinary timer may run late, giving RTD modules more time to respond. With `"urgent"`, the auction can start closer to the configured delay, so less real-time data may be available. Browsers without `scheduler.postTask()` use the timer. |
 | realTimeData.dataProviders | yes | array of objects | The RTD modules to enable, in the order they are called. A module that is included in the build but not listed here does not run. |
 | realTimeData.dataProviders[].name | yes | string | Name of the RTD module, as given on its documentation page. |
 | realTimeData.dataProviders[].waitForIt | no | boolean | Setting this value to true flags this RTD module as "important" enough to wait the full auction delay period. Once all such RTD modules have returned, the auction will proceed even if there are other RTD modules that have not yet responded. The default is `false`. |
