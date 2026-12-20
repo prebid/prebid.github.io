@@ -24,6 +24,9 @@ sidebarType: 1
 
 ## Prebid.js
 
+{: .alert.alert-warning :}
+The APS bid endpoint (`web.ads.aps.amazon-adsystem.com`) is served over HTTP/1.1 only. Browsers limit concurrent HTTP/1.1 connections per origin, so Prebid.js counts APS requests against [`maxRequestsPerOrigin`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Max-Requests-Per-Origin), and on pages that run several auctions at once some APS requests may wait for a free connection or be queued until an earlier auction finishes.
+
 ### Bidder Config Params
 
 {: .table .table-bordered .table-striped }
