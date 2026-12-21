@@ -13,7 +13,7 @@ sidebarType: 1
 
 ## Note
 
-The Wildberries adapter connects publishers to the Wildberries advertising network. It supports banner ads and sends all bids of an auction in a single OpenRTB request. Contact <support_publishers@rwb.ru> to set up a site and placements.
+The Wildberries adapter connects publishers to the Wildberries advertising network and sends all bids of an auction in a single OpenRTB request. Contact <support_publishers@rwb.ru> to set up a site and placements.
 
 Bids are returned in RUB. If the ad server currency is not RUB, include the [Currency module](/dev-docs/modules/currency.html) and provide a RUB conversion rate (`rates` or `conversionRateFile`): the default Prebid rate file does not contain RUB.
 
