@@ -27,8 +27,6 @@ endpoint_compression: true
 deals_supported: false
 ---
 
-Video is supported by the Prebid Server adapter only.
-
 ## Bid Params
 
 {: .table .table-bordered .table-striped }
@@ -44,6 +42,10 @@ Video is supported by the Prebid Server adapter only.
 * Since 4.43 the bidfloor param will be ignored if a value is specified via floor module.
 
 * The channel param is available starting from Prebid 6.6.0. Please reach your RTBHouse representative for details on how to enable and use the channel param.
+
+* Video is supported only by the Prebid Server adapters. Support was added in:
+  * PBS Go v4.12.0 (released Dec 7, 2026)
+  * PBS Java v3.1.0 (released May 29, 2024)
 
 ## ORTB Blocking
 
