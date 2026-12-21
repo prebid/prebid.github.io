@@ -195,6 +195,8 @@ pbjs = pbjs || {};
 pbjs.yield = false;
 ```
 
+`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not make auctions yield between bid adapter calls; for that, use [`auctionOptions.yield`](#auctionOptions-yield). With `viewabilityMeasurement` unset, `pbjs.yield = false` also changes its default to `'boundingBox'` (see [Auction Options](#setConfig-auctionOptions)). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
+
 ### Send All Bids
 
 <a name="setConfig-Send-All-Bids"></a>
@@ -1603,7 +1605,7 @@ pbjs.setConfig({
 });
 ```
 
-Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back as before.
+Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back.
 `auctionOptions.yield` is independent of [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html), which controls yielding while processing the command queue.
 
 {: .alert.alert-warning :}
