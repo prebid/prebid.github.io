@@ -48,7 +48,7 @@ See [SharedIdSystem](https://github.com/prebid/Prebid.js/blob/master/modules/sha
 
 <a id="getId"></a>
 
-### `getId(config, consentData, storedId)`
+### `getId(config, consentData, storedId, handle)`
 
 Invoked when:
 
@@ -69,6 +69,7 @@ Invoked when:
 | `consentData.usp` | String | US Privacy string when [consentManagementUsp](/dev-docs/modules/consentManagementUsp.html) is included, or null otherwise |
 | `consentData.coppa` | Boolean | COPPA flag as set by [publisher configuration](https://docs.prebid.org/dev-docs/publisher-api-reference/setConfig.html#coppa) |
 | `storedId` | String or Object | Your previously stored ID data, if any, as was returned by `getId` or `extendId` |
+| `handle` | Object | Storage access for this invocation, see [Storage handle](#storage-handle) |
 
 #### Return value
 
@@ -81,9 +82,52 @@ Invoked when:
 | `callback` | Function | Invoked at a later point with another callback function `setId` as first argument |
 
 If your module can provide ID data synchronously it should set `id` directly;
-otherwise it should provide a `callback` that calls its first argument `setId` passing it ID data. 
+otherwise it should provide a `callback` that calls its first argument `setId` passing it ID data. The first `setId` call completes the callback; later calls still update the ID.
 
 In both cases ID data should be a string or a plain, serializable JS object; this data is what may then get stored, passed to [`decode`](#decode) and, on later sessions, to `getId` or `extendId` as the `storedId` argument.    
+
+#### Storage handle
+
+Since Prebid.js 11.52, `getId` and `extendId` receive a fourth argument, `handle`, for modules that need to control storage themselves, for example because their server sets or deletes the ID cookie. It can be used until the invocation completes: when `getId` / `extendId` returns without a `callback`, or when the callback first calls `setId`. Calls to `manage`, `set`, `touch` or `remove` after that are ignored.
+
+{: .table .table-bordered .table-striped }
+| Method | Description |
+| --- | --- |
+| `get()` | Returns the stored ID data, if any. |
+| `manage()` | Takes over storage for this invocation without writing anything. |
+| `set(value)` | Stores ID data, as Prebid.js does with the ID data a module reports. |
+| `touch()` | Marks the stored ID data as current (for consent and refresh checks, and html5 expiry) without writing it, for example because a server's `Set-Cookie` wrote it. |
+| `remove()` | Deletes the stored ID data. |
+
+By default Prebid.js stores the ID data your module reports (as `id`, or through `setId`), and reporting none keeps the current ID. Once your module calls `manage`, `set`, `touch` or `remove`, it manages storage for that invocation: the ID data it reports only updates the ID in memory, and reporting none clears it.
+
+For example, a module whose server endpoint sets or deletes the ID cookie can follow it without writing it again from script:
+
+```javascript
+function getId(config, consentData, storedId, handle) {
+    if (storedId) {
+        handle.manage(); // keep the stored ID without writing it again
+    }
+    return {
+        id: storedId,
+        callback: function(setId) {
+            triggerPixel(config.params.endpoint, function () {
+                const id = handle.get();
+                if (id) {
+                    handle.touch();
+                    setId(id);
+                } else {
+                    // the endpoint deleted the cookie
+                    handle.remove();
+                    setId();
+                }
+            });
+        }
+    }
+}
+```
+
+The callback also receives a second argument that returns the stored ID data; it is deprecated in favor of `handle.get()`.
 
 #### Example: synchronous ID generation
 
@@ -116,7 +160,7 @@ function getId(config, consentData, storedId) {
 
 <a id="extendId"></a>
 
-### `extendId(config, consentData, storedId)`
+### `extendId(config, consentData, storedId, handle)`
 
 If provided, it's invoked when `getId` is not; namely:
 
