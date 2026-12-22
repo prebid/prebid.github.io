@@ -10,7 +10,7 @@ sidebarType: 10
 The Prebid Sales Agent is a server that exposes advertising inventory to AI agents via the Model Context Protocol (MCP) and Agent-to-Agent (A2A) protocol. It is designed to integrate with ad servers like Google Ad Manager and provides tools for managing inventory and campaigns throughout their lifecycle.
 
 <div class="alert alert-info" role="alert">
-  See <a href="#testing-coverage">testing coverage</a> from Sales Agent CI or visit the <a href="https://github.com/prebid/salesagent">salesagent repository</a>.
+  See <a href="#storyboard-conformance">storyboard conformance</a> and <a href="#testing-coverage">testing coverage</a> from Sales Agent CI, or visit the <a href="https://github.com/prebid/salesagent">salesagent repository</a>.
 </div>
 
 ## Key Features
