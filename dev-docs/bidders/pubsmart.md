@@ -14,8 +14,8 @@ deals_supported: true
 floors_supported: true
 fpd_supported: false
 pbjs: true
-pbs: true
-pbs_app_supported: true
+pbs: false
+pbs_app_supported: false
 multiformat_supported: will-bid-on-any
 ---
 
