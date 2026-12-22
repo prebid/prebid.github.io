@@ -36,6 +36,8 @@ One or both of options.params and options.url is required. In other words, you m
 
 For more information on any of these params, see [the Google Ad Manager video tag documentation](https://support.google.com/admanager/answer/1068325).
 
+When the [`transmitPageDetail` activity](/dev-docs/activity-controls.html) is denied to the GAM video module (component `prebid.gamAdServerVideo`), for example with `pageDetail.reduce`, Prebid.js uses the site's home page for the `url` and `description_url` parameters it builds, and replaces the IMA `__page-url__` macro with the home page in any parameter, whether passed in `options.params` or in the query string of `options.url`. A `url` or `description_url` you supply yourself is not changed.
+
 ## Examples
 
 There are several different ways to build up your video URL, as shown in the examples below:
