@@ -6,37 +6,51 @@ biddercode: nexus
 pbjs: true
 pbs: false
 media_types: banner
-floors_supported: true
+multiformat_supported: will-bid-on-one
+gvl_id: none
 tcfeu_supported: false
 gpp_sids: usnat
 usp_supported: false
 coppa_supported: false
-schain_supported: true
-deals_supported: false
-ortb_blocking_supported: false
 dsa_supported: false
+schain_supported: true
+dchain_supported: false
+userIds: ""
+safeframes_ok: false
+deals_supported: false
+floors_supported: true
+fpd_supported: false
+ortb_blocking_supported: false
+endpoint_compression: false
+privacy_sandbox: "no"
 sidebarType: 1
 ---
 
 ## Registration
 
-Contact `contacts@nexus-soft.org` with the exact HTTPS publisher origin and the banner width and height. Nexus issues a public placement ID for that origin and size. Include `nexusBidAdapter` in your Prebid.js build.
+1. In Nexus, open **Exchange Integration** for your exchange (XID). Under **RTB Integration → One Tag & Prebid.js**, select **Add website**.
+2. Enter the exact HTTPS origin where ads will run, select the exchange endpoint and add your slots, sizes and net CPM floors. Select **Submit for approval**.
+3. Track the request under **My requests**. New sites start paused. Once approved, ask your administrator to enable the placements.
+4. Select the website in the **Prebid.js** tab and copy the endpoint and placement IDs. Each ID identifies one slot size on that origin.
 
-## Bid parameters
+If **Add website** is unavailable, contact <contacts@nexus-soft.org> with your publisher origin and required sizes.
 
-| Name | Scope | Type | Description |
-| --- | --- | --- | --- |
-| `endpoint` | Commercial auctions | string | The HTTPS `/prebid/bid` URL of the linked Nexus exchange. The adapter recognizes XID subdomains of approved RTB hosts. |
-| `placementId` | Fixed-size slot | string | Nexus-issued ID, 1–80 letters, digits, underscores or hyphens. |
-| `placements` | Responsive slot | array | Ordered `{ size: [width, height], placementId }` entries for registered sizes. Nexus tries the first mapping allowed by the auction's banner sizes. An attributed no-bid can unlock one reserve size within the auction deadline. |
+## Bid Params
 
-For a commercial auction, set `endpoint` and exactly one of `placementId` or `placements`. Each responsive entry needs a distinct size and placement ID.
+Include `nexusBidAdapter` in your build. For commercial auctions, use an active first-price exchange with impression billing. Supply `endpoint` and exactly one of `placementId` or `placements`.
 
-## Requesting a bid
+{: .table .table-bordered .table-striped }
+| Name | Scope | Description | Example | Type |
+| --- | --- | --- | --- | --- |
+| `endpoint` | required | HTTPS bid URL issued for the exchange. Omit it for the public demo below. | `'https://123.rtb.example.com/prebid/bid'` | `string` |
+| `placementId` | optional | ID for one registered size. Use 1–80 ASCII letters, digits, underscores or hyphens. | `'YOUR_300X250_ID'` | `string` |
+| `placements` | optional | Ordered list of up to 16 mappings. Each entry needs a unique pixel size and a unique placement ID. | `[{ size: [300, 250], placementId: 'YOUR_300X250_ID' }]` | `object[]` |
 
-Run Prebid on the registered publisher origin and use the site's existing privacy integration. The page reported by Prebid, including any `pageUrl` override, must share the origin of the browser page and the window running the auction.
+Replace the **entire** example URL and all example IDs with the values from the same website and XID. The adapter accepts only approved HTTPS hosts with the exact path `/prebid/bid`. A standard RTB URL such as `/rtb/?id=123&type=openrtb` will fail validation.
 
-The adapter forwards the timeout supplied by Prebid. The Nexus gateway limits its own processing time to 1,000 ms. This example starts an auction with an 800 ms timeout.
+The page reported by Prebid, including any `pageUrl` override, and the window running the auction must share the registered origin. Use the site's existing privacy integration.
+
+## Fixed size
 
 ```js
 window.pbjs = window.pbjs || { que: [] };
@@ -44,22 +58,74 @@ pbjs.que.push(async () => {
   const adUnit = {
     code: 'article-banner',
     mediaTypes: { banner: { sizes: [[300, 250]] } },
-    bids: [{ bidder: 'nexus', params: { placementId: 'YOUR_PLACEMENT_ID', endpoint: 'https://123.rtb.example.com/prebid/bid' } }]
+    bids: [{
+      bidder: 'nexus',
+      params: {
+        endpoint: 'https://123.rtb.example.com/prebid/bid',
+        placementId: 'YOUR_300X250_ID'
+      }
+    }]
   };
   const { bids } = await pbjs.requestBids({ adUnits: [adUnit], timeout: 800 });
-  const nexusBid = bids[adUnit.code]?.bids.find(bid => bid.bidderCode === 'nexus');
-  if (nexusBid) console.info('Nexus bid', nexusBid.cpm, nexusBid.currency);
+  const bid = bids[adUnit.code]?.bids.find(b => b.bidderCode === 'nexus');
+  if (bid) console.info('Nexus bid', bid.cpm, bid.currency);
 });
 ```
 
-When Prebid debug logging is on, the adapter logs bidder timeouts and supported gateway no-bid reasons in the browser console.
+## Responsive sizes
+
+Run this example after the `article-banner` element has a width. It prefers 728 × 90 when both sizes fit and skips the auction below 300 pixels. Nexus can try one eligible reserve size after an attributed no-bid if time remains.
+
+```js
+window.pbjs = window.pbjs || { que: [] };
+pbjs.que.push(() => {
+  const slot = document.getElementById('article-banner');
+  if (!slot) return;
+
+  const placements = [
+    { size: [728, 90], placementId: 'YOUR_728X90_ID' },
+    { size: [300, 250], placementId: 'YOUR_300X250_ID' }
+  ].filter(({ size }) => size[0] <= slot.clientWidth);
+  if (!placements.length) return;
+
+  const adUnit = {
+    code: slot.id,
+    mediaTypes: { banner: { sizes: placements.map(p => p.size) } },
+    bids: [{
+      bidder: 'nexus',
+      params: { endpoint: 'https://123.rtb.example.com/prebid/bid', placements }
+    }]
+  };
+  pbjs.requestBids({ adUnits: [adUnit], timeout: 800 });
+});
+```
+
+## Test banner
+
+Open the [Nexus demo](https://demo.nexus-soft.org/prebid/review/) and select **Request test banner**. Expect creative `1` at 300 × 250 and USD 1.00 net CPM, with no billing callbacks.
+
+To inspect the bid, run this request on the demo page only. The demo ID is bound to that origin. Keep the floor at or below USD 1.00. The test and GDPR values below apply only to this demo auction.
+
+```js
+pbjs.requestBids({
+  ortb2: { test: 1, regs: { gdpr: 0 } },
+  timeout: 1000,
+  adUnits: [{
+    code: 'nexus-review-slot',
+    mediaTypes: { banner: { sizes: [[300, 250]] } },
+    bids: [{ bidder: 'nexus', params: { placementId: 'nexus-demo-direct-300x250' } }]
+  }]
+}).then(({ bids }) => console.info(bids['nexus-review-slot']?.bids));
+```
 
 ## Inventory, floors and privacy
 
-Nexus bids only in first-price open auctions. Each bid request contains a single registered size. For responsive inventory, configure Prebid's allowed sizes for the page and list the corresponding Nexus placements in preference order. The adapter requests a USD floor from Prebid Floors and returns net USD CPM. Include `priceFloors` in a custom Prebid.js build to apply rules from `pbjs.setConfig({ floors: ... })`. Publisher seat, advertiser, category (including either `acat` or `bcat`), app or language restrictions, private deals, interstitial or rewarded inventory and explicit creative attribute, type or MIME restrictions are ineligible. An explicit OpenRTB test auction requires a Nexus test placement.
+Nexus returns net CPM in USD for open auctions. Include the [Price Floors module](/dev-docs/modules/floors.html) (`priceFloors`) to apply publisher rules. The adapter uses the highest applicable USD minimum for each eligible size. A bid at the floor qualifies. The adapter forwards the auction timeout and the gateway limits processing to 1,000 ms.
 
-This Prebid.js release requires an explicit determination that GDPR does not apply. GPP is supported for approved sections and compatible OpenRTB 2.6 buyers. US National section 7 includes version 3 for publishers with a registered MSPA ID and a buyer that supports that version. Unknown GDPR scope, COPPA, Global Privacy Control, legacy US Privacy and mandatory DSA requirements yield no bid. The adapter avoids device storage and user syncs. [Prebid TCF](https://docs.prebid.org/dev-docs/modules/consentManagementTcf.html) · [Prebid GPP](https://docs.prebid.org/dev-docs/modules/consentManagementGpp.html)
+Publisher seat, advertiser, category (`acat` or `bcat`), app or language restrictions, private deals, interstitial or rewarded inventory and explicit creative attribute, type or MIME restrictions are ineligible. With Prebid debug logging enabled, check the browser console for timeouts and supported no-bid reasons.
 
-Commercial placements can use Prebid's `ortb2.source.schain` or the legacy `ortb2.source.ext.schain`. The adapter forwards SupplyChain 1.0 or 1.1 in the supplied order, including technical nodes with `hp: 0`. Confirm that your exchange accepts the configured version and seller path. Nexus verifies the seller path against `ads.txt` and `sellers.json`. Placements with automatic verification enabled stop bidding when the configured seller path is withdrawn. Test placements do not forward commercial SupplyChain data. [Prebid Supply Chain](https://docs.prebid.org/dev-docs/modules/schain.html)
+The [consent configuration](/dev-docs/modules/consentManagementTcf.html) must explicitly indicate that GDPR does not apply. Unknown GDPR scope, COPPA, Global Privacy Control, legacy US Privacy and mandatory DSA requirements yield no bid. The adapter uses no device storage or user syncs. [GPP](/dev-docs/modules/consentManagementGpp.html) requires approved sections and compatible OpenRTB 2.6 buyers. US National section 7 version 3 also requires a registered MSPA ID and a buyer that supports that version.
 
-The bid body includes the publisher origin, impression ID, placement ID, dimensions, floor, timeout and any eligible GPP and SupplyChain signals. The gateway receives the browser's IP address and ordinary browser headers. Same-origin requests may include publisher cookies and referrers depend on the publisher's referrer policy. The gateway builds a separate RTB request from the registered origin, IP, user agent and language.
+Commercial placements can use [SupplyChain](/dev-docs/modules/schain.html) in `ortb2.source.schain` or the legacy `ortb2.source.ext.schain`. Nexus preserves node order and technical nodes with `hp: 0` in versions 1.0 and 1.1. Confirm the version and seller path with your exchange. Automatic verification stops bids when the configured seller path is withdrawn from `ads.txt` or `sellers.json`. Test placements do not forward commercial SupplyChain data.
+
+The bid body includes the publisher origin, bid ID, placement ID, dimensions, floor, timeout and eligible GPP and SupplyChain signals. The gateway receives the browser's IP address and ordinary browser headers. Same-origin requests may include publisher cookies. Referrers depend on the publisher's referrer policy. The gateway builds a separate RTB request from the registered origin, IP, user agent and language.
