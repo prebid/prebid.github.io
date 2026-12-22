@@ -52,7 +52,7 @@ currencies are preserved.
 
 | Configuration | Type | Default | Description |
 | --- | --- | --- | --- |
-| `nbads.env` | `string` | `'prod'` | `'prod'` selects `https://us.nexbids.com`; `'test'` selects the integration gateway `https://test.ssp.nexbids.com`. Integration testing requires separately assigned IDs. Custom endpoints are not supported. |
+| `nbads.env` | `string` | `'prod'` | `'prod'` selects `https://pub.nexbids.com`; `'test'` selects the integration gateway `https://test.ssp.nexbids.com`. Integration testing requires separately assigned IDs. Custom endpoints are not supported. |
 
 ```javascript
 pbjs.setConfig({ nbads: { env: 'prod' } });
