@@ -275,6 +275,12 @@ When a Prebid Server request includes a bidder listed in `s2sConfig.allowPriorit
 
 Neither Prebid Server implementation (PBS-Go or PBS-Java) reads `ext.prebid.as` or returns the `ext.prebid.deal` object a bidder sends: both rebuild each bid's `ext.prebid` from the fields they support, so the deal metadata doesn't reach Prebid.js and `source` isn't set. Deal metadata therefore currently takes effect only for bids from client-side bid adapters.
 
+For a responder that reaches the page through Prebid Server, such as an ad server bidding through an alias of an existing Prebid Server bidder:
+
+* Send `dealid` and `ext.prebid.deal` anyway, so the bids rank by priority as soon as the Prebid Server host supports it. Prebid.js reads deal metadata only from `ext.prebid.deal`: Prebid Server keeps other keys in a bid's `ext`, but metadata placed there is ignored.
+* Return bids under the bidder code itself, not an alternate bidder code: Prebid.js trusts only bids whose seat is listed in `s2sConfig.allowPriorityBids`.
+* To use priority bids before then, call the responder through its client-side Prebid.js bid adapter, if it has one.
+
 ## Publisher setup
 
 1. Check that the responder sends `ext.prebid.deal` (or sets `meta.deal` in its adapter), and agree on the priorities it uses: the default of 12 for price-competitive campaigns, below 12 for sponsorships, above 12 for house campaigns.
