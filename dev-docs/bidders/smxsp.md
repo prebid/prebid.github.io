@@ -7,7 +7,7 @@ media_types: banner
 tcfeu_supported: true
 dsa_supported: false
 gvl_id: 1338
-gpp_sids: none
+gpp_supported: false
 dchain_supported: false
 usp_supported: false
 coppa_supported: false
@@ -18,11 +18,12 @@ fpd_supported: false
 safeframes_ok: true
 userIds: none
 pbjs: true
-pbs: true
+pbs: false
 pbs_app_supported: false
 prebid_member: false
 multiformat_supported: will-bid-on-any
 ortb_blocking_supported: false
+endpoint_compression: false
 privacy_sandbox: no
 sidebarType: 1
 ---
@@ -30,7 +31,7 @@ sidebarType: 1
 ## Note
 
 SmartXSP bids with the publisher's own SmartXSP ad server line items and the
-SmartXSP DSP, in a single auction. Bids are net, in EUR. The adapter sets no
+SmartXSP DSP. Bids are net, in EUR. The adapter sets no
 cookies and performs no user sync; without TCF consent, bids are contextual
 only. A SmartXSP publisher account is required: contact
 [prebid@smartxsp.io](mailto:prebid@smartxsp.io).
