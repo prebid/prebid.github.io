@@ -25,10 +25,9 @@ The User ID module supports multiple ways of establishing pseudonymous IDs for u
 1. The publisher builds Prebid.js by specifying one or more ID sub-modules they would like to include. e.g. "gulp build --modules=____IdSystem". You also need to add the `userId` module to your Prebid.js distribution.
 1. The page defines User ID configuration in `pbjs.setConfig()`
 1. When `setConfig()` is called, and if the user has consented to storing IDs locally, the module is invoked to call the URL if needed
-   1. If the relevant local storage is present or the value of the id is specified in the configuration, the module doesn't call the URL and instead parses the scheme-dependent format, injecting the resulting ID into `bidRequest.userId`.
+   1. If the relevant local storage is present or the value of the id is specified in the configuration, the module doesn't call the URL and instead parses the scheme-dependent format to obtain the ID.
    1. If GDPR applies, the consent signal from the CMP is hashed and stored in a cookie called `_pbjs_userid_consent_data`. Real-time consent is obtained from the CMP and compared to this value; if the user id is in storage and consent has not changed, the call to the id module may be suppressed to save network traffic. This functionality is provided so that ID sub-modules may be called to refresh their ID if the user's consent preferences have changed from the previous page, for example, the encryption of an id may need to change if the id provider learns it now has consent to share the id with a new DSP. If this value is suppressed by the strictStorageEnforcement, the id call will not be suppressed from refreshing for this reason but may be suppressed by other enforcement settings.
-1. An object containing one or more IDs (`bidRequest.userId`) is made available to Prebid.js adapters and Prebid Server S2S adapters.
-1. In addition to `bidRequest.userId`, `bidRequest.userIdAsEids` is made available to Prebid.js adapters and Prebid Server S2S adapters. `bidRequest.userIdAsEids` has userIds in ORTB EIDS format.
+1. IDs are translated to OpenRTB EIDs and made available to Prebid.js adapters in `bidRequest.userIdAsEids` and `bidderRequest.ortb2.user.ext.eids`, subject to the publisher's settings and activity controls. Prebid Server adapters receive them in `user.ext.eids`.
 1. The page can call [pbjs.getUserIds()](/dev-docs/publisher-api-reference/getUserIds.html), [pbjs.getUserIdsAsEids()](/dev-docs/publisher-api-reference/getUserIdsAsEids.html), or [pbjs.getUserIdsAsync()](/dev-docs/publisher-api-reference/getUserIdsAsync.html).
 
 {: .alert.alert-info :}
@@ -112,55 +111,35 @@ Publishers can control which user ids are shared with the bid adapters they choo
 
 Use the optional `bidders` parameter to define an array of bidder codes to which this user ID may be sent.
 
-In this example the SharedID sub adapter is only allowed to be sent to the Rubicon adapter.
+In this example the Shared ID submodule is only allowed to be sent to `bidderA`.
 
 ```javascript
-userIds: [
-  {
-    name: "sharedId",
-    bidders: [
-      'rubicon'
-    ],
-    params: {
-      syncTime: 60,      // in seconds
-      defaultis24hours
-    },
-    storage: {
-      type: "cookie",
-      name: "sharedid",
-      expires: 28        // in days
-    }
+pbjs.setConfig({
+  userSync: {
+    userIds: [{
+      name: 'sharedId',
+      bidders: ['bidderA'],
+      storage: {
+        type: 'cookie',
+        name: '_pubcid',
+        expires: 28
+      }
+    }]
   }
-]
+});
 ```
 
-The Rubicon bid adapter would then receive
+The `bidderA` bid adapter may then receive an EID like this, if activity controls permit it:
 
 ```javascript
 {
-  "bidder": "rubicon",
-  // ...
-  "userId": {
-    "sharedid": {
-      "id": "01*******",
-      "third": "01E*******"
-    }
-  },
-  "userIdAsEids": [
+  bidder: 'bidderA',
+  userIdAsEids: [
     {
-      "source": "sharedid.org",
-      "uids": [
-        {
-          "id": "01**********",
-          "atype": 1,
-          "ext": {
-            "third": "01***********"
-          }
-        }
-      ]
+      source: 'pubcid.org',
+      uids: [{ id: '01**********', atype: 1 }]
     }
-  ],
-  // ...
+  ]
 }
 ```
 
@@ -173,24 +152,30 @@ This can be configured inside the `userSync` object in the following manner:
 Let's say that the UID2 token populated by the UID2 user ID submodule has the value 'uid2_value' and the UID2 token populated by Liveintent user id module has the value 'liveIntentUid2_value' (The actual identifiers populated in this case should be one and the same however the values are written differently in order to help the reader understand the source from which the identifiers get picked up from)
 
 ```javascript
-"userSync": {
-    "idPriority": {
-      "uid2": ['liveIntentId', 'uid2']
+pbjs.setConfig({
+  userSync: {
+    idPriority: {
+      uid2: ['liveIntentId', 'uid2']
     }
   }
-
+});
 ```
 
-The corresponding user id object and the eids array will look like this:
+The publisher's `pbjs.getUserIds()` result may then contain:
 
 ```javascript
 {
-  // ...
-  "userId": {
-    "uid2": {
-      "id": "liveIntentUid2_value_98*******"
-    }
-  },
+  "uid2": {
+    "id": "liveIntentUid2_value_98*******",
+    "ext": { "provider": "liveintent.com" }
+  }
+}
+```
+
+An eligible bid adapter receives the corresponding EID:
+
+```javascript
+{
   "userIdAsEids": [
     {
       "source": "uidapi.com",
@@ -204,8 +189,7 @@ The corresponding user id object and the eids array will look like this:
         }
       ]
     }
-  ],
-  // ...
+  ]
 }
 ```
 
@@ -216,7 +200,7 @@ The corresponding user id object and the eids array will look like this:
 <table class="table table-bordered table-striped">
   <tr>
     <th>ID System Name</th>
-    <th>Prebid.js Attr: bidRequest.userId</th>
+    <th>User ID key in getUserIds()</th>
     <th>EID Source</th>
     <th>Example</th>
   </tr>
@@ -234,33 +218,32 @@ The corresponding user id object and the eids array will look like this:
 
 If your ID structure is complicated, it is helpful to add tests for `pbjs.getUserIds()`, `pbjs.getUserIdsAsEids()` and `pbjs.getUserIdsAsync()`.
 
-To add a custom data type for the response of `pbjs.getUserIdsAsEids()`, see other examples within the `createEidsArray` method in [/modules/userId/eid.js](https://github.com/prebid/Prebid.js/blob/master/modules/userId/eids.js).
+To add an EID for a custom User ID submodule, declare its `eids` configuration on the submodule itself; see the [User ID module guide](/dev-docs/userId-module.html#eidConfig).
 
 ### Prebid.js Adapters
 
-Bidders that want to support the User ID module in Prebid.js need to update their bidder adapter to read the indicated bidRequest attributes and pass them to their endpoint.
+Bidders that want to support the User ID module in Prebid.js read EIDs from `bidRequest.userIdAsEids` or `bidderRequest.ortb2.user.ext.eids` and pass the supported IDs to their endpoint.
 
 For example, the adapter code might do something like:
 
 ```javascript
-   if (bidRequest.userId && bidRequest.userId.sharedid) {
-    url+="&pubcid="+bidRequest.userId.sharedid;
-   }
+const sharedId = bidRequest.userIdAsEids?.find(eid => eid.source === 'pubcid.org')?.uids?.[0]?.id;
+// Include sharedId in the request only if it is present and needed by the endpoint.
 ```
 
 ### Prebid Server Adapters
 
 Bidders that want to support the User ID module in Prebid Server need to update their server-side bid adapter to read the desired OpenRTB 'user.ext.eids.source' object and forward the relevant values to their endpoint.
 
-See the [Prebid.js EIDs javascript source](https://github.com/prebid/Prebid.js/blob/master/modules/userId/eids.js) for the definitive list of user EID sources.
+The table above lists each documented provider's EID source.
 
 <a name="getUserIds"/>
 ### Exporting User IDs
 
-If you need to export the user IDs stored by Prebid User ID module, the `getUserIds()` function will return an object formatted the same as bidRequest.userId.
+If you need to export the user IDs stored by the Prebid User ID module, `getUserIds()` returns an object keyed by ID name.
 
 ```javascript
-pbjs.getUserIds() // returns object like bidRequest.userId. e.g. {"pubcid":"1111", "tdid":"2222"}
+pbjs.getUserIds() // e.g. {"pubcid":"1111", "tdid":"2222"}
 ```
 
 <a name="getUserIdsAsEids"/>
