@@ -145,6 +145,8 @@ See the [Building the Request](/dev-docs/bidder-adaptor.html#building-the-reques
 
 This is the function that will allow RTD sub-modules to merge ad server targeting data into the auction. It's called at the AUCTION_END event for each auction.
 
+In builds containing the [latest-auction targeting fix](https://github.com/prebid/Prebid.js/pull/16187), targeting from `getTargetingData` applies only to the auction that produced it. Return each key on every auction to keep it; a later auction that omits the key clears it from the slot when Prebid next sets targeting.
+
 1. RTD-core will call this function with an array of adUnits, config, and userConsent as parameters
 2. Your sub-module should respond with per-adslot data that should be set as key values on the ad server targeting in this format:
 
