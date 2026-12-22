@@ -27,7 +27,7 @@ See the [Ad Ops Planning Guide](/adops/adops-planning-guide.html) for details.
 
 ## Quick Start
 
-The easiest way to get started with Prebid.js is to look at an example. Start with our [Basic Example](/dev-docs/examples/basic-example.html), then explore other examples under **Prebid.js > Examples** to find what you need.
+The easiest way to get started with Prebid.js is to look at an example. Start with our [Basic Example](/dev-docs/examples/basic-example.html) (or the new [GPT Request Hook Example](/dev-docs/examples/gpt-request-hook-example.html) for Google Ad Manager), then explore other examples under **Prebid.js > Examples** to find what you need.
 
 ## Next Steps
 
@@ -36,6 +36,7 @@ For more developer resources, see:
 * [Publisher API Reference](/dev-docs/publisher-api-reference.html)
 * [Using Prebid.js with TypeScript](/dev-docs/typescript.html)
 * [Prebid.js Module Overview](/dev-docs/modules/)
+* [Build selected adapters or load modules conditionally](/dev-docs/modules/index.html#loading-modules-separately)
 * [Prebid.js Analytics Adapters](/overview/analytics.html)
 
 To learn more about header bidding and Prebid see:
