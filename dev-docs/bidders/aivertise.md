@@ -33,7 +33,7 @@ The Aivertise bidding adapter requires setup before beginning. Please contact us
 
 The Aivertise adapter sends a single OpenRTB 2.6 bid request per auction to Aivertise's auction endpoint. Besides Prebid's standard first-party data, it sends the page section from `ortb2.site.ext.data.section` or an `article:section` meta tag, keywords from `article:tag` meta tags when none are configured, `device.devicetype` and, where the browser exposes it, `device.connectiontype`.
 
-Bids are returned in EUR, net revenue. Aivertise creatives are not compatible with SafeFrames; render them in a friendly iframe.
+Bids are returned in EUR, net revenue. Render Aivertise creatives in a friendly iframe.
 
 The adapter is available from Prebid.js 11.49.0.
 
@@ -71,7 +71,7 @@ var adUnits = [
 
 ## Floors
 
-Aivertise supports the Price Floors module: it only bids at or above `imp.bidfloor`. Aivertise compares floors in EUR and skips floors set in another currency, so configure the Currency module if your floors aren't in EUR.
+Aivertise compares floors in EUR and skips floors set in another currency, so configure the Currency module if your floors aren't in EUR.
 
 ## User Sync
 
