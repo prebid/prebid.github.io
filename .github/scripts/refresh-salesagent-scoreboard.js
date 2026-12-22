@@ -89,14 +89,22 @@ function splitByOffering(features) {
 const STORYBOARD_SOURCE = `https://raw.githubusercontent.com/${REPOSITORY}/coverage-scoreboard/storyboard.json`;
 const STORYBOARD_DESTINATION = path.resolve(__dirname, '../../_data/salesagent_storyboard.json');
 const NOT_PUBLISHED = { published: false };
-// Items shown in the "build next" list; the full roadmap stays upstream.
-const BUILD_NEXT_LIMIT = 10;
 const STEP_COUNTS = ['passed', 'failed', 'skipped'];
-// A storyboard's verdict from the published CI run, and the coverage gaps build_next lists.
+// A storyboard's verdict from the published CI run.
 const ITEM_STATUSES = ['failing', 'ungradable', 'no_failures', 'not_run', 'not_measured'];
 // Where a verdict came from: the run's graded steps, or the runner's one-storyboard bundle verdict.
 const MEASURED_BY = ['steps', 'bundle', null];
+// The BDD coverage gaps, in the order bdd_gaps lists them.
 const GAPS = ['untested_tracked', 'untested_untracked', 'claimed_not_live', 'claim_not_measured'];
+// The runner's skip reason for a storyboard gated on an optional capability Sales Agent
+// does not declare. build_next lists those after the run's failures.
+const CAPABILITY_UNSUPPORTED = 'capability_unsupported';
+const BUILD_NEXT_REASONS = ['failing', CAPABILITY_UNSUPPORTED];
+// What the roadmap adds to an item, empty for a storyboard off the roadmap's path.
+const OFF_PATH_FIELDS = {
+  storyboard: null, checks: null, ledgered_failures: null, gap: null, divergence: null, coverage: null,
+  scenarios: [], tracking_issues: [], tracking_coverage: null, note: null,
+};
 
 function validateSource(board, label) {
   assert.equal(board.repository, REPOSITORY, `${label}: unexpected repository`);
@@ -113,6 +121,10 @@ function validateStepCounts(counts, label) {
   for (const key of STEP_COUNTS) {
     assert(Number.isSafeInteger(counts[key]) && counts[key] >= 0, `${label}.${key}: expected a non-negative integer`);
   }
+}
+
+function validateIssues(issues, label) {
+  assert(Array.isArray(issues) && issues.every(n => Number.isSafeInteger(n) && n > 0), `${label}: invalid tracking issues`);
 }
 
 function stepCounts(protocols, names) {
@@ -155,14 +167,76 @@ function stepsByStoryboard(areas) {
 function ungradedReason(item, steps) {
   const total = steps.get(item.storyboard_id);
   if (!total) return NOT_IN_RUN;
-  assert.equal(total.graded, 0, `roadmap.${item.storyboard}: not_run, but the run graded ${total.graded} of its steps`);
+  assert.equal(total.graded, 0, `roadmap.${item.storyboard_id}: not_run, but the run graded ${total.graded} of its steps`);
   const reasons = Object.keys(total.reasons);
   if (reasons.length === 1) return reasons[0];
   return reasons.length === 0 && total.not_selected > 0 ? NOT_SELECTED : SEVERAL_REASONS;
 }
 
+function validateItem(item, board, steps) {
+  assert(typeof item.storyboard_id === 'string' && item.storyboard_id.length > 0, 'Missing roadmap storyboard_id');
+  const label = `roadmap.${item.storyboard_id}`;
+  assert.equal(typeof item.on_path, 'boolean', `${label}.on_path: expected a boolean`);
+  const total = steps.get(item.storyboard_id);
+  if (item.on_path) {
+    assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, `${label}: missing storyboard`);
+    assert(Number.isSafeInteger(item.checks) && item.checks >= 0, `${label}.checks`);
+    assert(Number.isSafeInteger(item.ledgered_failures) && item.ledgered_failures >= 0, `${label}.ledgered_failures`);
+    assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
+    validateIssues(item.tracking_issues, label);
+    assert(item.note === null || typeof item.note === 'string', `${label}.note`);
+  } else {
+    // A storyboard off the roadmap's path is on the board only because the run has steps of it.
+    assert(total, `${label}: off the roadmap's path, but the run has no step of it`);
+    for (const [key, empty] of Object.entries(OFF_PATH_FIELDS)) {
+      assert.deepEqual(item[key], empty, `${label}.${key} must be ${JSON.stringify(empty)} off the roadmap's path`);
+    }
+  }
+
+  assert(ITEM_STATUSES.includes(item.status), `${label}: unexpected status ${item.status}`);
+  // A measured board grades every storyboard from the run; an unmeasured one grades none
+  // (an ungradable storyboard is ungradable either way).
+  assert(board.measured ? item.status !== 'not_measured' : ['not_measured', 'ungradable'].includes(item.status),
+    `${label}: status ${item.status} on a board with measured=${board.measured}`);
+  // Ungradable is the roadmap's verdict for an on-path storyboard the run has no step of.
+  assert(item.status !== 'ungradable' || (item.on_path && !total), `${label}: ungradable, but the run has steps of it or it is off the roadmap's path`);
+  // A verdict comes from graded steps (with a failure count) or from a passing bundle
+  // verdict (with none); ungradable, not_run and not_measured storyboards have neither.
+  assert(MEASURED_BY.includes(item.measured_by), `${label}: unexpected measured_by ${item.measured_by}`);
+  assert(item.measured_by === 'steps' ? ['failing', 'no_failures'].includes(item.status)
+    : item.measured_by === 'bundle' ? item.status === 'no_failures'
+      : ['ungradable', 'not_run', 'not_measured'].includes(item.status),
+  `${label}: status ${item.status} with measured_by ${item.measured_by}`);
+  assert(item.run_failed === null || (Number.isSafeInteger(item.run_failed) && item.run_failed >= 0), `${label}.run_failed`);
+  assert.equal(item.run_failed !== null, item.measured_by === 'steps', `${label}: run_failed must be set exactly when measured_by is steps`);
+  assert.equal(item.status === 'failing', item.run_failed > 0, `${label}: failing must mean a failed step in this run`);
+  if (item.measured_by === 'steps') {
+    assert(total && total.graded > 0, `${label}: measured by steps, but the run graded none of its steps`);
+    assert.equal(total.failed, item.run_failed, `${label}: run_failed disagrees with the step dispositions`);
+  } else if (item.measured_by === 'bundle') {
+    assert(!total || total.graded === 0, `${label}: measured by bundle, but the run graded some of its steps`);
+  }
+
+  // The run's outcome: skipped steps by reason, and the runner's message.
+  assert(item.skip_reasons && typeof item.skip_reasons === 'object' && !Array.isArray(item.skip_reasons), `${label}.skip_reasons: expected an object`);
+  assert.deepEqual(item.skip_reasons, total ? total.reasons : {}, `${label}.skip_reasons disagrees with the step dispositions`);
+  assert(item.message === null || (typeof item.message === 'string' && item.message.length > 0), `${label}.message: expected a string or null`);
+  assert(total || item.message === null, `${label}: a runner message, but the run has no step of it`);
+
+  // The ledger disagrees when it and the verdict differ on whether the storyboard fails;
+  // null with no verdict, or off the path, where there is no ledger entry.
+  const disagrees = !item.on_path ? null
+    : item.measured_by === 'steps' ? (item.ledgered_failures > 0) !== (item.run_failed > 0)
+      : item.measured_by === 'bundle' ? item.ledgered_failures > 0 : null;
+  assert.equal(item.ledger_disagrees, disagrees, `${label}.ledger_disagrees must be ${disagrees}`);
+}
+
+function count(items, test) {
+  return items.filter(test).length;
+}
+
 function summarizeStoryboard(board) {
-  assert.equal(board.schema_version, 1, 'Unsupported Sales Agent storyboard schema');
+  assert.equal(board.schema_version, 2, 'Unsupported Sales Agent storyboard schema');
   validateSource(board, 'storyboard');
   assert.equal(typeof board.measured, 'boolean', 'Missing storyboard measured flag');
   assert.match(board.adcp_version, /^\d+\.\d+\.\d+/, 'Invalid AdCP version');
@@ -205,57 +279,38 @@ function summarizeStoryboard(board) {
   assert(board.roadmap && Array.isArray(board.roadmap.items) && board.roadmap.totals, 'Missing storyboard roadmap');
   const items = board.roadmap.items;
   const steps = stepsByStoryboard(board.areas);
-  const ungraded = new Map();
+  const ids = new Set();
   for (const item of items) {
-    const label = `roadmap.${item.storyboard}`;
-    assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing roadmap storyboard');
-    assert(ITEM_STATUSES.includes(item.status), `${label}: unexpected status ${item.status}`);
-    // A measured board grades every storyboard from the run; an unmeasured one grades none
-    // (an ungradable storyboard is ungradable either way).
-    assert(board.measured ? item.status !== 'not_measured' : ['not_measured', 'ungradable'].includes(item.status),
-      `${label}: status ${item.status} on a board with measured=${board.measured}`);
-    // A verdict comes from graded steps (with a failure count) or from a passing bundle
-    // verdict (with none); ungradable, not_run and not_measured storyboards have neither.
-    assert(MEASURED_BY.includes(item.measured_by), `${label}: unexpected measured_by ${item.measured_by}`);
-    assert(item.measured_by === 'steps' ? ['failing', 'no_failures'].includes(item.status)
-      : item.measured_by === 'bundle' ? item.status === 'no_failures'
-        : ['ungradable', 'not_run', 'not_measured'].includes(item.status),
-    `${label}: status ${item.status} with measured_by ${item.measured_by}`);
-    assert(item.run_failed === null || (Number.isSafeInteger(item.run_failed) && item.run_failed >= 0), `${label}.run_failed`);
-    assert.equal(item.run_failed !== null, item.measured_by === 'steps', `${label}: run_failed must be set exactly when measured_by is steps`);
-    assert.equal(item.status === 'failing', item.run_failed > 0, `${label}: failing must mean a failed step in this run`);
-    assert(Number.isSafeInteger(item.ledgered_failures) && item.ledgered_failures >= 0, `${label}.ledgered_failures`);
-    const disagrees = item.measured_by === 'steps' ? (item.ledgered_failures > 0) !== (item.run_failed > 0)
-      : item.measured_by === 'bundle' ? item.ledgered_failures > 0 : null;
-    assert.equal(item.ledger_disagrees, disagrees, `${label}.ledger_disagrees must be ${disagrees}`);
-    assert(item.gap === null || GAPS.includes(item.gap), `${label}: unexpected gap ${item.gap}`);
-    assert(typeof item.storyboard_id === 'string' && item.storyboard_id.length > 0, `${label}: missing storyboard_id`);
-    const total = steps.get(item.storyboard_id);
-    if (item.measured_by === 'steps') {
-      assert(total && total.graded > 0, `${label}: measured by steps, but the run graded none of its steps`);
-      assert.equal(total.failed, item.run_failed, `${label}: run_failed disagrees with the step dispositions`);
-    } else if (item.measured_by === 'bundle') {
-      assert(!total || total.graded === 0, `${label}: measured by bundle, but the run graded some of its steps`);
-    }
-    if (item.status === 'not_run') ungraded.set(item.storyboard_id, ungradedReason(item, steps));
+    validateItem(item, board, steps);
+    assert(!ids.has(item.storyboard_id), `Duplicate roadmap item ${item.storyboard_id}`);
+    ids.add(item.storyboard_id);
   }
+  const onPath = items.filter(item => item.on_path);
+  const offPath = items.filter(item => !item.on_path);
+  // Why the run graded no step of each on-path storyboard it did not run.
   const reasonCounts = {};
-  for (const reason of ungraded.values()) reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+  for (const item of onPath.filter(row => row.status === 'not_run')) {
+    const reason = ungradedReason(item, steps);
+    reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+  }
   const notRunByReason = Object.entries(reasonCounts)
-    .map(([reason, count]) => ({
-      reason, count,
+    .map(([reason, n]) => ({
+      reason, count: n,
       description: (board.skip_reasons.find(row => row.reason === reason) || {}).description || null,
     }))
     .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
+
   const totals = board.roadmap.totals;
-  // totals.ungradable counts every storyboard that needs comply_test_controller; one of
-  // those whose steps failed in this run shows as failing instead.
-  const ungradable = items.filter(item => item.status === 'ungradable').length;
-  assert(Number.isSafeInteger(totals.ungradable) && totals.ungradable >= ungradable &&
-    totals.ungradable <= ungradable + items.filter(item => item.status === 'failing').length,
+  // totals.ungradable counts every on-path storyboard that needs comply_test_controller. The
+  // run grades one it has steps of, so only those it has no step of are ungradable items:
+  // all of them when nothing was measured.
+  const ungradable = count(onPath, item => item.status === 'ungradable');
+  assert(Number.isSafeInteger(totals.ungradable) && totals.ungradable >= ungradable && totals.ungradable <= onPath.length &&
+    (board.measured || totals.ungradable === ungradable),
   'roadmap.totals.ungradable must count the storyboards that need comply_test_controller');
-  // `failing` counts this run's failures (null when nothing was measured), not the ledger's.
-  assert.equal(totals.failing, board.measured ? items.filter(item => item.status === 'failing').length : null,
+  // `failing` counts this run's failures on the path or off it (null when nothing was
+  // measured), not the ledger's.
+  assert.equal(totals.failing, board.measured ? count(items, item => item.status === 'failing') : null,
     'roadmap.totals.failing must count this run\'s failing storyboards');
   assert.equal(typeof totals.liveness_measured, 'boolean', 'Missing roadmap.totals.liveness_measured');
   assert(Number.isSafeInteger(totals.scenario_live) && totals.scenario_live >= 0, 'roadmap.totals.scenario_live');
@@ -263,34 +318,71 @@ function summarizeStoryboard(board) {
   assert.deepEqual(board.ledger_disagreements, items.filter(item => item.ledger_disagrees).map(item => item.storyboard),
     'ledger_disagreements must list every roadmap item whose ledger_disagrees is true');
 
+  // build_next is this run's failures, then the storyboards it skipped because Sales Agent
+  // does not declare an optional capability, each the roadmap item plus its reason.
   assert(Array.isArray(board.build_next), 'Missing build-next list');
-  const buildNext = board.build_next.slice(0, BUILD_NEXT_LIMIT).map(item => {
-    assert(typeof item.storyboard === 'string' && item.storyboard.length > 0, 'Missing build-next storyboard');
-    assert(['failing', ...GAPS].includes(item.reason), `Unexpected build-next reason ${item.reason}`);
-    assert(item.status !== 'ungradable', `${item.storyboard}: an ungradable storyboard is not build-next work`);
-    assert(Array.isArray(item.tracking_issues) && item.tracking_issues.every(Number.isSafeInteger), 'Invalid tracking issues');
-    return {
-      storyboard: item.storyboard,
-      reason: item.reason,
-      checks: item.checks,
-      run_failed: item.run_failed,
-      not_run: item.status === 'not_run',
-      skip_reason: ungraded.get(item.storyboard_id) || null,
-      tracking_issues: item.tracking_issues,
-      note: item.note || null,
-    };
-  });
+  for (const item of board.build_next) {
+    assert(BUILD_NEXT_REASONS.includes(item.reason), `Unexpected build-next reason ${item.reason}`);
+  }
+  const expectedBuildNext = [
+    ...items.filter(item => item.status === 'failing').map(item => ({ ...item, reason: 'failing' })),
+    ...items.filter(item => item.status === 'not_run' && CAPABILITY_UNSUPPORTED in item.skip_reasons)
+      .map(item => ({ ...item, reason: CAPABILITY_UNSUPPORTED })),
+  ];
+  assert.deepEqual(board.build_next, expectedBuildNext,
+    'build_next must list this run\'s failing storyboards, then those it skipped as capability_unsupported');
+  const buildNext = board.build_next.map(item => ({
+    storyboard: item.storyboard,
+    storyboard_id: item.storyboard_id,
+    on_path: item.on_path,
+    reason: item.reason,
+    checks: item.checks,
+    run_failed: item.run_failed,
+    message: item.message,
+    tracking_issues: item.tracking_issues,
+  }));
+
+  // bdd_gaps is every on-path storyboard with a BDD coverage gap, by gap kind in GAPS order.
+  assert(Array.isArray(board.bdd_gaps), 'Missing BDD gaps');
+  for (const row of board.bdd_gaps) {
+    assert(GAPS.includes(row.gap), `bdd_gaps.${row.storyboard_id}: unexpected gap ${row.gap}`);
+    assert.equal(typeof row.requires_controller, 'boolean', `bdd_gaps.${row.storyboard_id}.requires_controller: expected a boolean`);
+    validateIssues(row.tracking_issues, `bdd_gaps.${row.storyboard_id}`);
+  }
+  const requiresController = new Map(board.bdd_gaps.map(row => [row.storyboard_id, row.requires_controller]));
+  const expectedGaps = GAPS.flatMap(gap => onPath.filter(item => item.gap === gap).map(item => ({
+    storyboard: item.storyboard, storyboard_id: item.storyboard_id, gap, checks: item.checks,
+    requires_controller: requiresController.get(item.storyboard_id), tracking_issues: item.tracking_issues,
+  })));
+  assert.deepEqual(board.bdd_gaps, expectedGaps, 'bdd_gaps must list every on-path storyboard with a gap, by gap kind');
+  const gapsNeedingController = count(board.bdd_gaps, row => row.requires_controller);
+  assert(gapsNeedingController <= totals.ungradable, 'bdd_gaps needs comply_test_controller for more storyboards than roadmap.totals.ungradable counts');
+  const bddGaps = board.bdd_gaps.map(({ storyboard, gap, checks, requires_controller, tracking_issues }) =>
+    ({ storyboard, gap, checks, requires_controller, tracking_issues }));
+
+  const unsupported = board.build_next.filter(item => item.reason === CAPABILITY_UNSUPPORTED);
   const roadmap = {
-    on_path: items.length,
+    on_path: onPath.length,
+    off_path: offPath.length,
+    needs_controller: totals.ungradable,
     ungradable,
-    failing: totals.failing,
-    no_failures: items.filter(item => item.status === 'no_failures').length,
-    by_bundle: items.filter(item => item.measured_by === 'bundle').length,
-    not_run: items.filter(item => item.status === 'not_run').length,
+    failing: board.measured ? count(onPath, item => item.status === 'failing') : null,
+    off_path_failing: count(offPath, item => item.status === 'failing'),
+    no_failures: count(onPath, item => item.status === 'no_failures'),
+    by_bundle: count(onPath, item => item.measured_by === 'bundle'),
+    not_run: count(onPath, item => item.status === 'not_run'),
     not_run_by_reason: notRunByReason,
+    not_measured: count(onPath, item => item.status === 'not_measured'),
     liveness_measured: totals.liveness_measured,
     scenario_live: totals.scenario_live,
-    build_next_total: board.build_next.length,
+    build_next_failing: board.build_next.length - unsupported.length,
+    unsupported_on_path: count(unsupported, item => item.on_path),
+    unsupported_off_path: count(unsupported, item => !item.on_path),
+  };
+  const bddGapCounts = {
+    total: bddGaps.length,
+    requires_controller: gapsNeedingController,
+    ...Object.fromEntries(GAPS.map(gap => [gap, count(bddGaps, row => row.gap === gap)])),
   };
 
   const { schema_version, generated_at, repository, commit, commit_url, run_id, run_url, adcp_version, measured, protocols, scores } = board;
@@ -299,6 +391,7 @@ function summarizeStoryboard(board) {
     measured, protocols,
     scores: scores.map(({ protocol, passed, failed, skipped, storyboards }) => ({ protocol, passed, failed, skipped, storyboards })),
     skip_reasons: skipReasons, areas, roadmap, ledger_disagreements: board.ledger_disagreements, build_next: buildNext,
+    bdd_gaps: bddGaps, bdd_gap_counts: bddGapCounts,
   };
 }
 
