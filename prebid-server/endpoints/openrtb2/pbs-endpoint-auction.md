@@ -1972,7 +1972,7 @@ With `short_circuit.enabled`, Prebid Server ends the auction when every imp of t
 - the deal `type` is `1` (sponsorship)
 - `short_circuit.max_priority` is set, and the priority of the bid is at or below it
 
-After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `203`, which the response shows only with `ext.prebid.returnallbidstatus: true`. With `ext.prebid.targeting.includebrandcategory`, category mapping runs after the short-circuit and can remove a qualifying bid, for example a bid without a category.
+After a short-circuit the response has the qualifying bids and no other bids. In `pre-auction` mode the other bidders are not called. In `parallel` mode Prebid Server stops waiting for them. These bidders are listed in [`ext.debug.as.skipped`](#debug-output) in debug mode and get a [seat non-bid](#seat-non-bid) entry with status code `203` in `pre-auction` mode and `300` in `parallel` mode, which the response shows only with `ext.prebid.returnallbidstatus: true`. With `ext.prebid.targeting.includebrandcategory`, category mapping runs after the short-circuit and can remove a qualifying bid, for example a bid without a category.
 
 #### OpenRTB Response Extensions
 
@@ -2248,9 +2248,9 @@ The codes currently returned:
 | 200 | Request Blocked - General | Java | This impression not sent to the bid adapter for an unspecified reason. |
 | 201 | Request Blocked - Unsupported Channel (app/site/dooh) | Java | The request was not sent to the bidder because they don’t support site, app, or dooh. |
 | 202 | Request Blocked due to mediatype | Java | This impression not sent to the bid adapter because it doesn't support the requested mediatype. |
-| 203 | Request Blocked - Optimized | Go | The bidder was left out by a [short-circuit](#short-circuit). |
+| 203 | Request Blocked - Optimized | Go | The bidder was not called because of a [short-circuit](#short-circuit) in `pre-auction` mode. |
 | 204 | Request Blocked - Privacy | Java | The bidder was not called due to TCF Purpose 2. |
-| 300 | Response Rejected - General | Go + Java | The bid response was rejected for an unspecified reason. See warnings in debug mode. (Mostly caused by DSA validation rules) |
+| 300 | Response Rejected - General | Go + Java | The bid response was rejected for an unspecified reason. See warnings in debug mode. (Mostly caused by DSA validation rules) In PBS-Go also used when a [short-circuit](#short-circuit) in `parallel` mode leaves out a bidder that was already called. |
 | 301 | Response Rejected - Below Floor | Java | The bid response did not meet the floor for this impression. |
 | 303 | Response Rejected - Category Mapping Invalid | Go | The bid response did not include a category to map. |
 | 350 | Response Rejected - Invalid Creative (ORTB blocking) | Java | The ortbblocking module enforced a bid response for battr, bcat, bapp, btype. |
