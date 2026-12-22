@@ -195,6 +195,8 @@ pbjs = pbjs || {};
 pbjs.yield = false;
 ```
 
+`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not make auctions yield between bid adapter calls; for that, use [`auctionOptions.yield`](#auctionOptions-yield). With `viewabilityMeasurement` unset, `pbjs.yield = false` also changes its default to `'boundingBox'` (see [Auction Options](#setConfig-auctionOptions)). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
+
 ### Send All Bids
 
 <a name="setConfig-Send-All-Bids"></a>
@@ -650,6 +652,7 @@ For descriptions of all the properties that control user syncs, see the table be
 | `syncsPerBidder` | Integer | Number of registered syncs allowed per adapter. Default: `5`. To allow all, set to `0`. |
 | `syncDelay`      | Integer | Delay in milliseconds for user syncing (both bid adapter user sync pixels and [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) ID providers) after the auction ends. Default: `3000`. Ignored by the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) if auctionDelay > 0. |
 | `auctionDelay`   | Integer | Delay in milliseconds of the auction to retrieve user ids via the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) before the auction starts. Continues auction once all IDs are retrieved or delay times out. Does not apply to bid adapter user sync pixels. Default: `500` (`0` before Prebid.js 9.0). |
+| `auctionDelayScheduling` | String | How the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) times the `auctionDelay` wait: with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page an ordinary timer may run late, giving ID providers more time to respond; with `"urgent"`, the auction can start closer to `auctionDelay`, so fewer IDs may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.58 and later. |
 | `enableOverride` | Boolean | Enable/disable publisher to trigger user syncs by calling `pbjs.triggerUserSyncs()`. Default: `false`. |
 | `aliasSyncEnabled` | Boolean | Enable/disable registered syncs for aliased adapters. Default: `false`. |
 | `usePoliteSync` | Boolean | Fire user syncs as low-priority background work. Image syncs are sent with `fetch` (`no-cors`, `credentials: 'include'`, `keepalive`), falling back to an image pixel; iframe syncs are inserted the same way as before, but in a background task. Background tasks use `scheduler.postTask` with `background` priority where available, otherwise `requestIdleCallback` with a 2 second timeout, otherwise they run immediately. Filtering, limits and delays are unchanged. Default: `false`. Since Prebid.js 11.14. |
@@ -1603,7 +1606,7 @@ pbjs.setConfig({
 });
 ```
 
-Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back as before.
+Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back.
 `auctionOptions.yield` is independent of [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html), which controls yielding while processing the command queue.
 
 {: .alert.alert-warning :}
@@ -1661,6 +1664,7 @@ The controls publishers have over the RTD modules:
 | Field | Required? | Type | Description |
 | --- | --- | --- | --- |
 | realTimeData.auctionDelay | no | integer | Defines the maximum amount of time, in milliseconds, the header bidding auction will be delayed while waiting for the RTD modules flagged with `waitForIt`. The default is 0 ms delay, which means that RTD modules need to obtain their data when the page initializes. |
+| realTimeData.auctionDelayScheduling | no | string | Schedules the `auctionDelay` timeout with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page, an ordinary timer may run late, giving RTD modules more time to respond. With `"urgent"`, the auction can start closer to the configured delay, so less real-time data may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.61 and later. See also `userSync.auctionDelayScheduling` for the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html). |
 | realTimeData.dataProviders | yes | array of objects | The RTD modules to enable, in the order they are called. A module that is included in the build but not listed here does not run. |
 | realTimeData.dataProviders[].name | yes | string | Name of the RTD module, as given on its documentation page. |
 | realTimeData.dataProviders[].waitForIt | no | boolean | Setting this value to true flags this RTD module as "important" enough to wait the full auction delay period. Once all such RTD modules have returned, the auction will proceed even if there are other RTD modules that have not yet responded. The default is `false`. |
