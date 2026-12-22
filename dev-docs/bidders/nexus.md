@@ -44,7 +44,9 @@ Include `nexusBidAdapter` in your build. For commercial auctions, use an active 
 | --- | --- | --- | --- | --- |
 | `endpoint` | required | HTTPS bid URL issued for the exchange. Omit it for the public demo below. | `'https://123.rtb.example.com/prebid/bid'` | `string` |
 | `placementId` | optional | ID for one registered size. Use 1–80 ASCII letters, digits, underscores or hyphens. | `'YOUR_300X250_ID'` | `string` |
-| `placements` | optional | Ordered list of up to 16 mappings. Each entry needs a unique pixel size and a unique placement ID. | `[{ size: [300, 250], placementId: 'YOUR_300X250_ID' }]` | `object[]` |
+| `placements` | optional | Ordered list of 1–16 mappings. Each size and each placement ID must be unique within the list. | `[{ size: [300, 250], placementId: 'YOUR_300X250_ID' }]` | `object[]` |
+| `placements[].size` | required per entry | `[width, height]` in pixels. Both values must be integers from 1 to 8192. Only sizes listed in `mediaTypes.banner.sizes` are eligible. | `[300, 250]` | `[number, number]` |
+| `placements[].placementId` | required per entry | ID registered for this size. Use the same length and character rules as for the top-level `placementId`. | `'YOUR_300X250_ID'` | `string` |
 
 Replace the **entire** example URL and all example IDs with the values from the same website and XID. The adapter accepts only approved HTTPS hosts with the exact path `/prebid/bid`. A standard RTB URL such as `/rtb/?id=123&type=openrtb` will fail validation.
 
