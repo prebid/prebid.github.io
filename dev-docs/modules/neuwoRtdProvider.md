@@ -7,84 +7,79 @@ page_type: module
 module_type: rtd
 module_code: neuwoRtdProvider
 enable_download: true
+vendor_specific: true
 sidebarType: 1
 ---
 
 # Neuwo RTD Module
 
+{: .alert.alert-info :}
+This page describes version 4.0.2 of the module, which needs Prebid.js 12 or later.
+
 ## Overview
 
-The Neuwo RTD provider fetches real-time contextual data from the Neuwo API. When installed, the module retrieves IAB content and audience categories relevant to the current page's content.
+The module sends your API token and the page URL to the Neuwo Edge API. The API applies the token's settings, which are managed on the Neuwo portal, puts the request in the `enriched` or the `baseline` group, and answers with OpenRTB data for the page. In the enriched group, the module merges that data into the global `ortb2` fragments, only under these paths:
 
-This data is then added to the bid request by populating the OpenRTB 2.x objects `ortb2.site.content.data` (for IAB Content Taxonomy) and `ortb2.user.data` (for IAB Audience Taxonomy). This enrichment allows bidders to leverage Neuwo's contextual analysis for more precise targeting and decision-making.
+{: .table .table-bordered .table-striped }
+| Path                | Content                                             |
+| :------------------ | :-------------------------------------------------- |
+| `site.cat`          | IAB Content Taxonomy 1.0 category IDs (OpenRTB 2.5) |
+| `site.sectioncat`   | IAB Content Taxonomy 1.0 category IDs (OpenRTB 2.5) |
+| `site.pagecat`      | IAB Content Taxonomy 1.0 category IDs (OpenRTB 2.5) |
+| `site.content.cat`  | IAB Content Taxonomy 1.0 category IDs (OpenRTB 2.5) |
+| `site.content.data` | IAB Content Taxonomy segments                       |
+| `user.data`         | IAB Audience Taxonomy segments                      |
 
-Additionally, when enabled, the module populates OpenRTB 2.5 category fields (`ortb2.site.cat`, `ortb2.site.sectioncat`, `ortb2.site.pagecat`, `ortb2.site.content.cat`) with IAB Content Taxonomy 1.0 segments.
+Which paths an answer fills depends on the token's settings. Values already in the request are kept, and anything else in the answer is ignored. In the baseline group, the module adds nothing to the request. Prebid.js leaves out `user.data` when the `enrichUfpd` activity is denied to the module.
 
-Here is an example scheme of the data injected into the `ortb2` object by our module:
+An example of the merged data:
 
 ```javascript
 ortb2: {
   site: {
-    // OpenRTB 2.5 category fields (IAB Content Taxonomy 1.0)
     cat: ["IAB12", "IAB12-3", "IAB12-5"],
     sectioncat: ["IAB12", "IAB12-3", "IAB12-5"],
     pagecat: ["IAB12", "IAB12-3", "IAB12-5"],
     content: {
-      // OpenRTB 2.5 category field (IAB Content Taxonomy 1.0)
       cat: ["IAB12", "IAB12-3", "IAB12-5"],
-      // IAB Content Taxonomy data is injected here
       data: [{
         name: "www.neuwo.ai",
-        segment: [
-          { id: "274" },
-          { id: "42" },
-          { id: "210" },
-        ],
-        ext: {
-          segtax: 6,
-        },
+        segment: [{ id: "274" }, { id: "42" }, { id: "210" }],
+        ext: { segtax: 6 },
       }],
     },
   },
   user: {
-    // IAB Audience Taxonomy data is injected here
     data: [{
       name: "www.neuwo.ai",
-      segment: [
-        { id: "49" },
-        { id: "161" },
-        { id: "6" },
-      ],
-      ext: {
-        segtax: 4,
-      },
+      segment: [{ id: "49" }, { id: "161" }, { id: "6" }],
+      ext: { segtax: 4 },
     }],
   },
 }
 ```
 
-To get started, you can generate your API token at [https://neuwo.ai/generatetoken/](https://neuwo.ai/generatetoken/), send us an email to [neuwo-helpdesk@neuwo.ai](mailto:neuwo-helpdesk@neuwo.ai) or [contact us here](https://neuwo.ai/contact-us/).
+To get an API token, generate one at <https://neuwo.ai/generatetoken/> or contact <neuwo-helpdesk@neuwo.ai>. The domain where Prebid.js runs must be on the token's list of allowed origins.
+
+## Build
+
+```bash
+gulp build --modules=rtdModule,neuwoRtdProvider
+```
 
 ## Configuration
 
-> **Important:** You must add the domain (origin) where Prebid.js is running to the list of allowed origins in Neuwo Edge API configuration. If you have problems, send us an email to [neuwo-helpdesk@neuwo.ai](mailto:neuwo-helpdesk@neuwo.ai) or [contact us here](https://neuwo.ai/contact-us/).
-
-This module is configured as part of the `realTimeData.dataProviders` object.
-
 ```javascript
 pbjs.setConfig({
   realTimeData: {
-    auctionDelay: 500, // Value can be adjusted based on the needs. Recommended to start with value `500`
+    auctionDelay: 500,
     dataProviders: [
       {
         name: "NeuwoRTDModule",
-        waitForIt: true, // Recommended to be set to `true`
+        waitForIt: true,
         params: {
-          neuwoApiUrl: "<Your Neuwo Edge API Endpoint URL>",
-          neuwoApiToken: "<Your Neuwo API Token>",
-          iabContentTaxonomyVersion: "2.2",
-          enableCache: true, // Default: true. Caches API responses to avoid redundant requests
-          enableOrtb25Fields: true, // Default: true.
+          neuwoApiUrl: "https://ctx.neuwo.ai/api/aitopics/edge/v2/iab",
+          neuwoApiToken: "<TOKEN>",
         },
       },
     ],
@@ -92,241 +87,94 @@ pbjs.setConfig({
 });
 ```
 
-**Parameters**
+We recommend `waitForIt: true` and an `auctionDelay` of `500` to start with. See the [Real-Time Data guide](/dev-docs/add-rtd-submodule.html) for how these work.
 
-| Name                                | Type     | Required | Default | Description                                                                                                                                                                                                                                                                                                                                                                |
-| :---------------------------------- | :------- | :------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                              | String   | Yes      |         | The name of the module, which is `NeuwoRTDModule`.                                                                                                                                                                                                                                                                                                                         |
-| `params`                            | Object   | Yes      |         | Container for module-specific parameters.                                                                                                                                                                                                                                                                                                                                  |
-| `params.neuwoApiUrl`                | String   | Yes      |         | The endpoint URL for the Neuwo Edge API.                                                                                                                                                                                                                                                                                                                                   |
-| `params.neuwoApiToken`              | String   | Yes      |         | Your unique API token provided by Neuwo.                                                                                                                                                                                                                                                                                                                                   |
-| `params.iabContentTaxonomyVersion`  | String   | No       | `'2.2'` | Specifies the version of the IAB Content Taxonomy to be used. Supported values: `'1.0'`, `'2.2'`, `'3.0'`.                                                                                                                                                                                                                                                                 |
-| `params.enableCache`                | Boolean  | No       | `true`  | If `true`, caches API responses to avoid redundant requests for the same page during the session. Set to `false` to disable caching and make a fresh API call on every bid request.                                                                                                                                                                                        |
-| `params.enableOrtb25Fields`         | Boolean  | No       | `true`  | If `true`, populates OpenRTB 2.5 category fields (`ortb2.site.cat`, `ortb2.site.sectioncat`, `ortb2.site.pagecat`, `ortb2.site.content.cat`) with IAB Content Taxonomy 1.0 segments. See [OpenRTB 2.5 Category Fields](#openrtb-25-category-fields) section below for details.                                                                                             |
-| `params.stripAllQueryParams`        | Boolean  | No       | `false` | If `true`, strips all query parameters from the URL before analysis. Takes precedence over other stripping options.                                                                                                                                                                                                                                                        |
-| `params.stripQueryParamsForDomains` | String[] | No       | `[]`    | List of domains for which to strip **all** query parameters. When a domain matches, all query params are removed for that domain and all its subdomains (e.g., `'example.com'` strips params for both `'example.com'` and `'sub.example.com'`). This option takes precedence over `stripQueryParams` for matching domains.                                                 |
-| `params.stripQueryParams`           | String[] | No       | `[]`    | List of specific query parameter names to strip from the URL (e.g., `['utm_source', 'fbclid']`). Other parameters are preserved. Only applies when the domain does not match `stripQueryParamsForDomains`.                                                                                                                                                                 |
-| `params.stripFragments`             | Boolean  | No       | `false` | If `true`, strips URL fragments (hash, e.g., `#section`) from the URL before analysis.                                                                                                                                                                                                                                                                                     |
-| `params.iabTaxonomyFilters`         | Object   | No       |         | Per-tier filtering configuration for IAB taxonomies. Allows filtering by relevance threshold and limiting the count of categories per tier. Filters configured for `ContentTier1` and `ContentTier2` are automatically applied to IAB Content Taxonomy 1.0 when `enableOrtb25Fields` is `true`. See [IAB Taxonomy Filtering](#iab-taxonomy-filtering) section for details. |
+{: .table .table-bordered .table-striped }
+| Name                         | Scope       | Type    | Description                                                                                                                                                                                                          | Example                                            |
+| :--------------------------- | :---------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------- |
+| `name`                       | required    | string  | The module name                                                                                                                                                                                                      | `'NeuwoRTDModule'`                                 |
+| `waitForIt`                  | recommended | boolean | Lets the auction wait for the answer, up to `auctionDelay`                                                                                                                                                           | `true`                                             |
+| `params.neuwoApiUrl`         | required    | string  | The Neuwo Edge API endpoint: an absolute URL whose path ends in `/edge/v2/iab`. Any other URL logs a warning.                                                                                                        | `'https://ctx.neuwo.ai/api/aitopics/edge/v2/iab'`  |
+| `params.neuwoApiToken`       | required    | string  | Your API token                                                                                                                                                                                                       | `'<TOKEN>'`                                        |
+| `params.websiteToAnalyseUrl` | optional    | string  | A URL to analyse instead of the current page                                                                                                                                                                         | `'https://www.example.com/article'`                |
+| `params.enableCache`         | optional    | boolean | Keeps the final answer for a page URL for later auctions. Defaults to `true`. With `false`, only the call started at `setConfig` is shared, and only with the first auction; every other auction makes its own call. | `false`                                            |
 
-### API Response Caching
+The module sends the page URL without its fragment. When the `transmitPageDetail` activity is denied to the module and `websiteToAnalyseUrl` is not set, it sends the site's home page instead.
 
-By default, the module caches API responses during the page session to optimise performance and reduce redundant API calls. This behaviour can be disabled by setting `enableCache: false` if needed for dynamic content scenarios.
+## Settings on the Neuwo Portal
 
-### OpenRTB 2.5 Category Fields
+Everything else is set per token on the Neuwo portal's Bid Enrichment page, so changing it needs no change on the page. A new token starts with these defaults:
 
-The module supports populating OpenRTB 2.5 category fields with IAB Content Taxonomy 1.0 segments. This feature is enabled by default and provides additional contextual signals to bidders through standard OpenRTB fields.
+{: .table .table-bordered .table-striped }
+| Setting                                                                                         | Default     |
+| :---------------------------------------------------------------------------------------------- | :---------- |
+| IAB Content Taxonomy version                                                                    | 2.2         |
+| OpenRTB 2.5 category fields (`site.cat`, `site.sectioncat`, `site.pagecat`, `site.content.cat`) | On          |
+| Taxonomy filters (relevance threshold and count per tier)                                       | No filters  |
+| URL cleaning (query parameters)                                                                 | No cleaning |
+| Enrichment share                                                                                | Off         |
 
-**Category Fields Populated:**
+The enrichment share is the share of requests the server puts in the enriched group; the rest are in the baseline group. While it is off, every request is in the enriched group. The server draws the group on every request, so one page load can get several draws, for example after a 404, with `enableCache: false` or after a single-page app changes the URL. The server applies the URL cleaning after receiving the URL.
 
-- `ortb2.site.cat` - Array of IAB Content Taxonomy 1.0 category IDs
-- `ortb2.site.sectioncat` - Array of IAB Content Taxonomy 1.0 category IDs
-- `ortb2.site.pagecat` - Array of IAB Content Taxonomy 1.0 category IDs
-- `ortb2.site.content.cat` - Array of IAB Content Taxonomy 1.0 category IDs
+## The `neuwo_rtd_group` Key
 
-**Result Example:**
+The module sets the ad server targeting key `neuwo_rtd_group` on every ad unit of an auction, with the group of the answer that served the auction: `enriched` or `baseline`. An auction whose call failed, or whose answer arrived after Prebid.js stopped waiting for it, gets no key of its own; its ad units can then keep the key that an earlier auction on the page set for them while Prebid.js still holds that auction. `pbjs.setTargetingForGPTAsync()` applies the key; wrappers that set GPT targeting themselves can read it with `pbjs.getAdserverTargetingForAdUnitCode()`. The group is not added to bid requests.
 
-With `enableOrtb25Fields: true`, the module injects:
+To report revenue per group in Google Ad Manager:
 
-```javascript
-ortb2: {
-  site: {
-    // OpenRTB 2.5 category fields
-    cat: ["IAB12", "IAB12-3", "IAB12-5"],
-    sectioncat: ["IAB12", "IAB12-3", "IAB12-5"],
-    pagecat: ["IAB12", "IAB12-3", "IAB12-5"],
-    content: {
-      // OpenRTB 2.5 category field
-      cat: ["IAB12", "IAB12-3", "IAB12-5"],
-      // Standard content data
-      data: [{
-        name: "www.neuwo.ai",
-        segment: [{ id: "274" }, { id: "42" }],
-        ext: { segtax: 6 }
-      }]
-    }
+1. Create the key `neuwo_rtd_group` with the predefined values `enriched` and `baseline`.
+2. In the key's settings, choose "Include values in the Key-values dimension & add key as custom dimension".
+3. Split a report by the `neuwo_rtd_group` custom dimension. GAM reports the key only for ad requests made after it was set up.
+
+{: .alert.alert-warning :}
+If you copy Neuwo data elsewhere on the page, for example into GAM Publisher Provided Signals, never reuse it on baseline page loads. Otherwise the baseline group receives Neuwo data and the measured difference shrinks.
+
+## When the Module Calls the API
+
+The module starts the call as soon as Prebid.js processes `setConfig({ realTimeData })`, so the answer is usually ready for the first auction. The call therefore leaves the browser before the consent management platform answers. It carries only the page URL and your token. To make the call after consent, call `setConfig({ realTimeData })` once consent is resolved, or just before the first auction.
+
+If you set `pageUrl`, set it before `realTimeData` or in the same `setConfig` call. A `pageUrl` set later changes the analysed URL after the call has started, so the first auction makes a second call.
+
+A 200 answer is kept for its page URL while `enableCache` is `true`, so the group stays the same for that URL. A page the API has not analysed yet gets a 404 that carries only the group. A 404 or another error status gives only the group it carries and is not kept; after it, or after a failed call or a timeout, the next auction on the page calls again.
+
+## Page Snippet
+
+The optional page snippet starts the call while the page is still loading, before Prebid.js has downloaded. Paste it inline in the page `<head>`, before the Prebid.js script tag, and replace `<TOKEN>` with your API token:
+
+```html
+<script>
+(function (u, t) {
+  var w = window, h = w.history;
+  if (w.neuwoRtd) return;
+  function ask() {
+    var p = w.location.href;
+    try { p = w.top.location.href; } catch (e) {}
+    p = p.split("#")[0];
+    if (w.neuwoRtd && w.neuwoRtd.url === p) return;
+    var o = { url: p, version: "4.0.2", endpoint: u, token: t, data: null };
+    try {
+      var s = w.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(3000) } : {};
+      var q = u + (u.indexOf("?") < 0 ? "?" : "&") + "token=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(p);
+      o.data = fetch(q, s)
+        .then(function (r) {
+          return r.json().then(function (b) { return !r.ok && b ? { group: b.group } : b; });
+        })
+        .catch(function () { return null; });
+    } catch (e) {}
+    w.neuwoRtd = o;
   }
-}
-```
-
-### URL Cleaning Options
-
-The module provides optional URL cleaning capabilities to strip query parameters and/or fragments from the analysed URL before sending it to the Neuwo API. This can be useful for privacy, caching, or analytics purposes.
-
-**Example with URL cleaning:**
-
-```javascript
-pbjs.setConfig({
-  realTimeData: {
-    auctionDelay: 500, // Value can be adjusted based on the needs. Recommended to start with value `500`
-    dataProviders: [
-      {
-        name: "NeuwoRTDModule",
-        waitForIt: true, // Recommended to be set to `true`
-        params: {
-          neuwoApiUrl: "<Your Neuwo Edge API Endpoint URL>",
-          neuwoApiToken: "<Your Neuwo API Token>",
-          iabContentTaxonomyVersion: "2.2",
-
-          // Option 1: Strip all query parameters from the URL
-          stripAllQueryParams: true,
-
-          // Option 2: Strip all query parameters only for specific domains
-          // stripQueryParamsForDomains: ['example.com', 'another-domain.com'],
-
-          // Option 3: Strip specific query parameters by name
-          // stripQueryParams: ['utm_source', 'utm_campaign', 'fbclid'],
-
-          // Optional: Strip URL fragments (hash)
-          stripFragments: true,
-        },
-      },
-    ],
-  },
-});
-```
-
-### IAB Taxonomy Filtering
-
-The module provides optional per-tier filtering for IAB taxonomies to control the quantity and quality of categories injected into bid requests. This allows you to limit categories based on their relevance score and restrict the maximum number of categories per tier. Filtering is performed server-side, which means only the filtered categories are returned in the response. This reduces bandwidth and improves performance.
-
-**Filter Configuration:**
-
-Each tier can have two optional parameters:
-
-- `threshold` (Number): Minimum relevance score (0.0 to 1.0). Categories below this threshold are excluded.
-- `limit` (Number): Maximum number of categories to include for this tier (after filtering and sorting by relevance).
-
-**Available Tiers:**
-
-| Tier Name       | Description         | IAB Taxonomy                         |
-| :-------------- | :------------------ | :----------------------------------- |
-| `ContentTier1`  | IAB Content Tier 1  | Based on configured taxonomy version |
-| `ContentTier2`  | IAB Content Tier 2  | Based on configured taxonomy version |
-| `ContentTier3`  | IAB Content Tier 3  | Based on configured taxonomy version |
-| `AudienceTier3` | IAB Audience Tier 3 | IAB Audience Taxonomy 1.1 (segtax 4) |
-| `AudienceTier4` | IAB Audience Tier 4 | IAB Audience Taxonomy 1.1 (segtax 4) |
-| `AudienceTier5` | IAB Audience Tier 5 | IAB Audience Taxonomy 1.1 (segtax 4) |
-
-**Example with IAB taxonomy filtering:**
-
-```javascript
-pbjs.setConfig({
-  realTimeData: {
-    auctionDelay: 500, // Value can be adjusted based on the needs. Recommended to start with value `500`
-    dataProviders: [
-      {
-        name: "NeuwoRTDModule",
-        waitForIt: true, // Recommended to be set to `true`
-        params: {
-          neuwoApiUrl: "<Your Neuwo Edge API Endpoint URL>",
-          neuwoApiToken: "<Your Neuwo API Token>",
-          iabContentTaxonomyVersion: "2.2",
-
-          // Filter IAB taxonomies by tier
-          iabTaxonomyFilters: {
-            // Content Tier 1: Keep only the top category with at least 10% relevance
-            ContentTier1: { limit: 1, threshold: 0.1 },
-
-            // Content Tier 2: Keep top 2 categories with at least 10% relevance
-            ContentTier2: { limit: 2, threshold: 0.1 },
-
-            // Content Tier 3: Keep top 3 categories with at least 15% relevance
-            ContentTier3: { limit: 3, threshold: 0.15 },
-
-            // Audience Tier 3: Keep top 3 categories with at least 20% relevance
-            AudienceTier3: { limit: 3, threshold: 0.2 },
-
-            // Audience Tier 4: Keep top 5 categories with at least 20% relevance
-            AudienceTier4: { limit: 5, threshold: 0.2 },
-
-            // Audience Tier 5: Keep top 7 categories with at least 30% relevance
-            AudienceTier5: { limit: 7, threshold: 0.3 },
-          },
-        },
-      },
-    ],
-  },
-});
-```
-
-**OpenRTB 2.5 Category Fields Filtering**
-
-When `iabTaxonomyFilters` are configured, the same filters applied to `ContentTier1` and `ContentTier2` are automatically applied to IAB Content Taxonomy 1.0 data used for these fields. Note that IAB Content Taxonomy 1.0 only has tiers 1 and 2, so `ContentTier3` filters are ignored for these fields.
-
-## Accessing Neuwo Data Outside Prebid.js
-
-The Neuwo RTD module enriches bid requests with contextual data that can be accessed in application code for analytics, targeting, integration with Google Ad Manager as [Publisher Provided Signals (PPS)](https://support.google.com/admanager/answer/15287325) or other purposes. The enriched data is available through Prebid.js events.
-
-### Example of Using the `bidRequested` Event
-
-Listen to the `bidRequested` event to access the enriched ORTB2 data. This event fires early in the auction lifecycle and provides direct access to the Neuwo data:
-
-```javascript
-pbjs.que.push(function () {
-  pbjs.onEvent("bidRequested", function (bidRequest) {
-    // The ortb2 data is available directly on the bidRequest
-    const ortb2 = bidRequest.ortb2;
-
-    // Extract Neuwo-specific data (from www.neuwo.ai provider)
-    const neuwoSiteData = ortb2?.site?.content?.data?.find(
-      (d) => d.name === "www.neuwo.ai"
-    );
-    const neuwoUserData = ortb2?.user?.data?.find(
-      (d) => d.name === "www.neuwo.ai"
-    );
-
-    // Extract OpenRTB 2.5 category fields (if enableOrtb25Fields is true)
-    const categoryFields = {
-      siteCat: ortb2?.site?.cat,
-      siteSectioncat: ortb2?.site?.sectioncat,
-      sitePagecat: ortb2?.site?.pagecat,
-      contentCat: ortb2?.site?.content?.cat,
-    };
-
-    // Use the data in the application
-    console.log("Neuwo Site Content:", neuwoSiteData);
-    console.log("Neuwo User Data:", neuwoUserData);
-    console.log("OpenRTB 2.5 Category Fields:", categoryFields);
-
-    // Example: Store in a global variable for later use
-    window.neuwoData = {
-      siteContent: neuwoSiteData,
-      user: neuwoUserData,
-      categoryFields: categoryFields,
+  ask();
+  ["pushState", "replaceState"].forEach(function (m) {
+    var f = h && h[m];
+    if (typeof f === "function") h[m] = function () {
+      var r = f.apply(this, arguments);
+      try { ask(); } catch (e) {}
+      return r;
     };
   });
-});
+  if (w.addEventListener) w.addEventListener("popstate", ask);
+})("https://ctx.neuwo.ai/api/aitopics/edge/v2/iab", "<TOKEN>");
+</script>
 ```
 
-### Other Prebid.js Events
-
-The Neuwo data is also available in other Prebid.js events:
-
-| Order | Event              | Fires Once Per | Data Location                        |
-| :---- | :----------------- | :------------- | :----------------------------------- |
-| 1     | `auctionInit`      | Auction        | `auctionData.bidderRequests[].ortb2` |
-| 2     | `bidRequested`     | Bidder         | `bidRequest.ortb2`                   |
-| 3     | `beforeBidderHttp` | Bidder         | `bidRequests[].ortb2`                |
-| 4     | `bidResponse`      | Bidder         | `bidResponse.ortb2`                  |
-| 5     | `auctionEnd`       | Auction        | `auctionData.bidderRequests[].ortb2` |
-
-For more information on Prebid.js events, see the [Prebid.js Event API documentation](https://docs.prebid.org/dev-docs/publisher-api-reference/getEvents.html).
-
-## Installation
-
-### Step 1: Install Prebid.js
-
-#### Option 1
-
-Use Prebid [Download](https://docs.prebid.org/download.html) page to build the Prebid.js package and include Neuwo RTD Module
-
-#### Option 2
-
-Include `neuwoRtdProvider` in build: `gulp build --modules=rtdModule,neuwoRtdProvider,...`
-
-### Step 2: Set configuration
-
-Enable Neuwo Real-Time Data Module using `pbjs.setConfig` in a related Javascript context. Command example is provided in [Configuration](#configuration) section.
-
-> Version **2.2.6**
+The snippet stores the call in `window.neuwoRtd`, and calls again when the page changes its address through `history.pushState`, `history.replaceState` or the back and forward buttons. The module uses the snippet's answer instead of calling itself when the snippet called the same endpoint with the same token as the module's params and analysed the same host and path, and waits up to 3 seconds for it. When it finds a snippet it cannot use, it logs a warning and calls itself. The snippet runs outside Prebid.js, so it also calls before the consent management platform answers, and Prebid.js activity controls such as `transmitPageDetail` do not apply to it.
