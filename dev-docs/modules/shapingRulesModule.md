@@ -165,10 +165,6 @@ If an external endpoint supplies the rules, set these options under `shapingRule
 | auctionDelay | Optional | integer | Maximum wait for the rules in milliseconds. Defaults to `0` (no wait). | `2000` |
 | auctionDelayScheduling | Optional | string | With a positive `auctionDelay`, use a regular timer (`"timer"`, default in 11.x) or a timer and a high-priority task (`"urgent"`, default in 12.0). | `"timer"` |
 
-Prebid.js 11.62.0 is the earliest possible release for `shapingRules.auctionDelayScheduling`, pending [Prebid.js #16450](https://github.com/prebid/Prebid.js/pull/16450).
-
-On a busy page, an ordinary timer may run late, giving the endpoint more time to respond. Urgent scheduling prioritizes the timeout, so the auction may proceed before the new rules are available. If the rules arrive first, the auction continues immediately. Browsers without `scheduler.postTask()` use an ordinary timer.
-
 ```javascript
   pbjs.setConfig({
     shapingRules: {
@@ -181,6 +177,10 @@ On a busy page, an ordinary timer may run late, giving the endpoint more time to
     }
   })
 ```
+
+Prebid.js 11.62.0 is the earliest possible release for `shapingRules.auctionDelayScheduling`, pending [Prebid.js #16450](https://github.com/prebid/Prebid.js/pull/16450).
+
+On a busy page, an ordinary timer may run late, giving the endpoint more time to respond. Urgent scheduling prioritizes the timeout, so the auction may proceed before the new rules are available. If the rules arrive first, the auction continues immediately. Browsers without `scheduler.postTask()` use an ordinary timer.
 
 Alternatively, you can define the rules statically by providing the configuration inline using the `rules` field:
 
