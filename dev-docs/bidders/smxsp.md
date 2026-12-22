@@ -24,7 +24,7 @@ prebid_member: false
 multiformat_supported: will-bid-on-any
 ortb_blocking_supported: false
 endpoint_compression: false
-privacy_sandbox: no
+privacy_sandbox: 'no'
 sidebarType: 1
 ---
 
@@ -39,12 +39,12 @@ only. A SmartXSP publisher account is required: contact
 ## Bid Params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                                                               | Example              | Type              |
-|-------------|----------|---------------------------------------------------------------------------|----------------------|-------------------|
-| `accountId` | required | SmartXSP publisher account ID                                             | `12`                 | `integer, string` |
-| `unit`      | optional | SmartXSP ad unit path; defaults to the imp `tagid`, then the ad unit code | `'home/top'`         | `string`          |
-| `kv`        | optional | Key-values for SmartXSP line item targeting                               | `{section: 'sport'}` | `object`          |
-| `test`      | optional | Always returns a fixed, non billable test bid                             | `true`               | `boolean`         |
+| Name        | Scope    | Description                                                                                                  | Example                                | Type              |
+|-------------|----------|--------------------------------------------------------------------------------------------------------------|----------------------------------------|-------------------|
+| `accountId` | required | SmartXSP publisher account ID                                                                                | `12`                                   | `integer, string` |
+| `unit`      | optional | SmartXSP ad unit path; defaults to the imp `tagid`, then the ad unit code                                    | `'home/top'`                           | `string`          |
+| `kv`        | optional | Key-values for SmartXSP line item targeting. Keys are strings; each value is a string or an array of strings | `{section: 'sport', tags: ['a', 'b']}` | `object`          |
+| `test`      | optional | Always returns a fixed, non billable test bid                                                                | `true`                                 | `boolean`         |
 
 ## Test Parameters
 
