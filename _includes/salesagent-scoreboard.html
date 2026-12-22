@@ -116,7 +116,7 @@
 
 <div class="table-responsive" role="region" aria-labelledby="salesagent-unoffered-caption" tabindex="0">
   <table class="table table-bordered table-sm">
-    <caption id="salesagent-unoffered-caption" style="caption-side: top;">Not yet implemented in Sales Agent ({{ scoreboard.unoffered_scenarios }} scenarios). Sales Agent does not offer any of these use cases' AdCP tools, so their scenarios have nothing to run against. They are not failures and are not shaded.</caption>
+    <caption id="salesagent-unoffered-caption" style="caption-side: top;">Not yet implemented in Sales Agent ({{ scoreboard.unoffered_scenarios }} scenarios). Sales Agent does not offer any of these use cases' AdCP tools, so their scenarios have nothing to run against. They are not failures, so their rows are grey.</caption>
     <thead>
       <tr>
         <th scope="col">Use case</th>
@@ -127,7 +127,7 @@
     <tbody>
       {%- for row in scoreboard.unoffered_use_cases %}
       {%- assign use_case_info = site.data.salesagent_use_cases[row.use_case] %}
-      <tr style="background-color: #ffffff;">
+      <tr style="background-color: #e9ecef;">
         <th scope="row" style="font-weight: normal;">
           {%- if use_case_info %}
           <strong>{{ use_case_info.title | escape }}</strong><br>

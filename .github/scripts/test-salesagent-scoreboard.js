@@ -198,6 +198,8 @@ test('an unpublished storyboard board renders as not yet published', async t => 
 
 test('use cases Sales Agent does not offer are split out of the main totals', () => {
   const board = structuredClone(snapshot);
+  // Start from every use case offered, so the expected rows are exactly the ones marked below.
+  for (const feature of board.features) Object.assign(feature, { offered: true, missing_tools: [] });
   const unbuilt = board.features.filter(feature => feature.use_case === 'BR-UC-014');
   assert(unbuilt.length > 0, 'the snapshot has a BR-UC-014 feature');
   for (const feature of unbuilt) Object.assign(feature, { offered: false, missing_tools: ['si_get_offering'] });

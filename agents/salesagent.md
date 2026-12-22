@@ -111,21 +111,21 @@ salesagent/
 └── tests/              # Comprehensive test suite
 ```
 
-## Testing coverage
+## Storyboard conformance
 
-This scoreboard reports measured BDD scenario outcomes from a successful Sales Agent CI run and refreshes daily. Each scenario is counted once, including outlines with multiple examples. Use cases whose AdCP tools Sales Agent does not offer yet are listed in a separate table, because their scenarios have nothing to run against.
-
-The [full JSON scoreboard](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/scoreboard.json) contains per-scenario transport results and expected-failure reasons. A [per-feature breakdown](https://github.com/prebid/salesagent/blob/coverage-scoreboard/scoreboard.md) is also available.
-
-{% include salesagent-scoreboard.html %}
-
-### Storyboard conformance
-
-AdCP publishes storyboards: scripted conversations that grade a seller against the protocol. This section runs the AdCP storyboard runner against the Sales Agent stack that the same CI run builds, over MCP and A2A. The BDD table above measures Sales Agent's own scenarios. This one measures what the protocol's own grader sees. It is report-only: the CI job does not block merges.
+AdCP publishes storyboards: scripted conversations that grade a seller against the protocol. This section runs the AdCP storyboard runner against the Sales Agent stack that a successful Sales Agent CI run builds, over MCP and A2A. It measures what the protocol's own grader sees; the testing coverage below measures Sales Agent's own scenarios. It is report-only: the CI job does not block merges.
 
 A passed, failed or skipped count is one storyboard step. A skipped step is one the runner could not grade, and the skip reason says why. A storyboard is failing when one of its steps failed in this CI run, and it counts as covered only when a BDD scenario that claims it ran live in the same run. The [full JSON](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/storyboard.json) also has the whole roadmap.
 
 {% include salesagent-storyboard.html %}
+
+## Testing coverage
+
+This scoreboard reports measured BDD scenario outcomes from the same CI run and refreshes daily. Each scenario is counted once, including outlines with multiple examples. Use cases whose AdCP tools Sales Agent does not offer yet are listed in a separate table with grey rows, because their scenarios have nothing to run against.
+
+The [full JSON scoreboard](https://raw.githubusercontent.com/prebid/salesagent/coverage-scoreboard/scoreboard.json) contains per-scenario transport results and expected-failure reasons. A [per-feature breakdown](https://github.com/prebid/salesagent/blob/coverage-scoreboard/scoreboard.md) is also available.
+
+{% include salesagent-scoreboard.html %}
 
 ## Contributing
 
