@@ -49,6 +49,8 @@ jobs:
         run: node .github/scripts/test-salesagent-scoreboard.js
       - name: Check Sales Agent docs publishing
         run: node .github/scripts/test-salesagent-docs.js
+      - name: Check Prebid.js example extraction
+        run: node .github/scripts/test-prebidjs-examples.js
       # Build the published guides as the deployment does, so links to them resolve here too
       - name: Refresh Sales Agent docs
         run: node .github/scripts/refresh-salesagent-docs.js

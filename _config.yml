@@ -100,3 +100,7 @@ plugins:
   - jemoji
   - jekyll-redirect-from
   - jekyll-sitemap
+
+# prebid/Prebid.js ref (release tag, branch or commit) that pages reading
+# site.data.prebidjs_examples take their integration examples from; see README.md.
+prebidjs_examples_ref: ca6ec3fa5b9828dd08ab1d394bd76fd02622676f
