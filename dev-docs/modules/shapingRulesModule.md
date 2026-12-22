@@ -159,7 +159,13 @@ The function argument is an array of objects, each of which may include the foll
 
 ### Configuration
 
-You can provide an external endpoint that returns a JSON object containing the rules. In this case, you should also specify the `auctionDelay` parameter, which delays the auction to allow time for the rules to be fetched.
+If an external endpoint supplies the rules, set these options under `shapingRules` to control how long the auction waits.
+
+{: .table .table-bordered .table-striped }
+| Param | Scope | Type | Description | Example |
+| --- | --- | --- | --- | --- |
+| auctionDelay | Optional | integer | Maximum wait for the rules in milliseconds. Defaults to `0` (no wait). | `2000` |
+| auctionDelayScheduling | Optional | string | With a positive `auctionDelay`, use a regular timer (`"timer"`, default in 11.x) or a timer and a high-priority task (`"urgent"`, default in 12.0). | `"timer"` |
 
 ```javascript
   pbjs.setConfig({
