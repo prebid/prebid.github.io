@@ -27,4 +27,4 @@ Setting `pbjs.yield` to `false` also impacts the default value of [`auctionOptio
 | Setting | Where it is set | Yields between | Default | Browsers without `scheduler.yield` | Side effects |
 | --- | --- | --- | --- | --- | --- |
 | `pbjs.yield` | `pbjs.yield = false`, on the `pbjs` global | Commands in `pbjs.que` / `pbjs.cmd` | `true` | Commands run asynchronously, but the main thread is not yielded | `false` makes `auctionOptions.viewabilityMeasurement` default to `'boundingBox'` |
-| `auctionOptions.yield` | `pbjs.setConfig({auctionOptions: {yield: true}})` | Bid adapter calls in an auction | `false` | No effect; adapters are called back to back | None |
+| `auctionOptions.yield` | `pbjs.setConfig({auctionOptions: {yield: true}})` | Bid adapter calls in an auction | `false` in 11.x, `true` starting in 12.0 | No effect; adapters are called back to back | None |

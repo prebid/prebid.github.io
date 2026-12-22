@@ -1454,7 +1454,7 @@ The `auctionOptions` object controls aspects related to auctions.
 | `rejectUnknownMediaTypes` | Optional | Boolean | Since Pbjs 11, When true, reject bids when the adapter response omits `mediaType` for an ad unit that has explicit `mediaTypes` configured. Default is false. |
 | `rejectInvalidMediaTypes` | Optional | Boolean | Since Pbjs 11, When true, reject bids when response `mediaType` does not match one of the ad unit's configured `mediaTypes`. Default is true. |
 | `viewabilityMeasurement` | Optional | `'observer'`, `'boundingBox'` | Determines how the viewability of each ad unit is measured. `'observer'` (the default) uses an `IntersectionObserver` which comes with a pre-auction delay. The `'boundingBox'` approach is faster, but less accurate resulting in bad viewability. | 
-| `yield` | Optional | Boolean | Since Prebid.js 11.41. When true, and the browser supports [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield), the auction yields the main thread before each adapter call (once per `s2sConfig` entry and once per client-side bidder). Has no effect in browsers without `scheduler.yield`. This is separate from [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html). Default is false. See [note](#auctionOptions-yield). |
+| `yield` | Optional | Boolean | Yields the main thread before each adapter call in supported browsers. Defaults to `true` starting in Prebid.js 12.0. In 11.x, the option is available from 11.41 and defaults to `false`. See [Yielding between adapter calls](#auctionOptions-yield). |
 
 #### Viewability measurement
 
@@ -1596,17 +1596,19 @@ pbjs.setConfig({
 
 #### Yielding between adapter calls
 
-Since Prebid.js 11.41, setting `auctionOptions.yield` to `true` makes the auction yield the main thread before calling each adapter, so that a long list of bidders does not run as a single long task:
+Starting in Prebid.js 12.0, auctions yield the main thread by default before each adapter call, once per `s2sConfig` entry and once per client-side bidder. This gives the browser a chance to handle clicks and keypresses between calls.
+
+To keep calling adapters back to back, add `yield: false` to your existing `auctionOptions` before the first auction.
 
 ```javascript
 pbjs.setConfig({
   auctionOptions: {
-    yield: true
+    yield: false
   }
 });
 ```
 
-Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back.
+In Prebid.js 11.x, you can opt in with `yield: true` starting in 11.41. Browsers without [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield) always call adapters back to back.
 `auctionOptions.yield` is independent of [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html), which controls yielding while processing the command queue.
 
 {: .alert.alert-warning :}
