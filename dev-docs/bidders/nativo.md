@@ -48,11 +48,12 @@ The Prebid Server adapter requires **at least one** of the following identifiers
 
 {: .table .table-bordered .table-striped }
 
-| Name           | Scope                            | Description                                                                                                                                                                                                                                                               | Example                                           | Type      |
-|----------------|----------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|-----------|
-| `imp.tagid`    | optional (preferred)             | The Ad Slot Tag ID — a standard OpenRTB field and the recommended identifier. See [OpenRTB 2.6 imp.tagid](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md#324---object-imp-).                                                                 | `homepage_infeed_atf`                             | `string`  |
-| `placementId`  | optional                         | The unique Placement ID assigned by the Nativo platform. Set by the publisher in `imp[].ext.prebid.bidder.nativo.placementId` — Prebid Server translates this to `imp[].ext.bidder.placementId` before forwarding the request to Nativo. Reserved for unique use cases.   | `12345678`                                        | `integer` |
-| `imp.ext.gpid` | optional (standard Prebid field) | The Global Placement ID (GPID). Used as a fallback if neither `tagid` nor `placementId` is present. See [GPID docs](https://docs.prebid.org/features/pbAdSlot.html#the-gpid).                                                                                             | `/22888152279/publication/placement/gpid_example` | `string`  |
+| Name           | Scope                            | Description                                                                                                                                                                                                                                                                                                                                                                | Example                                           | Type                  |
+|----------------|----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|-----------------------|
+| `imp.tagid`    | optional (preferred)             | The Ad Slot Tag ID — a standard OpenRTB field and the recommended identifier. See [OpenRTB 2.6 imp.tagid](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md#324---object-imp-).                                                                                                                                                                  | `homepage_infeed_atf`                             | `string`              |
+| `placementId`  | optional                         | The unique Placement ID assigned by the Nativo platform. Set by the publisher in `imp[].ext.prebid.bidder.nativo.placementId` — Prebid Server translates this to `imp[].ext.bidder.placementId` before forwarding the request to Nativo. Reserved for unique use cases.                                                                                                    | `12345678`                                        | `integer`             |
+| `publisherId`  | optional                         | Your Nativo publisher ID, provided by Nativo. Set by the publisher in `imp[].ext.prebid.bidder.nativo.publisherId` and forwarded as `imp[].ext.bidder.publisherId`. Nativo uses it to check that the request's placements belong to your account. Use the same value on every impression in a request: a request whose impressions carry different values can be rejected. | `1234`                                            | `integer` or `string` |
+| `imp.ext.gpid` | optional (standard Prebid field) | The Global Placement ID (GPID). Used as a fallback if neither `tagid` nor `placementId` is present. See [GPID docs](https://docs.prebid.org/features/pbAdSlot.html#the-gpid).                                                                                                                                                                                              | `/22888152279/publication/placement/gpid_example` | `string`              |
 
 #### Example OpenRTB request to Prebid Server (banner)
 
@@ -74,7 +75,8 @@ The Prebid Server adapter requires **at least one** of the following identifiers
       "prebid": {
         "bidder": {
           "nativo": {
-            "placementId": 12345678
+            "placementId": 12345678,
+            "publisherId": 1234
           }
         }
       }
@@ -86,7 +88,7 @@ The Prebid Server adapter requires **at least one** of the following identifiers
 
 #### What Nativo's endpoint receives
 
-Prebid Server rewrites `imp[].ext`, stripping the `ext.prebid.bidder.nativo` routing wrapper. `placementId` is promoted from `imp[].ext.prebid.bidder.nativo.placementId` → `imp[].ext.bidder.placementId`:
+Prebid Server rewrites `imp[].ext`, stripping the `ext.prebid.bidder.nativo` routing wrapper. `placementId` and `publisherId` are promoted from `imp[].ext.prebid.bidder.nativo` → `imp[].ext.bidder`:
 
 ```json
 {
@@ -104,7 +106,8 @@ Prebid Server rewrites `imp[].ext`, stripping the `ext.prebid.bidder.nativo` rou
     "ext": {
       "gpid": "/123456/homepage_infeed_atf_1",
       "bidder": {
-        "placementId": 12345678
+        "placementId": 12345678,
+        "publisherId": 1234
       }
     }
   }],
@@ -129,7 +132,8 @@ If no params are provided, Nativo receives `"ext": { "bidder": {} }` and relies 
       "prebid": {
         "bidder": {
           "nativo": {
-            "placementId": 12345678
+            "placementId": 12345678,
+            "publisherId": 1234
           }
         }
       }
@@ -142,7 +146,8 @@ If no params are provided, Nativo receives `"ext": { "bidder": {} }` and relies 
 
 {: .table .table-bordered .table-striped }
 
-| Name          | Scope    | Description                                                             | Example                       | Type      |
-|---------------|----------|-------------------------------------------------------------------------|-------------------------------|-----------|
-| `placementId` | required | Publication placement ID value from the Nativo Platform                 | `13144370`                    | `integer` |
-| `url`         | optional | Publication URL associated with the placement ID in the Nativo Platform | `https://example.com/article` | `string`  |
+| Name          | Scope    | Description                                                                                                                                                                                                                                                                     | Example                       | Type                  |
+|---------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------|-----------------------|
+| `placementId` | required | Publication placement ID value from the Nativo Platform                                                                                                                                                                                                                         | `13144370`                    | `integer`             |
+| `url`         | optional | Publication URL associated with the placement ID in the Nativo Platform                                                                                                                                                                                                         | `https://example.com/article` | `string`              |
+| `publisherId` | optional | Your Nativo publisher ID, provided by Nativo. Sent as `imp[].ext.publisherId`. Nativo uses it to check that the request's placements belong to your account. Use the same value on every ad unit of a page: a request whose impressions carry different values can be rejected. | `1234`                        | `integer` or `string` |
