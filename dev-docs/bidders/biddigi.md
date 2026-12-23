@@ -5,7 +5,8 @@ description: Prebid BidDigi Bidder Adapter
 biddercode: biddigi
 sidebarType: 1
 pbjs: true
-pbs: false
+pbs: true
+pbs_app_supported: true
 prebid_member: false
 media_types: banner, video, native
 multiformat_supported: will-bid-on-one
@@ -111,4 +112,44 @@ const adUnits = [
     ],
   },
 ];
+```
+
+## Prebid Server
+
+BidDigi is also available as a Prebid Server bidder. Prebid Server calls BidDigi's OpenRTB 2.6
+endpoint server-to-server and authenticates each call with a seat key issued by BidDigi when the
+integration is onboarded. The seat key is sent as an `Authorization` header and is removed from
+the bid request body, so it never appears in debug output or stored auction records. Prebid
+Server bids are not enabled for EEA traffic until BidDigi holds an IAB Europe GVL vendor ID.
+
+### Prebid Server Bid Params
+
+{: .table .table-bordered .table-striped }
+| Name | Scope | Description | Example | Type |
+| ------ | ----- | ----------- | ------- | ---- |
+| `seatKey` | required | Seat key issued by BidDigi for this integration | `'bds_xxxxxxxx'` | `string` |
+| `placementId` | optional | BidDigi placement identifier for this ad unit | `'placement-123'` | `string` |
+
+There is no publisher parameter: BidDigi identifies the publisher from the seat key together with
+`site.domain` or `app.bundle`.
+
+```json
+{
+  "imp": [
+    {
+      "id": "imp-1",
+      "banner": { "format": [{ "w": 300, "h": 250 }] },
+      "ext": {
+        "prebid": {
+          "bidder": {
+            "biddigi": {
+              "seatKey": "bds_xxxxxxxx",
+              "placementId": "placement-123"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
 ```
