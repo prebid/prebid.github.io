@@ -118,13 +118,13 @@ The enrichment share is the share of requests the server puts in the enriched gr
 
 ## The `neuwo_rtd_group` Key
 
-The module sets the ad server targeting key `neuwo_rtd_group` on every ad unit of an auction, with the group of the answer that served the auction: `enriched` or `baseline`. An auction whose call failed, or whose answer arrived after Prebid.js stopped waiting for it, gets no key of its own; its ad units can then keep the key that an earlier auction on the page set for them while Prebid.js still holds that auction. `pbjs.setTargetingForGPTAsync()` applies the key; wrappers that set GPT targeting themselves can read it with `pbjs.getAdserverTargetingForAdUnitCode()`. The group is not added to bid requests.
+The module sets the ad server targeting key `neuwo_rtd_group` on every ad unit of an auction, with the group of the answer that served the auction: `enriched` or `baseline`. An auction whose call failed, or whose answer arrived after Prebid.js stopped waiting for it, gets `none`, so its ad units do not keep the group of an earlier auction. If you pass your own `auctionId` to `requestBids` and set `enableCache: false`, give overlapping auctions different ids: the module keeps one group per auction id. `pbjs.setTargetingForGPTAsync()` applies the key; wrappers that set GPT targeting themselves can read it with `pbjs.getAdserverTargetingForAdUnitCode()`. The group is not added to bid requests.
 
 To report revenue per group in Google Ad Manager:
 
-1. Create the key `neuwo_rtd_group` with the predefined values `enriched` and `baseline`.
+1. Create the key `neuwo_rtd_group` with the predefined values `enriched`, `baseline` and `none`.
 2. In the key's settings, choose "Include values in the Key-values dimension & add key as custom dimension".
-3. Split a report by the `neuwo_rtd_group` custom dimension. GAM reports the key only for ad requests made after it was set up.
+3. Split a report by the `neuwo_rtd_group` custom dimension and compare `enriched` with `baseline`. GAM reports the key only for ad requests made after it was set up.
 
 {: .alert.alert-warning :}
 If you copy Neuwo data elsewhere on the page, for example into GAM Publisher Provided Signals, never reuse it on baseline page loads. Otherwise the baseline group receives Neuwo data and the measured difference shrinks.
