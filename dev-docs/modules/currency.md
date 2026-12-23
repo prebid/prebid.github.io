@@ -32,6 +32,8 @@ be provided in the page.
 1. Default rates can be provided in case the file cannot be loaded.
 1. When `requestBids` is called, the Currency Module will delay the auction up to the supplied amount of time in `currency.auctionDelay` or as soon as the dynamic endpoint returns data, whichever is first.
 
+In Prebid.js 12, `currency.auctionDelayScheduling` defaults to `"urgent"`. [Set it to `"timer"` to keep the 11.x behavior](/features/timeouts.html#scheduling-auction-delays).
+
 ## Currency Architecture
 
 The numbered circles in this diagram are explained below.
@@ -250,6 +252,8 @@ a currency object that may contain several parameters:
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
+| auctionDelay | `integer` | Optional. Maximum wait for exchange rates in milliseconds. Defaults to `0` (no wait). | `1000` |
+| auctionDelayScheduling | `string` | Optional. With a positive `currency.auctionDelay`, schedule the timeout with a regular timer (`"timer"`, default in 11.x) or a timer and a high-priority task (`"urgent"`, default in 12.0). | `"timer"` |
 | adServerCurrency | `string` | ISO 4217 3-letter currency code. If this value is present, the currency conversion feature is activated. | "EUR" |
 | granularityMultiplier | `decimal` | How much to scale the price granularity calculations. Defaults to 1. | 108 |
 | conversionRateFile | `URL` | Optional path to a file containing currency conversion data. See below for the format. Prebid.org hosts a file as described in the next section. | `https://example.com/rates.json` |
