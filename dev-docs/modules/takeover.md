@@ -23,7 +23,7 @@ A takeover is a set of ordinary deal bids, one per ad unit, from the same bidder
 
 ## Takeover Bids
 
-Bidders add the takeover terms to the deal metadata of each bid. Adapters built on the ORTB conversion library, and Prebid Server, normalize them into `bid.meta.deal.takeover`; other adapters can set `meta.deal.takeover` directly.
+Bidders add the takeover terms to the deal metadata of each bid. For adapters built on the ORTB conversion library, and for Prebid Server, the module reads them into `bid.meta.deal.takeover`; other adapters can set `meta.deal.takeover` directly.
 
 ```json
 {
@@ -60,7 +60,7 @@ The takeover's price is the sum of its bids' prices. The deal's `priority` and `
 {: .table .table-bordered .table-striped }
 | Mode | Ad units covered |
 | --- | --- |
-| `all` | Every ad unit in the auction, or none. Rejected if an ad unit already rendered a bid from an earlier auction. |
+| `all` | Every ad unit in the auction, or none. Rejected if an ad unit already rendered a bid from an earlier Prebid auction; ads the ad server served on its own are not seen. |
 | `max` | As many ad units as the takeover wins, at least `min_slots` and the publisher's `minSlotsFloor`. |
 | `viewport` | Every ad unit at least `viewportPercent` in view when bids are requested, at least `min_slots` of them. |
 
@@ -72,20 +72,22 @@ The takeover's price is the sum of its bids' prices. The deal's `priority` and `
 
 Every bid of a takeover that loses is removed from the auction, so a losing takeover can't still win some ad units as ordinary bids. In `max` and `viewport` modes a winning takeover can win only some of the ad units it bid on: it keeps the ones it won, and the others go to their best other bid. Use `all` mode when a takeover must win every ad unit or none.
 
+A takeover holds its ad units until a later auction runs for them; with `useBidCache`, cached bids from earlier auctions that the takeover displaced stay out until then.
+
 ## Parameters
 
 {: .table .table-bordered .table-striped }
 | Param | Required? | Type | Description | Default |
 | --- | --- | --- | --- | --- |
 | enabled | Yes | boolean | Turns the module on. | `false` |
-| acceptFrom | No | string | Whose takeovers are acted on: `priority` (adapters with [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids), or bidders listed in `s2sConfig.allowPriorityBids`), `allowlist` (the bidders in `acceptFromBidders`), or `deals` (any bid with a deal ID). | `'priority'` |
+| acceptFrom | No | string | Whose takeovers are acted on: `priority` (adapters with [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids), or bidders listed in `s2sConfig.allowPriorityBids`), or `allowlist` (the bidders in `acceptFromBidders`). | `'priority'` |
 | acceptFromBidders | No | array of strings | Bidder codes for `acceptFrom: 'allowlist'`. | `[]` |
 | modes | No | array of strings | Takeover modes the publisher accepts. | `['max']` |
 | minSlotsFloor | No | integer | Takeovers that would win fewer ad units are ignored. | `2` |
 | premium | No | number | Margin, as a fraction, by which a takeover must beat the other bids when priorities are equal. `0.1` = 10%. | `0` |
 | excludeAdUnits | No | array of strings | Ad unit codes that are never taken over. | `[]` |
 | collapseUnfilled | No | boolean | In `all` mode, leave ad units the takeover has no bid for empty instead of rejecting the takeover. | `false` |
-| blockRefresh | No | boolean | Skip `requestBids` for ad units that rendered a takeover bid. | `false` |
+| blockRefresh | No | boolean | Skip `requestBids` for ad units showing a takeover, until the GPT slot that showed it is destroyed (without GPT, until the ad unit's element leaves the page) or another Prebid bid wins the ad unit. | `false` |
 | allowExclusivity | No | boolean | Let takeovers keep the advertisers and categories in their `exclusivity` out of the ad units they did not bid on. | `false` |
 | exclusivityLabels | No | object | Maps `hb_excl` targeting values to IAB categories, for ad server competitive exclusions. | `{}` |
 | viewportPercent | No | number | Percentage of an ad unit's element that must be in view for `viewport` mode. | `50` |
