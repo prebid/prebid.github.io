@@ -40,6 +40,8 @@ In addition to the parameters documented above in the Basic Configuration sectio
 | storage.name | String | Required | The name of the cookie or html5 local storage where the user ID will be stored. | `_pubcid` |
 | storage.type | String | Required | This is where the results of the user ID will be stored. Must be either: Must be either: "cookie" or "html5". For server side implementations, which have the best identifier life and revenue impact, this must be a cookie. | `cookie` |
 
+Besides `storage.name`, the User ID module stores companion keys such as `_sharedid_cst`, `_sharedid_last` and `_sharedid_exp`. See [Storage Keys](/dev-docs/modules/userId.html#storage-keys) for what each one holds.
+
 ### Using pixelUrl
 
 With `pixelUrl`, Prebid.js calls the endpoint as a pixel, with the ID it holds as `id=pubcid:<id>`, and the endpoint sets the ID cookie from the server, so browsers that cap the lifetime of cookies written from script (such as Safari) keep it for its full lifetime. The pixel is called whenever Prebid.js asks SharedID for an ID (when nothing is stored, on a refresh, or when consent changed) and, with `extend: true`, also on page views that reuse the stored ID, refreshing the cookie.
