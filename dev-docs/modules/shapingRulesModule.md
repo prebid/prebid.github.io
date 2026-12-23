@@ -94,7 +94,7 @@ in Japan. It can be provided either statically or by fetching it from external e
 | `ruleSets[]`                                            | One or more independent sets of rules.                                                                                                     | —       |
 | `ruleSets[].enabled`                                    | Indicates whether this ruleset is active; useful for troubleshooting.                                                                      | —       |
 | `ruleSets[].timestamp`                                  | Optional timestamp of the last update (ISO 8601 format: `YYYY-MM-DDThh:mm:ss[.sss][Z or ±hh:mm]`).                                         | —       |
-| `ruleSets[].stage`                                      | Indicates which module stage the ruleset applies to. Can be either `processed-auction-request` or `processed-auction`                                                                                       | —       |
+| `ruleSets[].stage`                                      | Indicates which module stage the ruleset applies to. Can be either `processed-auction-request` or `processed-auction`                      | —       |
 | `ruleSets[].name`                                       | Human-readable name of the ruleset.                                                                                                        | —       |
 | `ruleSets[].modelGroups[]`                              | Allows A/B testing with different rule configurations.                                                                                     | —       |
 | `ruleSets[].modelGroups[].weight`                       | Determines selection probability; only one object within the group is chosen.                                                              | —       |
@@ -112,24 +112,24 @@ in Japan. It can be provided either statically or by fetching it from external e
 
 ### Schema functions
 
-| Function         | Args                             | Value                                                                                                                                                                                                                           |
-|------------------|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Function          | Args                            | Value                                                                                                                                                                                                                           |
+|-------------------|---------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `deviceCountry`   | null                            | Return device.geo.country.                                                                                                                                                                                                      |
-| `deviceCountryIn` | array of strings (country codes)| Check if device.geo.country is in the array (case sensitive). Empty array = treat as null.                                                                                                                                    |
-| `channel`         | null                            | Returns ext.prebid.channel (web/amp/app). Return "" if none. Return "pbjs" as "web".                                                                                                                                           |
+| `deviceCountryIn` | array of strings (country codes)| Check if device.geo.country is in the array (case sensitive). Empty array = treat as null.                                                                                                                                      |
+| `channel`         | null                            | Returns ext.prebid.channel (web/amp/app). Return "" if none. Return "pbjs" as "web".                                                                                                                                            |
 | `eidAvailable`    | null                            | true if user.eids exists and is non-empty. Otherwise false.                                                                                                                                                                     |
 | `userFpdAvailable`| null                            | true if user.ext.data or user.data exists and not empty.                                                                                                                                                                        |
 | `fpdAvailable`    | null                            | true if any of: user.ext.data, user.data, site.ext.data, site.content.data, app.ext.data, app.content.data exists with data.                                                                                                    |
-| `gppSidAvailable` | null                            | true if any regs.gpp_sid values > 0.                                                                                                                                                                                           |
+| `gppSidAvailable` | null                            | true if any regs.gpp_sid values > 0.                                                                                                                                                                                            |
 | `gppSidIn`        | array of ints                   | true if intersection between regs.gpp_sid and array is non-empty.                                                                                                                                                               |
-| `tcfInScope`      | null                            | true if regs.gdpr == "1".                                                                                                                                                                                                      |
+| `tcfInScope`      | null                            | true if regs.gdpr == "1".                                                                                                                                                                                                       |
 | `percent`         | int                             | true if random int 0–100 < pct. Default 5 if null. Min 0, max 100.                                                                                                                                                              |
 | `domain`          | null                            | Return publisher.domain or domain from {site, app, dooh}.                                                                                                                                                                       |
 | `domainIn`        | array of strings                | true if any supplied domain matches publisher.domain or domain.                                                                                                                                                                 |
 | `bundleIn`        | array of strings                | true if any supplied value matches app.bundle.                                                                                                                                                                                  |
-| `bundle`        | null               | return app.bundle                                                                                                                                                                                  |
+| `bundle`          | null                            | return app.bundle                                                                                                                                                                                                               |
 | `mediaTypeIn`     | array of strings                | true if any supplied mediaType is present in imp.                                                                                                                                                                               |
-| `adUnitCode`      | null                            | Return first of: imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id.                                                                                                                             |
+| `adUnitCode`      | null                            | Return first of: imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id.                                                                                                                               |
 | `adUnitCodeIn`    | array of strings                | true if any supplied string matches imp.ext.gpid, imp.tagid, imp.ext.data.pbadslot, imp.ext.prebid.storedrequest.id, imp.id.                                                                                                    |
 | `deviceTypeIn`    | array of integers               | true if any supplied integer matches device.devicetype.                                                                                                                                                                         |
 | `bidPrice`        | [operator, value, currency]     | Compare bid response price with operator/value in currency. Example: gt 5 EUR.                                                                                                                                                  |
@@ -148,7 +148,7 @@ Both functions behave almost identically.
 
 The function argument is an array of objects, each of which may include the following attributes:
 
-| Arg            | Value Type        | Required? | Meaning                         | Default |
+| Arg            | Value Type         | Required? | Meaning                          | Default |
 |----------------|--------------------|-----------|----------------------------------|---------|
 | bidders        | array of strings   | yes       | The bidders to include/exclude   | none    |
 | analyticsValue | string             | no        | Value sent to the aTag           | none    |
@@ -157,12 +157,19 @@ The function argument is an array of objects, each of which may include the foll
 
 ### Configuration
 
-You can provide an external endpoint that returns a JSON object containing the rules. In this case, you should also specify the `auctionDelay` parameter, which delays the auction to allow time for the rules to be fetched.
+If an external endpoint supplies the rules, set these options under `shapingRules` to control how long the auction waits.
+
+{: .table .table-bordered .table-striped }
+| Param | Scope | Type | Description | Example |
+| --- | --- | --- | --- | --- |
+| auctionDelay | Optional | integer | Maximum wait for the rules in milliseconds. Defaults to `0` (no wait). | `2000` |
+| auctionDelayScheduling | Optional | string | With a positive `auctionDelay`, use a regular timer (`"timer"`, default in 11.x) or a timer and a high-priority task (`"urgent"`, default in 12.0). | `"timer"` |
 
 ```javascript
   pbjs.setConfig({
     shapingRules: {
         auctionDelay: 2000, // maximum time (in ms) the auction may wait for the rules endpoint to respond
+        auctionDelayScheduling: 'urgent',
         endpoint: {
             url: 'http://rules-config-endpoint.com/shaping-rules',
             method: 'GET'
@@ -170,6 +177,10 @@ You can provide an external endpoint that returns a JSON object containing the r
     }
   })
 ```
+
+Prebid.js 11.62.0 is the earliest possible release for `shapingRules.auctionDelayScheduling`, pending [Prebid.js #16450](https://github.com/prebid/Prebid.js/pull/16450).
+
+On a busy page, an ordinary timer may run late, giving the endpoint more time to respond. Urgent scheduling prioritizes the timeout, so the auction may proceed before the new rules are available. If the rules arrive first, the auction continues immediately. Browsers without `scheduler.postTask()` use an ordinary timer.
 
 Alternatively, you can define the rules statically by providing the configuration inline using the `rules` field:
 

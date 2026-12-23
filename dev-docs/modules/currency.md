@@ -186,7 +186,11 @@ pbjs.setConfig({
 {: .alert.alert-warning :}
 Note that the `defaultRates` attribute is optional, but recommended in case there's an issue loading the currency file.
 
-In this example, the publisher is providing their own `conversionRateFile`:
+This example uses a custom `conversionRateFile` and opts into urgent scheduling. When the rate file is still loading, `currency.auctionDelay` sets how long to wait in milliseconds. If rates arrive first, the auction continues immediately.
+
+Prebid.js 11.62.0 is the earliest possible release for `currency.auctionDelayScheduling`, pending [Prebid.js #16450](https://github.com/prebid/Prebid.js/pull/16450).
+
+An ordinary timer can run late on a busy page, giving the file more time to load. Urgent scheduling asks the browser to prioritize the timeout, so the auction may proceed before fresh rates arrive. Browsers without `scheduler.postTask()` use an ordinary timer.
 
 ```javascript
 pbjs.setConfig({
@@ -197,9 +201,10 @@ pbjs.setConfig({
       // optionally override the default rate file
       "conversionRateFile": "URL_TO_RATE_FILE",
       // optionally provide a default rate in case the file can't be read
-      "defaultRates": { "USD": { "GPB": 0.75 }}
+      "defaultRates": { "USD": { "GBP": 0.75 }},
       // optionally sets the auction defer time if the file has not been loaded yet
-      "auctionDelay": 1000
+      "auctionDelay": 1000,
+      "auctionDelayScheduling": "urgent"
    }
 });
 ```
@@ -250,6 +255,8 @@ a currency object that may contain several parameters:
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
+| auctionDelay | `integer` | Optional. Maximum wait for exchange rates in milliseconds. Defaults to `0` (no wait). | `1000` |
+| auctionDelayScheduling | `string` | Optional. With a positive `currency.auctionDelay`, schedule the timeout with a regular timer (`"timer"`, default in 11.x) or a timer and a high-priority task (`"urgent"`, default in 12.0). | `"timer"` |
 | adServerCurrency | `string` | ISO 4217 3-letter currency code. If this value is present, the currency conversion feature is activated. | "EUR" |
 | granularityMultiplier | `decimal` | How much to scale the price granularity calculations. Defaults to 1. | 108 |
 | conversionRateFile | `URL` | Optional path to a file containing currency conversion data. See below for the format. Prebid.org hosts a file as described in the next section. | `https://example.com/rates.json` |
