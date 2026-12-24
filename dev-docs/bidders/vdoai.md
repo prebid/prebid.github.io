@@ -4,8 +4,8 @@ title: VDO.AI
 description: Prebid vdo.ai Bidder Adaptor
 biddercode: vdoai
 pbjs: true
-pbs: false
-pbs_app_supported: false
+pbs: true
+pbs_app_supported: true
 media_types: video, banner
 userIds: all
 fpd_supported: true
@@ -35,18 +35,18 @@ gulp build --modules=vdoaiBidAdapter,consentManagementTcf,consentManagementUsp,c
 
 {: .table .table-bordered .table-striped }
 
-| Name          | Scope    | Description                                                                                                                                                         | Example               | Type               |
-| :------------ | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------- | :----------------- |
-| `host`        | required | VDO.AI RTB host, provided at onboarding                                                                                                                             | `'ortb.vdo.ai'`       | `string`           |
-| `publisherId` | required | Your VDO.AI publisher ID                                                                                                                                            | `'your-publisher-id'` | `string`           |
-| `adUnitId`    | required | The ad unit ID for this placement, generated on the VDO.AI platform                                                                                                 | `'au_1a2b3c4d'`       | `string / integer` |
-| `adUnitType`  | required | Type of ad unit (`'banner'` or `'video'`)                                                                                                                           | `'banner'`            | `string`           |
-| `bidfloor`    | optional | Minimum bid floor in USD. If the Price Floors module is configured, its floor takes precedence. If no floor is set, your ad unit or account floor on VDO.AI applies | `1.5`                 | `float`            |
-| `custom1`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                            | `'section:sports'`    | `string`           |
-| `custom2`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                            | `'custom2'`           | `string`           |
-| `custom3`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                            | `'custom3'`           | `string`           |
-| `custom4`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                            | `'custom4'`           | `string`           |
-| `custom5`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                            | `'custom5'`           | `string`           |
+| Name          | Scope    | Description                                                                                                                                                                         | Example               | Type               |
+| :------------ | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- | :----------------- |
+| `host`        | required | VDO.AI RTB host, provided at onboarding. Prebid Server ignores it                                                                                                                   | `'ortb.vdo.ai'`       | `string`           |
+| `publisherId` | required | Your VDO.AI publisher ID                                                                                                                                                            | `'your-publisher-id'` | `string`           |
+| `adUnitId`    | required | The ad unit ID for this placement, generated on the VDO.AI platform                                                                                                                 | `'au_1a2b3c4d'`       | `string / integer` |
+| `adUnitType`  | required | Type of ad unit (`'banner'` or `'video'`)                                                                                                                                           | `'banner'`            | `string`           |
+| `bidfloor`    | optional | Prebid.js only. Minimum bid floor in USD. If the Price Floors module is configured, its floor takes precedence. If no floor is set, your ad unit or account floor on VDO.AI applies | `1.5`                 | `float`            |
+| `custom1`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                                            | `'section:sports'`    | `string`           |
+| `custom2`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                                            | `'custom2'`           | `string`           |
+| `custom3`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                                            | `'custom3'`           | `string`           |
+| `custom4`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                                            | `'custom4'`           | `string`           |
+| `custom5`     | optional | Free-form passthrough value surfaced in VDO.AI reporting                                                                                                                            | `'custom5'`           | `string`           |
 
 Both the Prebid.js and Prebid Server adapters support only `banner` and `video` media types, and do not support `audio` or `native`.
 
@@ -140,13 +140,17 @@ pbjs.setConfig({
 
 ## Prebid Server
 
-The Prebid Server adapter uses the same bid params. Requests are sent to `https://{host}/{publisherId}`. Cookie sync uses the standard Prebid Server `/cookie_sync` and `/setuid` flow, and identity IDs in `user.eids` are passed through to VDO.AI.
+The Prebid Server adapter supports site and app requests and uses the same bid params as Prebid.js, with two differences:
+
+- Requests are always sent to `https://ortb.vdo.ai/{publisherId}`. The `host` param is accepted but ignored.
+- The `bidfloor` param doesn't apply. Floors come from `imp.bidfloor`, set by the Price Floors module or the request. A floor in another currency is converted to USD.
+
+Cookie sync uses the standard Prebid Server `/cookie_sync` and `/setuid` flow with an iframe sync, and identity IDs in `user.eids` are passed through to VDO.AI.
 
 ```javascript
 {
   bidder: 'vdoai',
   params: {
-    host: 'ortb.vdo.ai',
     publisherId: 'your-publisher-id',
     adUnitId: 'au_1a2b3c4d',
     adUnitType: 'banner'
