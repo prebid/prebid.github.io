@@ -304,7 +304,7 @@ This option switches on or off the visibility of the sound/mute button for users
 
 ### Video Progress Indicator
 
-This option controls the countdown of the remaining video time in fullscreen video ads. Outstream video never shows it. The value is read when each ad loads, so a change after loading applies to the next ad.
+This option shows or hides the remaining-time countdown in fullscreen video ads. Setting it overrides the default for that ad type, and leaving it unset keeps the default. Outstream video never shows it. The value is read when each ad loads, so a change after loading applies to the next ad.
 
 {% capture android %}
   {: .table .table-bordered .table-striped }
@@ -322,6 +322,8 @@ This option controls the countdown of the remaining video time in fullscreen vid
   |**Server Property**    |`isvideoprogressindicatorvisible`|
   |**Allowed Values**     |`true`, `false`|
   |**Default Value**      |`true` for rewarded ads, `false` for interstitials|
+
+  Implemented in [prebid/prebid-mobile-ios#1307](https://github.com/prebid/prebid-mobile-ios/pull/1307){:target="_blank"}, resolving [prebid/prebid-mobile-ios#1298](https://github.com/prebid/prebid-mobile-ios/issues/1298){:target="_blank"}.
 {% endcapture %}
 
 {% include code/mobile-sdk.html id="video-progress-indicator" kotlin=android swift=ios %}
