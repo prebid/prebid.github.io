@@ -52,7 +52,7 @@ pbjs.setConfig({
     // additional bids will be passed as hb_pb_bidB2 and hb_pb_bidB3
         targetBiddercodePrefix: "bidB"
     },{
-        bidders: ["bidderC","bidderD"]
+        bidders: ["bidderC","bidderD"],
         maxBids: 3
         // don't send extra bids to ad server, just cache good ones
     }]

@@ -31,10 +31,10 @@ pbjs.setConfig({
       ],
       params: {
         // change to the Partner Number you received from Novatiq
-        sourceid '1a3'
+        sourceid: '1a3'
         }
       }
-    }],
+    ],
     // 1000ms maximum auction delay, applies to all userId modules
     auctionDelay: 1000
   }
@@ -45,7 +45,7 @@ pbjs.setConfig({
 
 {: .table .table-bordered .table-striped }
 
-| Param  | Scope | Type | Description | Example |
+| Param | Scope | Type | Description | Example |
 | --- | --- | --- | --- | --- |
 | name | Required | String | Module identification: `"novatiq"` | `"novatiq"` |
 | params | Required | Object | Configuration specifications for the Novatiq module. | |
@@ -82,7 +82,7 @@ pbjs.setConfig({
       ],
       params: {
         // change to the Partner Number you received from Novatiq
-        sourceid '1a3',
+        sourceid: '1a3',
 
         // Use the sharedID module
         useSharedId: true,
@@ -92,7 +92,7 @@ pbjs.setConfig({
         sharedIdName: 'demo_pubcid'
         }
       }
-    }],
+    ],
     // 1000ms maximum auction delay, applies to all userId modules
     auctionDelay: 1000
   }
