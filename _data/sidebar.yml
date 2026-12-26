@@ -480,6 +480,14 @@
   sectionTitle:
   subgroup: 4
 
+- sbSecId: 1
+  title: Deal Metadata and Priority Bids
+  link: /dev-docs/deal-metadata.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 4
+
 
 
 - sbSecId: 1
@@ -1195,6 +1203,14 @@
 - sbSecId: 3
   title: 'Deals in Prebid'
   link: /adops/deals.html
+  isHeader: 0
+  isSectionHeader: 0
+  sectionTitle:
+  subgroup: 1
+
+- sbSecId: 3
+  title: Deal Metadata and Priority Bids
+  link: /dev-docs/deal-metadata.html
   isHeader: 0
   isSectionHeader: 0
   sectionTitle:

@@ -54,8 +54,11 @@ Prebid line items normally start immediately with no end date; the line item exi
 
 Bids from header bidding typically have a priority lower than directly sold ads but higher than any competing house ads. Deals should have a priority higher than the line items that cover the regular open market bids.
 
+This is the line item priority in your ad server, which decides between Prebid's bids and the ad server's other line items. It's separate from the deal priority a bidder can send to Prebid (`meta.deal.priority`), which Prebid.js uses to choose between bids before any of them reach the ad server, and only for bidders the publisher trusts. That deal priority is mostly used when the ad server itself bids into Prebid, for example so a sponsorship wins over higher-priced bids. See [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html).
+
 ## Further Reader
 
 * [Planning Guide](/adops/adops-planning-guide.html)
 * [Key Values for Ad Ops](/adops/key-values.html)
 * [Prebid Universal Creative](/overview/prebid-universal-creative.html)
+* [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html)
