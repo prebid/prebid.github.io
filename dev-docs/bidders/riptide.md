@@ -30,12 +30,11 @@ sidebarType: 1
 ## Note
 
 Riptide is an ad server, SSP and DSP. The adapter sends OpenRTB 2.6 to
-`https://serve.riptideads.com/ortb`. Bids are typed by `mtype` and are net. Contact
+`https://serve.riptideserve.com/ortb`. Bids are typed by `mtype` and are net. Contact
 [prebid@riptideads.com](mailto:prebid@riptideads.com) to set up a publisher account.
 
 - Media types: Prebid.js sends banner, video (instream and outstream) and native. Prebid Server
-  also sends audio, and DOOH requests. A multi-format ad unit is one imp, and Riptide returns at
-  most one bid for it.
+  also sends audio, and DOOH requests.
 - Outstream video needs the publisher's own renderer (`mediaTypes.video.renderer`). The adapter
   returns VAST markup and no renderer.
 - Video bids carry VAST XML, not a VAST URL, so Prebid.js instream video needs Prebid Cache
@@ -43,9 +42,9 @@ Riptide is an ad server, SSP and DSP. The adapter sends OpenRTB 2.6 to
 - Consent: GDPR TCF, US Privacy, GPP, COPPA and DSA signals are passed through. No IAB TCF Global
   Vendor List id is registered for `riptide` yet, so where Prebid's TCF enforcement applies, EU
   traffic that requires consent is not sent to Riptide.
-- User sync: an image sync (Prebid.js; an iframe only when image syncs are not allowed) or a
-  redirect sync (Prebid Server) to `https://sync.riptideads.com/usersync`. The Prebid.js adapter
-  stores nothing in the browser.
+- User sync: none for `riptide`. A partner's own code (see Partner aliases) syncs on the partner's
+  sync host: an image sync in Prebid.js (an iframe only when image syncs are not allowed), a
+  redirect sync in Prebid Server. The Prebid.js adapter stores nothing in the browser.
 
 ## Bid Params
 
