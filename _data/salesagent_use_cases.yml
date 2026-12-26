@@ -1,0 +1,152 @@
+# Readable names for the use cases in salesagent_scoreboard.json, shown in the
+# "Coverage by use case" table on agents/salesagent.md. Keys are the scoreboard's
+# use_case ids; titles and summaries follow each feature file's Feature: header in
+# prebid/salesagent tests/bdd/features. A use case missing here shows its id only.
+BR-ADMIN-ACCOUNTS:
+  title: Admin account management
+  summary: Tenant admins list, create, edit and suspend buyer accounts in the admin UI.
+BR-ADMIN-INVENTORY-PROFILE:
+  title: Inventory profile publishers
+  summary: An inventory profile names each publisher whose properties it selects, so buyers can verify them.
+BR-ADMIN-INVENTORY-PROFILES:
+  title: Inventory profile formats
+  summary: The inventory page's profile editor writes canonical format declarations.
+BR-ADMIN-OPERATOR-REFUSALS:
+  title: Admin refusals
+  summary: A value the seller refuses is answered with what is wrong with it, not a server error.
+BR-ADMIN-SIGNING-KEYS:
+  title: Signing keys
+  summary: The signing-keys page and setup checklist agree on whether this seller signs, and what to fix.
+BR-ADMIN-SUPER-ADMIN:
+  title: Super admin access
+  summary: A super admin removed from the configured list loses the all-tenants view, even mid-session.
+BR-ADMIN-TENANT-SCOPING:
+  title: Admin tenant scoping
+  summary: Every tenant-scoped admin route checks the caller belongs to that tenant with the required role.
+BR-ADMIN-UNEXPECTED-ERRORS:
+  title: Admin unexpected errors
+  summary: An unexpected failure says what failed and where it was logged, without leaking internals.
+BR-ADMIN-WORKFLOW-STEP-REVIEW:
+  title: Workflow step review
+  summary: The step review page shows stored requests and responses without buyers' webhook secrets.
+BR-CODES-001:
+  title: Declared error codes
+  summary: An error code the seller declares reaches the buyer unrewritten, with its recovery semantics.
+BR-CODES-002:
+  title: Error suggestions
+  summary: Every error carries the recovery suggestion its code defines, whichever code path raised it.
+BR-PROTOCOL-001:
+  title: AdCP version negotiation
+  summary: Every tool refuses a version pin the seller cannot serve.
+BR-SECURITY-002:
+  title: Tenant isolation
+  summary: A buyer credential resolves to exactly one tenant and principal; no cross-tenant reads.
+BR-UC-001:
+  title: Discover available inventory
+  task: get_products
+  summary: Buyers find products that match a campaign brief, with pricing, formats and policy checks.
+BR-UC-002:
+  title: Create media buy
+  task: create_media_buy
+  summary: Buyers book a media buy that goes live on the publisher's ad server.
+BR-UC-003:
+  title: Update media buy
+  task: update_media_buy
+  summary: Buyers change an existing media buy's budget, flight, packages or creatives.
+BR-UC-004:
+  title: Delivery metrics
+  task: get_media_buy_delivery
+  summary: Buyers retrieve delivery and performance metrics for their media buys.
+BR-UC-005:
+  title: Discover creative formats
+  task: list_creative_formats
+  summary: Buyers learn which creative formats the seller accepts before building assets.
+BR-UC-006:
+  title: Sync creatives
+  task: sync_creatives
+  summary: Buyers upload creatives to the seller's library for validation, approval and assignment.
+BR-UC-008:
+  title: Audience signals
+  task: get_signals / activate_signal
+  summary: Buyers discover and activate audience signals for targeting.
+BR-UC-010:
+  title: Seller capabilities
+  task: get_adcp_capabilities
+  summary: Buyers discover the protocols, features and targeting dimensions the seller supports.
+BR-UC-011:
+  title: Manage accounts
+  task: list_accounts / sync_accounts
+  summary: Buyers query and provision billing accounts and advertiser relationships.
+BR-UC-012:
+  title: Content standards
+  summary: Buyers define and maintain brand safety and suitability policies.
+BR-UC-013:
+  title: Property lists
+  summary: Buyers manage curated property lists used to filter inventory by publisher property.
+BR-UC-014:
+  title: Sponsored intelligence sessions
+  summary: Buyers run conversational sessions with brand agents inside AI assistants.
+BR-UC-015:
+  title: Conversion tracking
+  summary: Buyers configure event sources and log conversions for attribution.
+BR-UC-016:
+  title: Sync audiences
+  summary: Buyers upload and manage first-party CRM audiences on a seller account.
+BR-UC-017:
+  title: Account financials and usage
+  summary: Buyers query an account's financial status and report vendor service usage.
+BR-UC-018:
+  title: List creatives
+  task: list_creatives
+  summary: Buyers search the creative library with filters, sorting, pagination and field selection.
+BR-UC-019:
+  title: Query media buys
+  task: get_media_buys
+  summary: Buyers check the current state, creative approvals and pacing of their media buys.
+BR-UC-020:
+  title: Build creative
+  task: build_creative
+  summary: Buyers request AI generation or transformation of a creative manifest.
+BR-UC-021:
+  title: Preview creative
+  task: preview_creative
+  summary: Buyers render previews of creative manifests before committing them to a buy.
+BR-UC-022:
+  title: Creative delivery and features
+  summary: Buyers get creative-level delivery metrics and evaluate creatives for governance features.
+BR-UC-023:
+  title: Product catalogs
+  task: sync_catalogs
+  summary: Buyers manage product catalog feeds for catalog-based campaigns.
+BR-UC-024:
+  title: Content compliance
+  summary: Content evaluation, media buy artifacts and brand-safety validation of delivery.
+BR-UC-025:
+  title: Property delivery compliance
+  summary: Buyers validate delivery records against a property list and supply-path authorization.
+BR-UC-026:
+  title: Media buy packages
+  summary: Buyers configure each package's budget, pricing, creatives and targeting within a buy.
+BR-UC-027:
+  title: Async tasks
+  summary: Buyers and sellers list, inspect and complete asynchronous workflow tasks.
+BR-UC-028:
+  title: Collection lists
+  summary: Buyers manage curated collection lists (shows, films, podcasts, genres) for targeting.
+BR-UC-030:
+  title: Governance binding
+  summary: Buyers bind a governance agent that validates planned media buys during the campaign.
+BR-UC-032:
+  title: Compliance test controller
+  task: comply_test_controller
+  summary: Conformance runners drive a seller's sandbox through test scenarios.
+BR-UC-FORMAT-SATISFACTION:
+  title: Format satisfaction
+  summary: A package's format selector must satisfy the canonical format the product declared.
+BR-UC-GET-PRODUCTS:
+  title: Product discovery details
+  task: get_products
+  summary: Format filters, canonical format options, pricing options, inventory profiles and publisher domains on the wire.
+local:
+  title: Seller-specific behaviour
+  summary: Sales Agent behaviour beyond the AdCP spec, such as Google Ad Manager booking and trafficking, request signing, SSRF and TLS guards, and dry-run parity.
