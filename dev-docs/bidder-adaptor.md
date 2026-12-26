@@ -429,19 +429,30 @@ Referrer information should be passed to your endpoint in contexts where the ori
 
 Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them. When the publisher denies the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) to your adapter (for example with [`pageDetail`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail)), these URLs are the site's home page and `ref` is null; don't try to recover the page URL in other ways.
 
-The page title, description and keywords are not part of the bid request. If your adapter sends them, read them with `getPageTitle`, `getPageDescription` and `getPageKeywords` from `libraries/fpdUtils/pageInfo.js`, passing your adapter's activity parameters, instead of reading `document.title` or meta tags:
+The page title is not part of the bid request. If your adapter sends it, read it with `getDocumentTitle` from `src/activities/pageDetail.js`, passing your adapter's activity parameters, instead of reading `document.title`:
 
 ```javascript
-import { getPageTitle } from '../libraries/fpdUtils/pageInfo.js';
+import { getDocumentTitle } from '../src/activities/pageDetail.js';
 import { activityParams } from '../src/activities/activityParams.js';
 import { MODULE_TYPE_BIDDER } from '../src/activities/modules.js';
 
-const title = getPageTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode));
+const title = getDocumentTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode), getWindowTop());
 ```
 
-They read the top window's document, falling back to the current one when the top is cross-origin, and return an empty string when nothing can be read or when the publisher denies `transmitPageDetail` to your adapter. For other meta tags, use `getPageDocument` and `getMeta` from `src/activities/pageDetail.js`.
+It returns an empty string when the title can't be read or when the publisher denies `transmitPageDetail` to your adapter.
 
-Outside of `buildRequests`, `getRefererInfo` from `src/refererDetection.js` returns the same `refererInfo` your adapter receives; it requires your adapter's activity parameters (`getRefererInfo(activityParams(MODULE_TYPE_BIDDER, BIDDER_CODE))`).
+Read page meta tags and other page detail the same way. `getPageDocument` from the same file returns the document to read from, or `null` when the document can't be read or the publisher denies `transmitPageDetail` to your adapter; `getMeta` and `getTitle` read from it:
+
+```javascript
+import { getPageDocument, getMeta } from '../src/activities/pageDetail.js';
+
+const params = activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode);
+const doc = getPageDocument(params, getWindowTop(), { fallbackWin: window });
+const description = doc ? getMeta(doc, { name: 'description' }, { property: 'og:description' }) : '';
+const keywords = doc ? getMeta(doc, { name: 'keywords' }) : '';
+```
+
+`getMeta` returns the `content` of the first `<meta>` tag that matches one of the selectors, tried in order; a matching tag with empty content stops the search. `fallbackWin` is read when the first window can't be read, such as a cross-origin top window. `getDocumentTitle` takes the same `fallbackWin` option, and `ogTitle: true` to use `og:title` when the page has no title. When `getPageDocument` returns `null`, send none of this page detail, and don't read these values from the page in other ways.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
