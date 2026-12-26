@@ -31,14 +31,29 @@ In addition to the parameters documented above in the Basic Configuration sectio
 | name | Required | String | The name of this module. | `'sharedId'` |
 | params | Optional | Object | Customized parameters | |
 | params.create | Optional | Boolean | For publisher server support only.  If true, the publisher's server will create the (pubcid) cookie.  Default is true. | `true` |
-| params.pixelUrl | Optional | String | For publisher server support only. Where to call out to for a server cookie -- see [Prebid Identity](/identity/sharedid.html) for more information. | `/wp-json/pubcid/v1/extend/` |
+| params.pixelUrl | Optional | String | For publisher server support only. Where to call out to for a server cookie -- see [Prebid Identity](/identity/sharedid.html) for more information. See also [Using pixelUrl](#using-pixelurl). | `/wp-json/pubcid/v1/extend/` |
 | params.pixelConsent | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries the page's consent data, so the endpoint can decide on storage with the same consent as Prebid.js. See [Sending consent to the pixelUrl endpoint](#sending-consent-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
 | params.pixelCookieDomain | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries `cookie_domain`, the domain Prebid.js writes the ID cookie on, so the endpoint can set its cookie on the same domain. See [Sending the cookie domain to the pixelUrl endpoint](#sending-the-cookie-domain-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
 | params.extend | Optional | Boolean | If true, the expiration time of the stored IDs will be refreshed during each page load.  Default is false. | `false` |
-| storage | Required | Object | The publisher must specify some kind of local storage in which to store the results of the call to get the user ID. This can be either cookie or HTML5 storage.| |
+| storage | Required | Object | The publisher must specify some kind of local storage in which to store the results of the call to get the user ID. This can be either cookie or HTML5 storage. | |
 | storage.expires | Integer | Required | How long the user ID information will be stored. | `365` |
 | storage.name | String | Required | The name of the cookie or html5 local storage where the user ID will be stored. | `_pubcid` |
 | storage.type | String | Required | This is where the results of the user ID will be stored. Must be either: Must be either: "cookie" or "html5". For server side implementations, which have the best identifier life and revenue impact, this must be a cookie. | `cookie` |
+
+Besides `storage.name`, the User ID module stores companion keys such as `_sharedid_cst`, `_sharedid_last` and `_sharedid_exp`. See [Storage Keys](/dev-docs/modules/userId.html#storage-keys) for what each one holds.
+
+### Using pixelUrl
+
+With `pixelUrl`, Prebid.js calls the endpoint as a pixel, with the ID it holds as `id=pubcid:<id>`, and the endpoint sets the ID cookie from the server, so browsers that cap the lifetime of cookies written from script (such as Safari) keep it for its full lifetime. The pixel is called whenever Prebid.js asks SharedID for an ID (when nothing is stored, on a refresh, or when consent changed) and, with `extend: true`, also on page views that reuse the stored ID, refreshing the cookie.
+
+Since Prebid.js 11.52, after the pixel loads, Prebid.js reads the ID cookie again and follows what the endpoint left there, without writing the ID again from script:
+
+- If the cookie holds an ID, for example one the endpoint generated (with `create: false`) or restored, Prebid.js uses it.
+- If the endpoint deleted the cookie (for example for Global Privacy Control), Prebid.js deletes the rest of its stored ID data and drops the ID: later auctions on the page don't send it. Auctions that started before the pixel loaded, such as the first auction when `auctionDelay` is 0, have already sent it, and a Publisher Provided ID already sent to Google Ad Manager through `userSync.ppid` can't be withdrawn.
+
+When there is no stored ID yet, Prebid.js writes the ID it creates (unless `create` is false) from script before calling the pixel; the endpoint can then set it again from the server.
+
+Use `storage.type: "cookie"` with `pixelUrl`. The endpoint can't delete localStorage, so with `html5` or `cookie&html5` storage, an ID it deletes from the cookie is still read from localStorage. Prebid.js logs a warning when `pixelUrl` is used with any storage type other than `cookie`.
 
 ### Sending consent to the pixelUrl endpoint
 
@@ -55,6 +70,12 @@ The request keeps its `id=pubcid:<id>` parameter and adds, each only when the co
 | `us_privacy` | The US Privacy (CCPA) string |
 | `gpp` | The GPP string |
 | `gpp_sid` | The applicable GPP section IDs, comma-separated |
+| `gcm_ad_storage` | `granted` or `denied`: the page's Google Consent Mode `ad_storage` signal |
+| `gcm_analytics_storage` | `granted` or `denied`: the page's Google Consent Mode `analytics_storage` signal |
+| `gcm_ad_user_data` | `granted` or `denied`: the page's Google Consent Mode `ad_user_data` signal |
+| `gcm_ad_personalization` | `granted` or `denied`: the page's Google Consent Mode `ad_personalization` signal |
+
+The `gcm_*` parameters need the Google Consent Mode consent management module (`consentManagementGcm`). A signal the page never set is left out, as is any value other than `granted` or `denied`.
 
 Values are URL-encoded, for example:
 
@@ -126,7 +147,7 @@ Without `pixelCookieDomain`, the request is unchanged.
     });
     ```
 
-3. Publisher supports SharedID and first party domain cookie storage initiated by a first party server
+3. Publisher supports SharedID and first party domain cookie storage initiated by a first party server (see [Using pixelUrl](#using-pixelurl))
 
     ```javascript
     pbjs.setConfig({

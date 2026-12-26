@@ -1,0 +1,240 @@
+{%- assign board = site.data.salesagent_storyboard -%}
+{%- if board.published and board.schema_version == 2 -%}
+<p>
+  Generated <time datetime="{{ board.generated_at | escape }}">{{ board.generated_at | date: "%Y-%m-%d %H:%M UTC" }}</time>
+  from <a href="{{ board.commit_url | escape }}">commit <code>{{ board.commit | slice: 0, 7 | escape }}</code></a>,
+  <a href="{{ board.run_url | escape }}">CI run {{ board.run_id | escape }}</a>, against AdCP {{ board.adcp_version | escape }}.
+</p>
+
+{%- if board.measured %}
+<table class="table table-bordered">
+  <caption style="caption-side: top;">Storyboard runner score by protocol</caption>
+  <thead>
+    <tr>
+      <th scope="col">Protocol</th>
+      <th scope="col" class="text-right">Passed</th>
+      <th scope="col" class="text-right">Failed</th>
+      <th scope="col" class="text-right">Skipped</th>
+      <th scope="col" class="text-right">Storyboards run</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for score in board.scores %}
+    <tr>
+      <th scope="row">{{ score.protocol | upcase | escape }}</th>
+      <td class="text-right">{{ score.passed }}</td>
+      <td class="text-right">{{ score.failed }}</td>
+      <td class="text-right">{{ score.skipped }}</td>
+      <td class="text-right">{{ score.storyboards }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+
+{%- if board.skip_reasons.size > 0 %}
+<table class="table table-bordered table-sm">
+  <caption style="caption-side: top;">Why checks were skipped</caption>
+  <thead>
+    <tr>
+      <th scope="col">Skip reason</th>
+      {%- for protocol in board.protocols %}
+      <th scope="col" class="text-right">{{ protocol | upcase | escape }}</th>
+      {%- endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {%- for row in board.skip_reasons %}
+    <tr>
+      <th scope="row" style="font-weight: normal;">
+        <code>{{ row.reason | escape }}</code>
+        {%- if row.description %}<br><small>{{ row.description | escape }}</small>{% endif %}
+      </th>
+      {%- for protocol in board.protocols %}
+      <td class="text-right">{{ row.by_protocol[protocol] }}</td>
+      {%- endfor %}
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endif %}
+
+<div class="table-responsive" role="region" aria-labelledby="salesagent-storyboard-area-caption" tabindex="0">
+  <table class="table table-bordered table-sm">
+    <caption id="salesagent-storyboard-area-caption" style="caption-side: top;">Steps by storyboard area, as passed / failed / skipped per protocol. Rows are shaded by the share of steps passing: green for all, yellow for 80% or more, orange for 50% or more, red below 50%.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Area and storyboard</th>
+        <th scope="col" class="text-right">Passing %</th>
+        {%- for protocol in board.protocols %}
+        <th scope="col" class="text-right">{{ protocol | upcase | escape }}</th>
+        {%- endfor %}
+      </tr>
+    </thead>
+    {%- for area in board.areas %}
+    <tbody>
+      {%- include salesagent-storyboard-row.html label=area.label protocols=area.protocols area=true %}
+      {%- for storyboard in area.storyboards %}
+      {%- include salesagent-storyboard-row.html label=storyboard.storyboard_id protocols=storyboard.protocols %}
+      {%- endfor %}
+    </tbody>
+    {%- endfor %}
+  </table>
+</div>
+{%- else %}
+<p>The runner left no score for this CI run, so only the roadmap below is shown.</p>
+{%- endif %}
+
+<h3 id="salesagent-build-next">What to build next</h3>
+{%- assign roadmap = board.roadmap %}
+<p>
+  AdCP grades this agent on {{ roadmap.on_path }} storyboards. {{ roadmap.needs_controller }} of them need
+  <code>comply_test_controller</code>, which Sales Agent doesn't support yet.
+  {%- if board.measured %} In this CI run {{ roadmap.no_failures }} had no failures
+  {%- if roadmap.by_bundle > 0 %} ({{ roadmap.by_bundle }} on the runner's verdict for the whole storyboard){% endif %},
+  {{ roadmap.not_run }} had no step graded
+  {%- if roadmap.not_run > 0 %} (
+  {%- for row in roadmap.not_run_by_reason %}
+    {%- unless forloop.first %}, {% endunless %}{{ row.count }}
+    {%- case row.reason -%}
+      {%- when "not_in_run" %} not run
+      {%- when "not_selected" %} not selected
+      {%- when "several_reasons" %} skipped for several reasons
+      {%- else %} skipped as <code{% if row.description %} title="{{ row.description | escape }}"{% endif %}>{{ row.reason | escape }}</code>
+    {%- endcase -%}
+  {%- endfor -%}
+  ){% endif %},
+  {%- if roadmap.ungradable > 0 %} {{ roadmap.ungradable }} that need <code>comply_test_controller</code> were not in the run,{% endif %}
+  and {% if roadmap.failing == 0 %}none{% else %}{{ roadmap.failing }}{% endif %} failed a step.
+  {%- else %} This CI run left no runner record, so the other {{ roadmap.not_measured }} were not measured.
+  {%- endif %}
+  {%- if roadmap.liveness_measured %} {{ roadmap.scenario_live }} are graded by a BDD scenario that ran live in the same run.{% endif %}
+  {%- if roadmap.off_path > 0 %} This run also covered {{ roadmap.off_path }} other storyboards
+  {%- if roadmap.off_path_failing > 0 %}, {{ roadmap.off_path_failing }} of which failed a step{% endif %}.{% endif %}
+</p>
+{%- if board.ledger_disagreements.size > 0 %}
+<p>
+  The known-failures ledger and this run disagree on whether these fail:
+  {%- for storyboard in board.ledger_disagreements %} <code>{{ storyboard | escape }}</code>{% unless forloop.last %},{% endunless %}{% endfor %}.
+</p>
+{%- endif %}
+{%- assign listed = roadmap.build_next_failing | plus: roadmap.unsupported_on_path %}
+{%- if listed > 0 %}
+<div class="table-responsive" role="region" aria-labelledby="salesagent-build-next-caption" tabindex="0">
+  <table class="table table-bordered table-sm">
+    <caption id="salesagent-build-next-caption" style="caption-side: top;">Storyboards that failed in this run, then those that need a capability Sales Agent doesn't declare</caption>
+    <thead>
+      <tr>
+        <th scope="col">Storyboard</th>
+        <th scope="col">Why</th>
+        <th scope="col">Runner's message</th>
+        <th scope="col">Issues</th>
+      </tr>
+    </thead>
+    <tbody>
+      {%- for item in board.build_next %}
+      {%- if item.reason == "failing" or item.on_path %}
+      <tr>
+        <th scope="row" style="font-weight: normal;"><code>{% if item.storyboard %}{{ item.storyboard | escape }}{% else %}{{ item.storyboard_id | escape }}{% endif %}</code></th>
+        <td>{% if item.reason == "failing" %}{{ item.run_failed }} failed {% if item.run_failed == 1 %}step{% else %}steps{% endif %}{% else %}Capability not declared{% endif %}</td>
+        <td><small>{{ item.message | escape | newline_to_br }}</small></td>
+        <td>
+          {%- for issue in item.tracking_issues %}<a href="https://github.com/{{ board.repository }}/issues/{{ issue }}">#{{ issue }}</a>{% unless forloop.last %}, {% endunless %}{% endfor -%}
+        </td>
+      </tr>
+      {%- endif %}
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endif %}
+{%- if roadmap.unsupported_off_path > 0 %}
+<details>
+  <summary>{{ roadmap.unsupported_off_path }} other storyboards that need a capability Sales Agent doesn't declare</summary>
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm">
+      <thead>
+        <tr>
+          <th scope="col">Storyboard</th>
+          <th scope="col">Runner's message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for item in board.build_next %}
+        {%- if item.reason != "failing" and item.on_path == false %}
+        <tr>
+          <th scope="row" style="font-weight: normal;"><code>{{ item.storyboard_id | escape }}</code></th>
+          <td><small>{{ item.message | escape | newline_to_br }}</small></td>
+        </tr>
+        {%- endif %}
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{%- endif %}
+{%- if board.build_next.size == 0 %}
+<p>Nothing to list:{% if board.measured %} no storyboard failed in this run, and none was skipped for a capability Sales Agent doesn't declare.{% else %} this CI run left no runner record.{% endif %}</p>
+{%- endif %}
+
+<h3 id="salesagent-bdd-gaps">BDD gaps</h3>
+{%- assign gaps = board.bdd_gap_counts %}
+{%- if gaps.total > 0 %}
+<p>
+  No BDD scenario that ran live grades {{ gaps.total }} of the {{ roadmap.on_path }} storyboards
+  {%- assign gap_kinds = "untested_tracked,untested_untracked,claimed_not_live,claim_not_measured" | split: "," %}
+  {%- assign gap_sep = " (" %}
+  {%- for kind in gap_kinds %}
+    {%- if gaps[kind] > 0 %}{{ gap_sep }}{{ gaps[kind] }}
+      {%- case kind -%}
+        {%- when "untested_tracked" %} with no scenario, tracked by an issue
+        {%- when "untested_untracked" %} with no scenario or issue
+        {%- when "claimed_not_live" %} claimed by a scenario that did not run live
+        {%- when "claim_not_measured" %} claimed by a scenario whose run was not measured
+      {%- endcase -%}
+      {%- assign gap_sep = ", " %}
+    {%- endif %}
+  {%- endfor -%}
+  ). {{ gaps.requires_controller }} of them need <code>comply_test_controller</code>.
+</p>
+<details>
+  <summary>All {{ gaps.total }} storyboards with a BDD gap</summary>
+  <div class="table-responsive">
+    <table class="table table-bordered table-sm">
+      <thead>
+        <tr>
+          <th scope="col">Storyboard</th>
+          <th scope="col">Gap</th>
+          <th scope="col" class="text-right">Checks</th>
+          <th scope="col">Needs <code>comply_test_controller</code></th>
+          <th scope="col">Issues</th>
+        </tr>
+      </thead>
+      <tbody>
+        {%- for row in board.bdd_gaps %}
+        <tr>
+          <th scope="row" style="font-weight: normal;"><code>{{ row.storyboard | escape }}</code></th>
+          <td>
+            {%- case row.gap -%}
+              {%- when "untested_tracked" %}No scenario, tracked
+              {%- when "untested_untracked" %}No scenario or issue
+              {%- when "claimed_not_live" %}Scenario did not run live
+              {%- when "claim_not_measured" %}Scenario not measured
+            {%- endcase -%}
+          </td>
+          <td class="text-right">{{ row.checks }}</td>
+          <td>{% if row.requires_controller %}Yes{% else %}No{% endif %}</td>
+          <td>
+            {%- for issue in row.tracking_issues %}<a href="https://github.com/{{ board.repository }}/issues/{{ issue }}">#{{ issue }}</a>{% unless forloop.last %}, {% endunless %}{% endfor -%}
+          </td>
+        </tr>
+        {%- endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{%- else %}
+<p>None: a BDD scenario that ran live grades each of the {{ roadmap.on_path }} storyboards.</p>
+{%- endif %}
+{%- else -%}
+<p>Storyboard conformance results are not yet published.</p>
+{%- endif %}

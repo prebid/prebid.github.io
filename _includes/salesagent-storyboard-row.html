@@ -1,0 +1,28 @@
+{%- comment -%}
+  One row of the storyboard area table: include.label, and include.protocols
+  (protocol -> {passed, failed, skipped}, or null where the protocol has no
+  record). include.area marks an area's own row. Shaded by the share of steps
+  passing across protocols, with the same scale as the BDD table.
+{%- endcomment -%}
+{%- assign row_passed = 0 -%}
+{%- assign row_steps = 0 -%}
+{%- for protocol in board.protocols -%}
+  {%- assign counts = include.protocols[protocol] -%}
+  {%- if counts -%}
+    {%- assign row_passed = row_passed | plus: counts.passed -%}
+    {%- assign row_steps = row_steps | plus: counts.passed | plus: counts.failed | plus: counts.skipped -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- include salesagent-scoreboard-rating.html passing=row_passed scenarios=row_steps -%}
+<tr style="background-color: {{ rating_color }};">
+  {%- if include.area %}
+  <th scope="rowgroup">{{ include.label | escape }}</th>
+  {%- else %}
+  <th scope="row" style="font-weight: normal; padding-left: 1.5em;"><code>{{ include.label | escape }}</code></th>
+  {%- endif %}
+  <td class="text-right">{{ passing_percent }}%</td>
+  {%- for protocol in board.protocols %}
+  {%- assign counts = include.protocols[protocol] %}
+  <td class="text-right">{% if counts %}{{ counts.passed }} / {{ counts.failed }} / {{ counts.skipped }}{% else %}&mdash;{% endif %}</td>
+  {%- endfor %}
+</tr>
