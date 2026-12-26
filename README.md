@@ -93,6 +93,8 @@ Open the `Server address` URL in your browser, and you should see a locally runn
 
 The Sales Agent testing scoreboard uses a checked-in summary for local builds. Refresh it with `node .github/scripts/refresh-salesagent-scoreboard.js`. The Pages workflow refreshes the summary before each deployment and runs daily; it deploys the downloaded data without committing it to the repository.
 
+The Sales Agent guides under `/agents/salesagent/` are published from the latest [salesagent](https://github.com/prebid/salesagent) release and are not committed. Before `jekyll serve`, generate them with `node .github/scripts/refresh-salesagent-docs.js`; without them, the Sales Agent sidebar links return 404 locally. Netlify builds run the script from `_plugins/salesagent_docs.rb`. To publish another salesagent page, add it to `_data/salesagent_docs.yml` and to the Prebid Agents section of `_data/sidebar.yml`.
+
 <a name="checking-links"></a>
 
 ## Checking Links
@@ -123,6 +125,15 @@ The Downloads page is generated from [the Markdown bidder adapter docs](https://
 4. Once your adapter code is actually released, we merge the adapter docs PR, and the Downloads page is automagically updated with a checkbox to include your adapter.
 
 This means an adaptor is not available to download from Prebid.org as soon as the code gets merged into Prebid.js - it will be available after the next release (usually in a couple of weeks).
+
+### Pending release labels
+
+A reviewer labels docs PRs that wait for code "Pending PBJS Release", "Pending PBS Release", "Pending Prebid Mobile Release", "Pending Prebid Module Release" or "Pending Next Major Release". Every day, the [pending release check](.github/workflows/pending-release-check.yml) looks at the code PRs each one links to (in its description or comments, or code PRs that mention it):
+
+* When all of them are merged and in their repo's latest release, it adds the "Ready to merge: code released" label and comments with the releases. A docs maintainer then merges the PR; the pending label stays on it.
+* When only some have shipped (for example, PBS-Java released but PBS-Go not), a code PR was closed without being merged, or there is no link, it comments once and edits that comment if the linked PRs change.
+
+So please link the code PR(s) on the "Related code PR(s)" line of the PR description.
 
 <a name="thanks"></a>
 
