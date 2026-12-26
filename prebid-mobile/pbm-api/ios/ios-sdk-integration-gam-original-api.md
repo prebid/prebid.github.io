@@ -65,6 +65,23 @@ adUnit.activatePrebidImpressionTracker()
 
 After the invocation of `activatePrebidImpressionTracker(),` the Prebid SDK will start analyzing the View Hierarchy and track the viewability of the ad view. Once the ad view is viewable for the user for at least 1 pixel for 1 second, the SDK will track an impression event for the presented ad. The SDK will stop analyzing the View Hierarchy once the caller object of `activatePrebidImpressionTracker()` is destroyed. 
 
+### Winning bid details
+
+(requires SDK v3.5.0)
+
+The targeting keywords carry only the price bucket (`hb_pb`). To also read the exact price and other details of the bid whose targeting is attached to the ad object, call `fetchDemandBidInfo(adObject:completion:)` instead of `fetchDemand(adObject:completion:)`. It sets the same targeting keywords on `adObject` and passes a `BidInfo` to the completion:
+
+```swift
+adUnit.fetchDemandBidInfo(adObject: gamRequest) { [weak self] bidInfo in
+    if bidInfo.resultCode == .prebidDemandFetchSuccess, let price = bidInfo.price {
+        print("Prebid bid: \(price) \(bidInfo.currency ?? "")")
+    }
+    self?.gamBanner.load(gamRequest)
+}
+```
+
+See [BidInfo](/prebid-mobile/modules/rendering/ios-sdk-integration-pb.html#bidinfo) for the `price`, `currency`, `creativeId`, `adId`, and `requestId` properties.
+
 ## Further Reading
 
 - [Prebid Mobile Overview](/prebid-mobile/prebid-mobile.html)

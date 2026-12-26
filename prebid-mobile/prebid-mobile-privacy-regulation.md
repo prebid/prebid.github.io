@@ -65,7 +65,7 @@ To ensure proper monetization and relevant targeting, the SDK should be enabled 
 | consentRequired=undefined<br>(gdprApplies = undefined) | The SDK will read and pass IDFA/AAID info to server. | The SDK will **not** read and pass IDFA/AAID info to server. | The SDK will read and pass IDFA/AAID info to server. |
 
 {% capture codeNote %}
-  Publishers set the value of `gdprApplies` in `Targeting.shared.subjectToGDPR` and `purposeConsent` in `Targeting.shared.purposeConsents`.
+  Publishers set the value of `gdprApplies` in `Targeting.shared.subjectToGDPR` and `purposeConsent` in `Targeting.shared.purposeConsents` on iOS, or with `TargetingParams.setSubjectToGDPR()` and `TargetingParams.setPurposeConsents()` on Android. A value set this way overrides the CMP's value for that signal only. On Android before SDK 3.5.0, the publisher values were used for this decision only when both were set.
 
   {% endcapture %}
 
