@@ -551,6 +551,7 @@ The parameters of the `bidResponse` object are:
 | `meta`                   | Optional     | Object containing metadata about the bid                                                                                                                         |                                      |
 | `meta.networkId`         | Optional     | Bidder-specific Network/DSP Id               | `"1111"`             |
 | `meta.networkName`       | Optional     | Network/DSP Name               | `"NetworkN"`                |
+| `meta.seat`              | Optional     | The original OpenRTB `seatbid.seat` (buyer or exchange seat). Adapters built on `ortbConverter` set it automatically; Prebid Server bids take it from `ext.prebid.meta.seat`. | `"seat123"`                |
 | `meta.agencyId`          | Optional     | Bidder-specific Agency ID               | `"2222"`                          |
 | `meta.agencyName`        | Optional     | Agency Name     | `"Agency, Inc."`           |
 | `meta.advertiserId`      | Optional     | Bidder-specific Advertiser ID     | `"3333"`                         |

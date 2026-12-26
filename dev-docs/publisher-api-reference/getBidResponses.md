@@ -52,6 +52,7 @@ This function returns the bid responses at the given moment.
 | `meta.networkId` | String | (Optional) The id of the network | |
 | `meta.networkName` | String | (Optional) The name of the network | |
 | `meta.primaryCatId` | String | (Optional)  | |
+| `meta.seat` | String | (Optional) The original OpenRTB `seatbid.seat` (buyer or exchange seat) | |
 | `meta.secondaryCatIds` | String[] | (Optional)  | |
 
 <div class="panel-group" id="accordion" role="tablist" aria-multiselectable="true">
