@@ -118,6 +118,7 @@ Here's the list of the 'potentially restricted activities' that Prebid.js core c
 | `reportAnalytics` | An analytics adapter is being enabled through `pbjs.enableAnalytics`. Since Prebid.js 11.18, this is checked again whenever consent data changes. | Adapter remains disabled. Since Prebid.js 11.18, a blocked adapter is enabled if the check later passes, and an enabled adapter that no longer passes the check is disabled through its `disableAnalytics()` method. Adapters that don't implement `disableAnalytics()` stay enabled, and Prebid.js logs a warning. | None |
 | `syncUser` | A bid adapter wants to fetch a [user sync](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Configure-User-Syncing) | User sync is skipped | [`syncType`, `syncUrl`](#params-syncUser) |
 | `transmitEids` | A bid adapter or RTD submodule wants to access and/or transmit user IDs to their endpoint | User IDs are hidden from the component | [`configName`](#params-fetchBids) |
+| `transmitPageDetail` | A bid adapter, Prebid Server, or another component wants to access and/or transmit the full page URL, the referrer, and the fields that identify the page's content (such as its title). See [Page Detail](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail). | The page URL and the other URLs in `refererInfo` are replaced with the site's home page; the referrer, page keywords and content identifiers are removed | [`configName`](#params-fetchBids) |
 | `transmitPreciseGeo` | A bid adapter or RTD submodule wants to access and/or transmit precise geolocation data to their endpoint | Component is allowed only 2-digit precision for latitude and longitude | [`configName`](#params-fetchBids) |
 | `transmitTid` | A bid adapter or RTD submodule wants to access and/or transmit globally unique transaction IDs to their endpoint | Transaction IDs are hidden from the component | [`configName`](#params-fetchBids) |
 | `transmitUfpd` | A bid adapter or RTD submodule wants to access and/or transmit user FPD to their endpoint | User FPD is hidden from the component | [`configName`](#params-fetchBids) |
@@ -355,6 +356,28 @@ pbjs.setConfig({
     }
 })
 ```
+
+#### Withhold page detail on some pages
+
+The `transmitPageDetail` activity covers the full page URL, the referrer and the fields that identify the page's content, such as its title (see [Page Detail](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail) for what changes). This example withholds them from every component on pages under `/watch/`, except for one bidder:
+
+```javascript
+const isWatchPage = window.location.pathname.startsWith('/watch/');
+
+pbjs.setConfig({
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ componentType, componentName }) =>
+          isWatchPage && !(componentType === 'bidder' && componentName === 'trustedBidder'),
+        allow: false
+      }]
+    }
+  }
+})
+```
+
+To withhold page detail from every component on every page, use `pbjs.setConfig({ pageDetail: { reduce: true } })` instead.
 
 #### When there's a GPP CMP active, anonymize everything
 

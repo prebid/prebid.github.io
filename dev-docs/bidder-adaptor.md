@@ -426,6 +426,23 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `numIframes`: the number of iFrames.
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
+* `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, as distinct from `page`; it does not reflect the `pageUrl` setting. Use `page` for the page URL; `frameLocation` is only for adapters that need the frame's own URL.
+
+Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them. When the publisher denies the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) to your adapter (for example with [`pageDetail`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail)), these URLs are the site's home page and `ref` is null; don't try to recover the page URL in other ways.
+
+The page title, description and keywords are not part of the bid request. If your adapter sends them, read them with `getPageTitle`, `getPageDescription` and `getPageKeywords` from `libraries/fpdUtils/pageInfo.js`, passing your adapter's activity parameters, instead of reading `document.title` or meta tags:
+
+```javascript
+import { getPageTitle } from '../libraries/fpdUtils/pageInfo.js';
+import { activityParams } from '../src/activities/activityParams.js';
+import { MODULE_TYPE_BIDDER } from '../src/activities/modules.js';
+
+const title = getPageTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode));
+```
+
+They read the top window's document, falling back to the current one when the top is cross-origin, and return an empty string when nothing can be read or when the publisher denies `transmitPageDetail` to your adapter. For other meta tags, use `getPageDocument` and `getMeta` from `src/activities/pageDetail.js`.
+
+Outside of `buildRequests`, `getRefererInfo` from `src/refererDetection.js` returns the same `refererInfo` your adapter receives; it requires your adapter's activity parameters (`getRefererInfo(activityParams(MODULE_TYPE_BIDDER, BIDDER_CODE))`).
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
@@ -535,6 +552,7 @@ The parameters of the `bidResponse` object are:
 | `meta`                   | Optional     | Object containing metadata about the bid                                                                                                                         |                                      |
 | `meta.networkId`         | Optional     | Bidder-specific Network/DSP Id               | `"1111"`             |
 | `meta.networkName`       | Optional     | Network/DSP Name               | `"NetworkN"`                |
+| `meta.seat`              | Optional     | The original OpenRTB `seatbid.seat` (buyer or exchange seat). Adapters built on `ortbConverter` set it automatically; Prebid Server bids take it from `ext.prebid.meta.seat`. | `"seat123"`                |
 | `meta.agencyId`          | Optional     | Bidder-specific Agency ID               | `"2222"`                          |
 | `meta.agencyName`        | Optional     | Agency Name     | `"Agency, Inc."`           |
 | `meta.advertiserId`      | Optional     | Bidder-specific Advertiser ID     | `"3333"`                         |
@@ -548,7 +566,7 @@ The parameters of the `bidResponse` object are:
 | `meta.primaryCatId`      | Optional     | Primary [IAB category ID](https://www.iab.com/guidelines/iab-quality-assurance-guidelines-qag-taxonomy/)               |  `"IAB-111"`                         |
 | `meta.secondaryCatIds`   | Optional     | Array of secondary IAB category IDs      | `["IAB-222","IAB-333"]`       |
 | `meta.mediaType`         | Optional     | "banner", "native", or "video" - this should be set in scenarios where a bidder responds to a "banner" mediaType with a creative that's actually a video (e.g. outstream) or native. | `"native"`  |
-| `meta.deal`              | Optional     | Deal metadata for bids with a `dealId`, such as the deal type and priority. See [Deal metadata](#bidder-adaptor-deal-metadata). | `{ type: 1, priority: 10 }` |
+| `meta.deal`              | Optional     | Deal metadata for bids with a `dealId`, such as the deal type and priority. See [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html). | `{ type: 1, priority: 10 }` |
 | `eventtrackers`          | Optional     | Array of objects in the same format as [ORTB native section 5.8, "Event Tracker Response Object"](https://www.iab.com/wp-content/uploads/2018/03/OpenRTB-Native-Ads-Specification-Final-1.2.pdf) |  `[{event: 500, method: 1, url: "https://www.example.com/track"]}]` |
 | `eventtrackers[].event`   | Required     | Event type. Prebid.js will fire tracking pixels for `500` (bid won) and `1` (bid was rendered). |    `500`      |
 | `eventtrackers[].method` | Required     | Tracking method. Prebid.js only fires image pixels (`1`)                                        |    `1`        |
@@ -563,34 +581,7 @@ There's often a long lag time between making a PBJS adapter update and when most
 
 #### Deal metadata
 
-Since Prebid.js 11.43, a bid with a `dealId` can describe its deal in `meta.deal`. Adapters that use the [ORTB conversion library](https://github.com/prebid/Prebid.js/blob/master/libraries/ortbConverter/README.md), and bids from Prebid Server, get this automatically: the converter copies `seatbid[].bid[].ext.prebid.deal` from the OpenRTB response when the bid has a `dealid`, keeping only the fields below and only when they have the expected type. Other adapters can set `meta.deal` directly.
-
-{: .table .table-bordered .table-striped }
-| `meta.deal` field | ORTB `ext.prebid.deal` field | Type | Description |
-| --- | --- | --- | --- |
-| `type` | `type` | Integer | Deal type: `0` unknown, `1` sponsorship, `2` reservation, `3` non-reservation, `4` house. Always set; `0` when the ORTB value is missing or not an integer. |
-| `cpm` | `cpm` | Number, 0 or more | Unadjusted contractual or nominal deal CPM, in the bid's currency. |
-| `priorityAdjustedCpm` | `priority_adjusted_cpm` | Number, 0 or more | CPM-equivalent value the ad server ranks the deal at, after any adjustment to its price (for example for pacing or delivery), in the bid's currency. Named `pacingAdjustedCpm` / `pacing_adjusted_cpm` in Prebid.js 11.43. |
-| `onSchedule` | `on_schedule` | Number, 0 or more | Delivery relative to schedule. For example, `0.5` means half of the expected impressions have been served. |
-| `priority` | `priority` | Integer | Relative precedence among deals. Lower integers have higher priority. |
-| `source` | `source` | Non-empty string | Since Prebid.js 11.45. Who validated the deal metadata. Prebid Server is expected to set `"adserver"` on metadata from bidders listed in the request's `ext.prebid.as.apb`. Informational only: Prebid.js doesn't use it to decide whether to trust the metadata. |
-
-For example, this OpenRTB bid:
-
-```json
-{
-  "dealid": "deal-1",
-  "ext": {
-    "prebid": {
-      "deal": { "type": 2, "cpm": 5, "priority_adjusted_cpm": 6.5, "on_schedule": 0.8, "priority": 10 }
-    }
-  }
-}
-```
-
-results in `bid.meta.deal` of `{ type: 2, cpm: 5, priorityAdjustedCpm: 6.5, onSchedule: 0.8, priority: 10 }`.
-
-When the [Currency module](/dev-docs/modules/currency.html) converts a bid, it converts `meta.deal.cpm` and `meta.deal.priorityAdjustedCpm` at the same rate as the bid's `cpm`. Prebid.js only uses this metadata for ranking when the publisher trusts the adapter with [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids) (since Prebid.js 11.44).
+Since Prebid.js 11.43, a bid with a `dealId` can describe its deal in `meta.deal`: its type, a `priority` and a `priorityAdjustedCpm` that Prebid.js ranks the bid on when the publisher trusts the adapter with [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids). Adapters that use the [ORTB conversion library](https://github.com/prebid/Prebid.js/blob/master/libraries/ortbConverter/README.md) get it automatically from `seatbid[].bid[].ext.prebid.deal` in the endpoint's response; other adapters can set `meta.deal` directly. See [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html) for the fields, validation rules and examples.
 
 #### Resolve OpenRTB Macros in the Creatives
 
@@ -1225,7 +1216,6 @@ registerBidder(spec);
     * If you support first party data, you must document what exactly is supported and then you may set `fpd_supported: true`. No default value.
     * If you support any OpenRTB blocking parameters, you must document what exactly is supported and then you may set `ortb_blocking_supported` to 'true','partial', or 'false'. No default value. In order to set 'true', you must support: bcat, badv, battr, and bapp.
     * Let publishers know how you support multiformat requests -- those with more than one mediatype (e.g. both banner and video). Here are the options: will-bid-on-any, will-bid-on-one, will-not-bid
-    * If you support [privacy sandbox features](https://developers.google.com/privacy-sandbox) you can list them in the `privacy_sandbox` meta field. Allowed values are `paapi`, `topics`. Note that Prebid.js no longer supports either: PAAPI was removed in 11.0 and Topics in 11.26, so these values only describe Prebid Server or older Prebid.js versions.
     * If you're a member of Prebid.org, add `prebid_member: true`. Default is false.
     * Always add `sidebarType: 1`. This is required for docs.prebid.org site navigation.
 * Submit both the code and docs pull requests
@@ -1258,7 +1248,6 @@ pbs: true/false
 prebid_member: true/false
 multiformat_supported: will-bid-on-any, will-bid-on-one, will-not-bid
 ortb_blocking_supported: true/partial/false
-privacy_sandbox: no or comma separated list of `paapi`, `topics`
 sidebarType: 1
 ---
 ### Note

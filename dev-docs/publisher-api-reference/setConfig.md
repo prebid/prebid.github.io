@@ -195,6 +195,8 @@ pbjs = pbjs || {};
 pbjs.yield = false;
 ```
 
+`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not make auctions yield between bid adapter calls; for that, use [`auctionOptions.yield`](#auctionOptions-yield). With `viewabilityMeasurement` unset, `pbjs.yield = false` also changes its default to `'boundingBox'` (see [Auction Options](#setConfig-auctionOptions)). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
+
 ### Send All Bids
 
 <a name="setConfig-Send-All-Bids"></a>
@@ -412,6 +414,84 @@ Override the Prebid.js page referrer for some bidders.
 ```javascript
 pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 ```
+
+<a name="setConfig-Page-Detail"></a>
+
+### Page Detail
+
+Limit the page URL sent with bid requests to the site's home page, and remove the referrer, the page keywords and the fields that identify or describe the page's content, such as its title. This applies to every bid request, whatever the media types of its ad units, for client-side bidders and Prebid Server alike.
+
+```javascript
+pbjs.setConfig({
+  pageDetail: {
+    reduce: true
+  }
+});
+```
+
+{: .table .table-bordered .table-striped }
+| Param | Type | Description | Example |
+| --- | --- | --- | --- |
+| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL, and the GAM video tag (see below). | `true` |
+| gamVideo | Boolean | Optional, defaults to the value of `reduce`. Whether `pageDetail` denies `transmitPageDetail` to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`). Set it to `false` to keep the GAM video tag unchanged while `reduce` is `true`; set it to `true` without `reduce` to reduce only the GAM video tag. | `false` |
+
+`pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
+
+```javascript
+pbjs.setConfig({
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ componentName }) => ['bidderA', 'bidderB'].includes(componentName),
+        allow: false
+      }]
+    }
+  }
+});
+```
+
+`allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
+
+When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds. A `url` or `description_url` you supply yourself is not changed, but the `__page-url__` macro (which the IMA SDK expands to the full page URL) is replaced by the home page wherever it appears. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
+
+```javascript
+pbjs.setConfig({
+  pageDetail: { reduce: true },
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ component }) => component === 'prebid.gamAdServerVideo',
+        allow: true
+      }]
+    }
+  }
+});
+```
+
+In Prebid.js 11.57, `reduce: true` did not apply to the GAM video tag unless `gamVideo: true` was also set; this was fixed in 11.58.
+
+When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
+
+* The page URL (`ortb2.site.page`) is set to the site's home page: the origin of the URL with a trailing `/`, for example `https://example.com/`. The other page URLs Prebid gives the bidder are reduced the same way. The referrer (`ortb2.site.ref`), `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
+* In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
+* The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
+* The same applies to bidder-specific first party data set with `setBidderConfig`.
+* Bidders that read the page title, description or keywords through Prebid get them empty.
+
+The requests of components that are allowed `transmitPageDetail` are not changed.
+
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its ad unit data, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
+
+Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes the content id it adds to bid requests, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
+
+This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
+
+Bidders that require one of the removed fields may not bid on a reduced request. For example, the [JW Player bid adapter](/dev-docs/bidders/jwplayer.html) requires `site.content.url` and sends no request without it.
+
+Some things are not covered:
+
+* Bidders, analytics adapters and user syncs that read the page URL, referrer, title or meta tags directly from the page, instead of from what Prebid gives them, are not affected.
 
 <a name="setConfig-Price-Granularity"></a>
 
@@ -650,6 +730,7 @@ For descriptions of all the properties that control user syncs, see the table be
 | `syncsPerBidder` | Integer | Number of registered syncs allowed per adapter. Default: `5`. To allow all, set to `0`. |
 | `syncDelay`      | Integer | Delay in milliseconds for user syncing (both bid adapter user sync pixels and [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) ID providers) after the auction ends. Default: `3000`. Ignored by the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) if auctionDelay > 0. |
 | `auctionDelay`   | Integer | Delay in milliseconds of the auction to retrieve user ids via the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) before the auction starts. Continues auction once all IDs are retrieved or delay times out. Does not apply to bid adapter user sync pixels. Default: `500` (`0` before Prebid.js 9.0). |
+| `auctionDelayScheduling` | String | How the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) times the `auctionDelay` wait: with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page an ordinary timer may run late, giving ID providers more time to respond; with `"urgent"`, the auction can start closer to `auctionDelay`, so fewer IDs may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.58 and later. |
 | `enableOverride` | Boolean | Enable/disable publisher to trigger user syncs by calling `pbjs.triggerUserSyncs()`. Default: `false`. |
 | `aliasSyncEnabled` | Boolean | Enable/disable registered syncs for aliased adapters. Default: `false`. |
 | `usePoliteSync` | Boolean | Fire user syncs as low-priority background work. Image syncs are sent with `fetch` (`no-cors`, `credentials: 'include'`, `keepalive`), falling back to an image pixel; iframe syncs are inserted the same way as before, but in a background task. Background tasks use `scheduler.postTask` with `background` priority where available, otherwise `requestIdleCallback` with a 2 second timeout, otherwise they run immediately. Filtering, limits and delays are unchanged. Default: `false`. Since Prebid.js 11.14. |
@@ -909,7 +990,8 @@ The targeting key names and the associated prefix value filtered by `allowTarget
 | ADOMAIN | `hb_adomain` | no | Set to bid.meta.advertiserDomains[0]. Use cases: report on VAST errors, set floors on certain buyers, monitor volume from a buyer, track down bad creatives. |
 | ACAT | `hb_acat` | no | Set to bid.meta.primaryCatId. Optional category targeting key that can be sent to ad servers that stores the value of the Primary IAB category ID if present. Use cases: category exclusion with an ad server order or programmatic direct deal on another ad slot (good for contextual targeting and/or brand safety/suitability). |
 | CRID | `hb_crid` | no | Set to bid.creativeId. Use cases: report on VAST errors, track down bad creatives. |
-| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP or seat |
+| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP |
+| SEAT | `hb_seat` | no | Set to bid.meta.seat, the original OpenRTB `seatbid.seat` (buyer or exchange seat). |
 | title | `hb_native_title` | yes | |
 | body | `hb_native_body` | yes | |
 | body2 | `hb_native_body2` | yes | |
@@ -1603,7 +1685,7 @@ pbjs.setConfig({
 });
 ```
 
-Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back as before.
+Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back.
 `auctionOptions.yield` is independent of [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html), which controls yielding while processing the command queue.
 
 {: .alert.alert-warning :}
@@ -1661,6 +1743,7 @@ The controls publishers have over the RTD modules:
 | Field | Required? | Type | Description |
 | --- | --- | --- | --- |
 | realTimeData.auctionDelay | no | integer | Defines the maximum amount of time, in milliseconds, the header bidding auction will be delayed while waiting for the RTD modules flagged with `waitForIt`. The default is 0 ms delay, which means that RTD modules need to obtain their data when the page initializes. |
+| realTimeData.auctionDelayScheduling | no | string | Schedules the `auctionDelay` timeout with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page, an ordinary timer may run late, giving RTD modules more time to respond. With `"urgent"`, the auction can start closer to the configured delay, so less real-time data may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.61 and later. See also `userSync.auctionDelayScheduling` for the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html). |
 | realTimeData.dataProviders | yes | array of objects | The RTD modules to enable, in the order they are called. A module that is included in the build but not listed here does not run. |
 | realTimeData.dataProviders[].name | yes | string | Name of the RTD module, as given on its documentation page. |
 | realTimeData.dataProviders[].waitForIt | no | boolean | Setting this value to true flags this RTD module as "important" enough to wait the full auction delay period. Once all such RTD modules have returned, the auction will proceed even if there are other RTD modules that have not yet responded. The default is `false`. |
