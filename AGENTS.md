@@ -72,7 +72,8 @@ body only needs what the front matter can't say.
 - **Bid params table** in the standard format (see the [worked example](#worked-example-a-minimal-bidder-page)).
   Parameter names, types and required/optional scope match the adapter's validation (for Prebid.js,
   `isBidRequestValid`; for Prebid Server, the bidder's JSON schema). A parameter that becomes required is a
-  breaking change and belongs in a major release.
+  breaking change and generally belongs in a major release. An exception for a module with no users needs
+  independent reviewer validation; the module maintainer's assertion alone is not enough.
 - **Headings start at `##`.** The layout renders the title as the page's `h1`, and markdownlint counts the
   front-matter `title` as the `h1`, so `###` as the first heading fails CI.
 - **Short body.** Typical sections: a note on registration or setup, Bid Params, and only where relevant
