@@ -20,8 +20,6 @@ sidebarType: 1
 
 ## Overview
 
-The Camino bidder adapter supports display and video advertising through Prebid.js and Prebid Server.
-
 Setup and approval are required before using the adapter. To get started, please contact <publishers@camino-labs.com>.
 
 ## Bid Params
