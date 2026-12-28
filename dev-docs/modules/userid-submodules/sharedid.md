@@ -34,6 +34,7 @@ In addition to the parameters documented above in the Basic Configuration sectio
 | params.pixelUrl | Optional | String | For publisher server support only. Where to call out to for a server cookie -- see [Prebid Identity](/identity/sharedid.html) for more information. | `/wp-json/pubcid/v1/extend/` |
 | params.pixelConsent | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries the page's consent data, so the endpoint can decide on storage with the same consent as Prebid.js. See [Sending consent to the pixelUrl endpoint](#sending-consent-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
 | params.pixelCookieDomain | Optional | Boolean | For publisher server support only. If true, the `pixelUrl` request also carries `cookie_domain`, the domain Prebid.js writes the ID cookie on, so the endpoint can set its cookie on the same domain. See [Sending the cookie domain to the pixelUrl endpoint](#sending-the-cookie-domain-to-the-pixelurl-endpoint). Default is false. Since Prebid.js 11.52. | `true` |
+| params.copyOptOutToCookie | Optional | Boolean | Copy a localStorage-only [opt-out](#user-opt-out) to a cookie for a first-party endpoint. Defaults to false. | `false` |
 | params.extend | Optional | Boolean | If true, the expiration time of the stored IDs will be refreshed during each page load.  Default is false. | `false` |
 | storage | Required | Object | The publisher must specify some kind of local storage in which to store the results of the call to get the user ID. This can be either cookie or HTML5 storage. | |
 | storage.expires | Integer | Required | How long the user ID information will be stored. | `365` |
@@ -80,15 +81,13 @@ Without `pixelCookieDomain`, the request is unchanged.
 
 SharedID turns itself off when a `_pubcid_optout` cookie or localStorage item is present (any non-empty value). It then provides no ID and never calls `pixelUrl`.
 
-Since Prebid.js 11.58, it also makes the opt-out last and reach a first-party SharedID endpoint, without any network request:
+SharedID deletes the stored ID (`storage.name`) and its companion entries (`_cst`, `_last` and, for HTML5 storage, `_exp`). If another tab opts out, the next `refreshUserIds()` clears the ID held by the open page.
 
-- If the opt-out is only in localStorage, it writes the `_pubcid_optout` cookie too (value `1`, 365 days, `SameSite=Lax`, on the same domain as the ID cookie). A `pixelUrl` endpoint can't read localStorage, but sees the cookie on its next request and can delete its own copies of the ID, including HttpOnly ones.
-- It deletes the stored ID (`storage.name`) and the User ID module's companion entries (`_cst`, `_last`, and `_exp` for html5).
-- If the opt-out appears while a page is open, for example set from another tab, the next `refreshUserIds()` on that page drops the ID it already held.
+By default, a localStorage opt-out stays in localStorage. Set `params.copyOptOutToCookie` to `true` if a first-party endpoint also needs to see it. SharedID then writes a missing `_pubcid_optout` cookie (value `1`, 365 days, `SameSite=Lax`, same domain as the ID cookie). It leaves an existing cookie and its expiration unchanged. The endpoint sees the cookie on its next request and can delete its own copies of the ID, including HttpOnly cookies. SharedID sends no extra request.
 
-Both go through Prebid.js storage controls: if writing the cookie isn't allowed (for example by [activity controls](/dev-docs/activity-controls.html)), it's skipped and logged. Once the cookie is set and the ID is gone, later page views write nothing.
+Prebid.js storage controls apply. If [activity controls](/dev-docs/activity-controls.html) block the cookie write, SharedID skips it and logs the result. The localStorage opt-out still applies.
 
-To undo an opt-out, remove both the cookie and the localStorage item.
+When a user opts back in, clear `_pubcid_optout` from each location where it exists. If you enabled cookie copying, clearing localStorage alone leaves the cookie in effect.
 
 ## SharedID Examples
 
