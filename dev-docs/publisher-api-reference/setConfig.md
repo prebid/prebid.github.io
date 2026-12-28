@@ -502,9 +502,9 @@ Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is
 * Scripts that Prebid.js loads for the component.
 * Since Prebid.js 11.61, pixels and HTML that modules add through Prebid's pixel helpers (`triggerPixel`, `politeTriggerPixel` and `insertHtmlIntoIframe`), such as win notifications and viewability trackers. When a module doesn't say which component it is firing them for, they follow the decision for the `prebid.pixel` component, which `pageDetail.reduce` denies like every other.
 
-Bid requests still carry the site's origin (`site.domain`, and the home page in `site.page`), and CORS requests carry the `Origin` header. Image and iframe user syncs and script loads carry neither, so their endpoints receive no page origin at all.
+Suppressing `Referer` does not hide the site from every endpoint. OpenRTB bid requests can still carry `site.domain` and the reduced `site.page`. Cross-origin CORS requests send an `Origin` header. Ordinary non-CORS image, iframe and script GETs carry neither those OpenRTB fields nor an `Origin` header. A module can still include site information in its request URL.
 
-Everything else follows the page's own Referrer-Policy: for example, pixels, iframes and HTML that modules create themselves without Prebid's helpers, and the creative. To keep the page URL out of those as well, set a page-level policy, for example a `Referrer-Policy: strict-origin` response header or `<meta name="referrer" content="strict-origin">`.
+Requests made outside Prebid's helpers, including those from creatives, follow the page's referrer policy unless they set their own. Use a page-level `Referrer-Policy: strict-origin` to omit paths and query strings, or `Referrer-Policy: no-referrer` to suppress the header entirely.
 
 In ES5 builds of Prebid.js, the `fetch` polyfill ignores the referrer policy, so requests sent through the `ajax`, `fetch` and `sendBeacon` helpers follow the page's Referrer-Policy.
 
