@@ -35,6 +35,8 @@ The `NativeAdConfiguration` class provides an ability to set *assets*, *event tr
 
 The event tracker object specifies the kinds of events the bidder can request to be tracked in the bid response, and which types of tracking are available for each event type.
 
+> **Note:** On Android, native ads rendered by the app fire only image-pixel trackers (`Image`, ID 1) for the `Impression` and `MRC50` events, once the ad view has been at least 50% visible for 1 second. JavaScript trackers (`JS`, ID 2) aren't executed, and other events aren't tracked, so request only the `Image` method for impression events. Support for JavaScript trackers is tracked in [prebid-mobile-android#603](https://github.com/prebid/prebid-mobile-android/issues/603).
+
 ### Event Trackers Properties
 
 {: .table .table-bordered .table-striped }

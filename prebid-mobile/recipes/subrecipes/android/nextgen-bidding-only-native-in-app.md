@@ -85,9 +85,9 @@ private fun addNativeAssets(adUnit: NativeAdUnit?) {
     adUnit?.addAsset(cta)
 
     // ADD NATIVE EVENT TRACKERS
+    // Image pixels only: in-app native ads don't execute JS trackers.
     val methods = ArrayList<EVENT_TRACKING_METHOD>()
     methods.add(EVENT_TRACKING_METHOD.IMAGE)
-    methods.add(EVENT_TRACKING_METHOD.JS)
     try {
         val tracker = NativeEventTracker(NativeEventTracker.EVENT_TYPE.IMPRESSION, methods)
         adUnit?.addEventTracker(tracker)

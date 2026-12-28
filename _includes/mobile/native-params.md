@@ -8,7 +8,9 @@ The array of requested asset objects. Prebid SDK supports all kinds of assets ac
 #### eventtrackers
 {:.no_toc}
 
-The array of requested native trackers. Prebid SDK supports inly `image` trackers according to the [IAB spec](https://iabtechlab.com/wp-content/uploads/2016/07/OpenRTB-Native-Ads-Specification-Final-1.2.pdf).
+The array of requested native trackers, according to the [IAB spec](https://iabtechlab.com/wp-content/uploads/2016/07/OpenRTB-Native-Ads-Specification-Final-1.2.pdf). For in-app native ads, which the app renders itself, Prebid SDK supports only `image` trackers (`method: 1`). JavaScript trackers (`method: 2`) aren't executed, so request only the `image` method. Otherwise a bidder may return a JavaScript tracker as its only impression tracker, and that impression won't be counted.
+
+For native ads rendered in a web view by the Prebid Universal Creative, the trackers are fired by the creative, not by the SDK.
 
 #### version
 {:.no_toc}

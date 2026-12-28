@@ -317,12 +317,14 @@ nativeAdUnit.addAsset(cta)
 
 The bid request for mative ads may have a descrition of expected event trackers. The full spec for the Native template you can find in the [Native Ad Specification from IAB](https://www.iab.com/wp-content/uploads/2018/03/OpenRTB-Native-Ads-Specification-Final-1.2.pdf). 
 
+Prebid SDK fires only image-pixel trackers for in-app native ads, so request only the `IMAGE` method. JavaScript trackers aren't executed.
+
 The example of creating the event trackers array:
 
 ```kotlin
+// Image pixels only: in-app native ads don't execute JS trackers.
 val methods: ArrayList<NativeEventTracker.EVENT_TRACKING_METHOD> = ArrayList()
 methods.add(NativeEventTracker.EVENT_TRACKING_METHOD.IMAGE)
-methods.add(NativeEventTracker.EVENT_TRACKING_METHOD.JS)
 try {
     val tracker = NativeEventTracker(NativeEventTracker.EVENT_TYPE.IMPRESSION, methods)
     nativeAdUnit.addEventTracker(tracker)
