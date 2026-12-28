@@ -34,7 +34,8 @@ The adapter uses the fixed HTTPS endpoint
 
 Requests send a JSON body with `Content-Type: text/plain`. The publisher
 integration key is sent in `ext.lina.publisherId`. Responses use JSON.
-Configure LINA SSP CORS to allow the page origin.
+For credentialed requests, LINA SSP CORS must allow the specific page origin
+and return `Access-Control-Allow-Credentials: true`.
 
 ### Bid Params
 
@@ -281,7 +282,9 @@ signals alone does not declare production support for a privacy framework;
 confirm the deployed service's supported scope with LINA before enabling traffic
 that requires it. LINA does not currently declare a GVL ID or TCF-EU support.
 
-The adapter does not access cookies or local storage itself and does not
+The adapter requests browser credentials on bid requests. An existing SSP cookie
+may be sent, subject to Prebid activity controls and browser cookie policies.
+The adapter does not directly access cookies or local storage and does not
 register user sync pixels or iframes. It does not explicitly map Prebid User ID
 module values and does not declare support for User ID providers.
 

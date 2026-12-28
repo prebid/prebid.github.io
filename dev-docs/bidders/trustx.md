@@ -7,6 +7,8 @@ pbs: true
 biddercode: trustx
 media_types: banner, video
 multiformat_supported: will-bid-on-any
+tcfeu_supported: true
+gvl_id: 1624
 usp_supported: true
 schain_supported: true
 floors_supported: true
@@ -16,28 +18,28 @@ fpd_supported: true
 sidebarType: 1
 ---
 
-### Table of Contents
+## Table of Contents
 
 - [Table of Contents](#table-of-contents)
 - [Bid Params](#bid-params)
 - [First Party Data](#first-party-data)
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
 | Name           | Scope     | Description                                                                                              | Example                                   | Type      |
 |----------------|-----------|----------------------------------------------------------------------------------------------------------|-------------------------------------------|-----------|
-| `uid`          | required* | Represents the TRUSTX bidder system Ad Slot ID. Alternative to `secid`.                                 | `42`                                      | `integer` |
-| `secid`        | required* | Alternative to `uid`. Represents the TRUSTX bidder system Ad Slot ID.                                     | `42`                                      | `integer` |
+| `uid`          | required* | Represents the TRUSTX bidder system Ad Slot ID. Alternative to `secid`.                                  | `42`                                      | `integer` |
+| `secid`        | required* | Alternative to `uid`. Represents the TRUSTX bidder system Ad Slot ID.                                    | `42`                                      | `integer` |
 | `bidFloor`     | optional  | Floor of the impression opportunity. If present in the request overrides XML info.                       | `0.8`                                     | `float`   |
 | `currency`     | optional  | Currency for bid floor. Defaults to `USD`.                                                               | `USD`                                     | `string`  |
-| `test`         | optional  | Enable test mode to receive test creatives without real Ad Slots.                                     | `true`                                    | `boolean` |
+| `test`         | optional  | Enable test mode to receive test creatives without real Ad Slots.                                        | `true`                                    | `boolean` |
 
 \* Either `uid` or `secid` is required (one of them must be provided).
 
 **Note:** The adapter also supports Prebid's Floor Module via `getFloor()` function.
 
-### First Party Data
+## First Party Data
 
 Publishers should use the `ortb2` method of setting [First Party Data](https://docs.prebid.org/features/firstPartyData.html).
 

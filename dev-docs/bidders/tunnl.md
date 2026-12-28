@@ -20,7 +20,7 @@ prebid_member: false
 ortb_blocking_supported: true
 privacy_sandbox: no
 endpoint_compression: true
-pbjs: false
+pbjs: true
 pbs: true
 pbs_app_supported: true
 sidebarType: 1
@@ -28,8 +28,7 @@ sidebarType: 1
 
 ## Before You Begin
 
-Tunnl is available through Prebid Server. For questions or setup help, contact
-<prebid@tunnl.com>.
+For questions or setup help, contact <prebid@tunnl.com>.
 
 Tunnl issues you a sid, and it is required on every ad unit. See
 [Bid Params](#bid-params) before you go live.
@@ -57,8 +56,9 @@ your CMP.
 Note:
 
 * sid will be issued by Tunnl. Contact <prebid@tunnl.com> to get one.
-* Use the same sid on every ad unit. The adapter sends one call per bid
-  request, under the sid of the first impression.
+* Use the same sid on every ad unit. The Prebid Server adapter sends one call
+  per bid request, under the sid of the first impression. The Prebid.js adapter
+  sends one call per distinct sid.
 
 ## Multi-format Ad Units
 

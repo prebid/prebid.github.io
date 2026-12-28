@@ -69,7 +69,7 @@ For step-by-step instructions on using some of the other ad servers, see the fol
 
 This is Prebid used as a complete bidding library: the decision layer on the page. The ad server takes part in the Prebid auction as a demand source, through its Prebid.js bid adapter or Prebid Server bidder. It returns its eligible campaigns as bids, Prebid chooses the winner across all demand, and the page renders it, for example with `pbjs.getBestBids()` and [`pbjs.renderAd`](/dev-docs/publisher-api-reference/renderAd.html). No price-bucket line items are needed. See the [ad server first example page](https://github.com/prebid/Prebid.js/blob/master/integrationExamples/adserver_first/basic_adserver_first.html) in the Prebid.js repository.
 
-For Prebid to rank the ad server's campaigns correctly against other demand, the ad server should send deal metadata with its bids (`seatbid[].bid[].ext.prebid.deal` in OpenRTB responses, which Prebid.js exposes as `bid.meta.deal`), and the publisher should trust it. Since Prebid.js 11.44:
+For Prebid to rank the ad server's campaigns correctly against other demand, the ad server should send deal metadata with its bids (`seatbid[].bid[].ext.prebid.deal` in OpenRTB responses, which Prebid.js exposes as `bid.meta.deal`), and the publisher should trust it. [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html) is the reference for the ad server's developers, with request and response examples. Since Prebid.js 11.44:
 
 - **Opt in:** set [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids) for the ad server's adapter, or list it in `s2sConfig.allowPriorityBids` when it runs through Prebid Server. Deal metadata from other bidders is ignored.
 - **Priority-adjusted CPM:** for most reservation campaigns, the ad server only needs to send a `priorityAdjustedCpm`: the value it would rank the campaign at, for example raised when the campaign is behind on delivery. The campaign then competes with programmatic demand on that value, while the bid's reported price stays the same.
@@ -91,3 +91,4 @@ If the ad server decides: [Send All Bids vs Top Price](/adops/send-all-vs-top-pr
 - [Key Values for Ad Ops](/adops/key-values.html)
 - [Prebid Universal Creative](/overview/prebid-universal-creative.html)
 - [Deals in Prebid](/adops/deals.html)
+- [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html)
