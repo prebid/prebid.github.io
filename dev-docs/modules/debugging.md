@@ -171,12 +171,15 @@ Since Prebid.js 11.26, when the debugging module is installed it also validates 
 
 ## Request capacity check
 
-While debugging is enabled, the debugging module also checks the protocol each bidder's endpoint, and each Prebid Server instance's endpoint, answered over, using the browser's resource timing (`nextHopProtocol`). It compares it with `alwaysHasCapacity`, which exempts a bidder (or, as `s2sConfig.alwaysHasCapacity`, a Prebid Server instance) from the [`maxRequestsPerOrigin`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Max-Requests-Per-Origin) throttle:
+{: .alert.alert-info :}
+This check requires a build that includes [Prebid.js #16612](https://github.com/prebid/Prebid.js/pull/16612). Releases through 11.62.0 do not include it. The debugging module loaded on demand uses the version of Prebid.js on the page.
 
-- If the flag is set but the endpoint answered over HTTP/1.x, it logs a warning: browsers limit HTTP/1.x connections per origin and queue the rest, so the flag should not be set.
-- If the endpoint answered over HTTP/2 or HTTP/3 and the flag is not set, it logs an info message suggesting the flag.
+With debugging enabled, the module compares each bidder's and Prebid Server instance's network protocol (`nextHopProtocol` in Resource Timing) with its capacity flag. A bidder's `alwaysHasCapacity` or a Prebid Server instance's `s2sConfig.alwaysHasCapacity` exempts it from the [`maxRequestsPerOrigin`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Max-Requests-Per-Origin) limit.
 
-Each bidder or Prebid Server instance is reported at most once per page. When the protocol is unknown nothing is logged: cross-origin endpoints report an empty protocol unless they send a `Timing-Allow-Origin` header, and a full resource timing buffer drops entries.
+- For HTTP/1.x with the flag set, a warning recommends removing the flag because the browser limits concurrent connections per origin.
+- For HTTP/2 or HTTP/3 without the flag, an info message suggests enabling it.
+
+The module reports each bidder or Prebid Server instance at most once per page. It logs nothing for an unknown protocol. This can happen when a cross-origin endpoint omits `Timing-Allow-Origin` or the resource timing buffer is full.
 
 ## Examples
 
