@@ -430,7 +430,7 @@ Referrer information should be passed to your endpoint in contexts where the ori
 
 Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them. When the publisher denies the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) to your adapter (for example with [`pageDetail`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail)), these URLs are the site's home page and `ref` is null; don't try to recover the page URL in other ways.
 
-The page title, description and keywords are not part of the bid request. If your adapter sends them, read them with `getPageTitle`, `getPageDescription` and `getPageKeywords` from `libraries/fpdUtils/pageInfo.js`, passing your adapter's activity parameters, instead of reading `document.title` or meta tags:
+The page title and description are not part of the bid request. If your adapter sends them, read them with `getPageTitle` and `getPageDescription` from `libraries/fpdUtils/pageInfo.js`, passing your adapter's activity parameters, instead of reading `document.title` or meta tags. Page keywords are in the request, in `ortb2.site.keywords`; send those rather than reading the `keywords` meta tag, so that the publisher's first party data settings apply.
 
 ```javascript
 import { getPageTitle, getPageDescription } from '../libraries/fpdUtils/pageInfo.js';
@@ -442,7 +442,7 @@ const title = getPageTitle(params);
 const description = getPageDescription(params);
 ```
 
-They read the top window's document, falling back to the current one when the top window is cross-origin. `getPageTitle` uses the `og:title` meta tag when the page has no title, and `getPageDescription` uses `og:description` when the page has no `description` meta tag. They return an empty string when nothing can be read or when the publisher denies `transmitPageDetail` to your adapter.
+These helpers read the top window's document, falling back to the current one when the top window is cross-origin. `getPageTitle` uses the `og:title` meta tag when the page has no title, and `getPageDescription` uses `og:description` when the page has no `description` meta tag. They return an empty string when nothing can be read or when the publisher denies `transmitPageDetail` to your adapter.
 
 For other meta tags and page detail, use `getPageDocument` from `src/activities/pageDetail.js`. It returns the document to read from, or `null` when the document can't be read or the publisher denies `transmitPageDetail` to your adapter; `getMeta` and `getTitle` from the same file read from it:
 
