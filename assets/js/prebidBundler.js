@@ -10,9 +10,9 @@
  * Exposes `window.prebidBundler`:
  *  - `getVersions()` resolves to `{versions: [...]}`, newest first: the 20 highest releases plus the 20 most recently
  *    published, which is what the bundler service at js-download.prebid.org keeps built;
- *  - `download({version, modules})` resolves to `{source, disclosures}`: the bundle's source code and its storage
+ *  - `download({version, modules})` resolves to `{source, disclosures, missing}`: the bundle's source code and its storage
  *    disclosure summary, in the format of the `<bundle>_disclosures.json` file that `gulp build` generates (null if
- *    the metadata could not be retrieved).
+ *    the metadata could not be retrieved), and the requested modules unavailable in this release.
  */
 (function () {
     var CDN_BASE = 'https://cdn.jsdelivr.net/npm/prebid.js@';
@@ -187,7 +187,7 @@
 
     /**
      * Validate a `{version, modules}` request and work out what goes in its bundle: resolves to
-     * `{version, pkg, modules, chunks, checksums, hasMetadata}`, where `modules` includes any parent modules that were
+     * `{version, pkg, modules, missing, chunks, checksums, hasMetadata}`, where `modules` includes any parent modules that were
      * added and `chunks` are all the chunk files to concatenate.
      */
     function resolveBundle(request) {
@@ -215,7 +215,6 @@
             var dependencies = results[1];
             var parentModules = results[2].parentModules;
             var checksums = results[3];
-            modules = addParentModules(modules, parentModules);
             var available = checksums || dependencies;
             // Leave out modules the release doesn't have, and report them, instead of failing the whole download:
             // the docs can list a module (or a stale alias page) that a given release doesn't include.
@@ -225,9 +224,14 @@
                     return !checksums.hasOwnProperty(module + '.js');
                 });
                 modules = modules.filter(function (module) {
-                    return missing.indexOf(module) === -1;
+                    return checksums.hasOwnProperty(module + '.js');
                 });
+                if (modules.length === 0) {
+                    throw new Error('None of the selected modules are available in Prebid.js ' + version + ': ' + missing.join(', '));
+                }
             }
+            // An auto-added parent cannot make a missing submodule a valid selection.
+            modules = addParentModules(modules, parentModules);
             function hasMetadata(module) {
                 return available.hasOwnProperty(module + METADATA_SUFFIX);
             }

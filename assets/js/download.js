@@ -126,6 +126,7 @@
                 );
             }
         }, function (e) {
+            $('#download-button').html('<i class="glyphicon glyphicon-download-alt"></i> Download Prebid.js').removeClass('disabled');
             console.log(e);
             alert("Ran into an issue: " + e.message);
         });

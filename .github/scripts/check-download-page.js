@@ -50,23 +50,34 @@ async function waitForFile(dir, pattern, deadline) {
       () => [...document.querySelectorAll('#version_selector option')].some(o => /^\d+\.\d+\.\d+$/.test(o.value)),
       { timeout: 120000 });
 
-    const selection = await page.evaluate(() => {
+    const version = await page.evaluate(() => {
       const version = [...document.querySelectorAll('#version_selector option')]
         .map(o => o.value).find(v => /^\d+\.\d+\.\d+$/.test(v));
-      $('.selectpicker').val(version).trigger('change');
+      const selector = document.getElementById('version_selector');
+      selector.value = version;
+      selector.dispatchEvent(new Event('change', { bubbles: true }));
+      return version;
+    });
+    // The checklist still represents the previous release while the version lookup is pending.
+    await page.waitForFunction(() => {
+      const button = document.getElementById('download-button');
+      const status = document.getElementById('module-filter-status');
+      return button && !button.disabled && (!status || !status.textContent.startsWith('Checking'));
+    }, { timeout: 30000 });
+    const modules = await page.evaluate(() => {
       const boxes = [...document.querySelectorAll('input.module-check-box')];
       boxes.forEach(box => { box.checked = true; });
-      return { version, modules: boxes.length };
+      return boxes.length;
     });
-    summary(`### Download page check\n\nPage: ${PAGE}\n\nVersion: ${selection.version}, modules selected: ${selection.modules}\n`);
-    if (selection.modules < 100) failures.push(`Only ${selection.modules} module checkboxes on the page`);
+    summary(`### Download page check\n\nPage: ${PAGE}\n\nVersion: ${version}, modules selected: ${modules}\n`);
+    if (modules < 100) failures.push(`Only ${modules} module checkboxes on the page`);
 
     const started = Date.now();
     await page.click('#download-button');
     const deadline = started + TIMEOUT_MS;
-    const bundlePath = await waitForFile(dir, new RegExp(`^prebid${selection.version.replace(/\./g, '\\.')}\\.js$`), deadline);
+    const bundlePath = await waitForFile(dir, new RegExp(`^prebid${version.replace(/\./g, '\\.')}\\.js$`), deadline);
     if (!bundlePath) {
-      failures.push(`No prebid${selection.version}.js was downloaded within ${TIMEOUT_MS / 60000} minutes`);
+      failures.push(`No prebid${version}.js was downloaded within ${TIMEOUT_MS / 60000} minutes`);
     } else {
       const source = fs.readFileSync(bundlePath, 'utf8');
       summary(`Bundle: ${path.basename(bundlePath)}, ${(source.length / 1048576).toFixed(2)} MB in ${Math.round((Date.now() - started) / 1000)} s\n`);
@@ -75,6 +86,7 @@ async function waitForFile(dir, pattern, deadline) {
       const config = await waitForFile(dir, /^prebid-config\.json$/, Date.now() + 30000);
       if (config) {
         const modules = JSON.parse(fs.readFileSync(config, 'utf8')).modules || [];
+        if (!Array.isArray(modules) || modules.length === 0) failures.push('No modules in prebid-config.json');
         summary(`Modules in prebid-config.json: ${modules.length}\n`);
       } else {
         failures.push('prebid-config.json was not downloaded');
