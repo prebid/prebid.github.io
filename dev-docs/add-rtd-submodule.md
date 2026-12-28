@@ -84,7 +84,7 @@ RTD provider for Example.com. Contact prebid@example.com for information.
 
 ### Step 2: Build the Module
 
-Now create a javascript file under `modules` with the name of the module suffixed with 'RtdProvider', e.g., `exRtdProvider.js`
+Create a TypeScript or JavaScript file under `modules` with the name of the module suffixed with `RtdProvider`, e.g., `exRtdProvider.ts`. New modules and parameter changes must export parameter types: define them in TypeScript, or import them into JavaScript from an adjacent `.d.ts` file. Add the provider's configuration to `ProviderConfig` in `modules/rtdModule/spec.ts`.
 
 #### The Sub-Module object
 
@@ -195,11 +195,7 @@ This is the function that will allow RTD sub-modules to modify the AdUnit object
     3. config: the sub-module's config params provided by the publisher
     4. userConsent object (see above)
     5. timeout: the time, in milliseconds, RTD-core waits for sub-modules flagged with `waitForIt`; 0 when the auction is not delayed
-2. Your sub-module may update the reqBidsConfigObj and hit the callback. To inject data into the bid requests, you should follow one of these conventions:
-    1. Recommended: use one of these [First Party Data](/features/firstPartyData.html) conventions:
-        1. For AdUnit-specific first party data, set AdUnit.ortb2Imp.ext.data.ATTRIBUTES
-        2. For global first party data, including bidder-specific data, modify the `reqBidsConfigObj` as shown [below](#reqBidsConfigObj)
-    2. Not recommended: Place your data in bidRequest.rtd.RTDPROVIDERCODE.ATTRIBUTES and then get individual adapters to specifically read that location. Note that this method won't pass data to Prebid Server adapters.
+2. Your sub-module may update `reqBidsConfigObj` and call the callback. Add [first-party data](/features/firstPartyData.html) under your own namespace in the appropriate OpenRTB `site` or `user` fields, or in `AdUnit.ortb2Imp.ext.data` for ad-unit-specific data. Do not overwrite values set by the publisher or another provider. Use `ortb2Fragments` as shown [below](#reqBidsConfigObj) rather than the legacy `bidRequest.rtd` location, which is not passed to Prebid Server adapters.
 
 <a id="reqBidsConfigObj"></a>
 
@@ -222,28 +218,23 @@ at the time `requestBids` is called, and RTD submodules that wish to modify it a
 **Code Example**
 
 ```javascript
-/** @type {RtdSubmodule} */
+import { submodule } from '../src/hook.js';
+
 export const subModuleObj = {
-  name: 'ExampleRTDModule2',
-  init: init,
+  name: 'exampleRtd',
+  init() { return true; },
   getBidRequestData: alterBidRequests
 };
 
-function init(config, userConsent) {
-  // do init stuff
-  if (initfailed) return false;
-  return true;
-}
-
-function alterBidRequests(reqBidsConfigObj, callback, config, userConsent) {
-  // do stuff
-  // put data in adUnits' ortb2Imp:
-  reqBidsConfigObj.adUnits.forEach((adUnit) => mergeDeep(adUnit, {ortb2Imp: {ext: myCustomData}}));
-  // or in global first party data:
-  mergeDeep(reqBidsConfigObj.ortb2Fragments.global, myCustomData);
-  // or in bidder-specific first party data:
-  config.bidders.forEach((bidderCode) => mergeDeep(reqBidsConfigObj.ortb2Fragments.bidder, {[bidderCode]: myCustomData}));
-  callback();
+function alterBidRequests(reqBidsConfigObj, callback) {
+  try {
+    const site = reqBidsConfigObj.ortb2Fragments.global.site ??= {};
+    const ext = site.ext ??= {};
+    const data = ext.data ??= {};
+    data.exampleRtd ??= { category: 'example' };
+  } finally {
+    callback();
+  }
 }
 
 submodule('realTimeData', subModuleObj);

@@ -424,7 +424,8 @@ Limit the page URL sent with bid requests to the site's home page, and remove th
 ```javascript
 pbjs.setConfig({
   pageDetail: {
-    reduce: true
+    reduce: true,
+    gamVideo: true // the default when reduce is true
   }
 });
 ```
@@ -452,7 +453,7 @@ pbjs.setConfig({
 
 `allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
-When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds. A `url` or `description_url` you supply yourself is not changed. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
+When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds, and replaces the IMA `__page-url__` macro with the home page in every parameter. A `url` you pass in `params`, or a `description_url` you pass in `params` or in the ad tag `url`, is otherwise kept as given. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
 
 ```javascript
 pbjs.setConfig({
@@ -468,22 +469,21 @@ pbjs.setConfig({
 });
 ```
 
-In Prebid.js 11.57, `reduce: true` did not apply to the GAM video tag unless `gamVideo: true` was also set; this was fixed in 11.58.
-
 When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
-* The page URL (`ortb2.site.page`) is set to the site's home page: the origin of the URL with a trailing `/`, for example `https://example.com/`. The other page URLs Prebid gives the bidder are reduced the same way. The referrer (`ortb2.site.ref`), `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* The page URL (`ortb2.site.page`) is set to the site's home page: the origin of the URL with a trailing `/`, for example `https://example.com/`. The referrer (`ortb2.site.ref`), `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* In `bidderRequest.refererInfo`, `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, and `ref` is set to `null`.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
-* The same applies to bidder-specific first party data set with `setBidderConfig`.
-* Bidders that read the page title, description or keywords through Prebid get them empty.
+* The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
+* Bid adapters that read the page title, description or other meta tags through Prebid get them empty.
 
-The requests of components that are allowed `transmitPageDetail` are not changed.
+The requests of components that are allowed `transmitPageDetail` are not changed. `getRefererInfo`, which takes the activity parameters of the component that calls it, reduces the `refererInfo` it returns in the same way.
 
-With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its ad unit data, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its bid request objects, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
 
-Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes the content id it adds to bid requests, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
+Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
 
 This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
 
@@ -491,7 +491,7 @@ Bidders that require one of the removed fields may not bid on a reduced request.
 
 Some things are not covered:
 
-* Bidders, analytics adapters and user syncs that read the page URL, referrer, title or meta tags directly from the page, instead of from what Prebid gives them, are not affected.
+* Bidders, analytics adapters and user syncs that read the page URL, referrer, title or meta tags directly from the page (for example `window.location`, `document.referrer` or `document.title`), instead of from what Prebid gives them, are not affected.
 
 #### Referer header
 
@@ -500,10 +500,11 @@ Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is
 * Requests the component sends through Prebid's `ajax`, `fetch` and `sendBeacon` helpers, such as bid requests and analytics beacons.
 * The bidder's image and iframe user syncs that Prebid.js fires, including the ones that Prebid Server's `cookie_sync` response asks for. Those syncs also get `no-referrer` when Prebid Server is denied `transmitPageDetail`, since they redirect back to it.
 * Scripts that Prebid.js loads for the component.
+* Since Prebid.js 11.61, pixels and HTML that modules add through Prebid's pixel helpers (`triggerPixel`, `politeTriggerPixel` and `insertHtmlIntoIframe`), such as win notifications and viewability trackers. When a module doesn't say which component it is firing them for, they follow the decision for the `prebid.pixel` component, which `pageDetail.reduce` denies like every other.
 
 Bid requests still carry the site's origin (`site.domain`, and the home page in `site.page`), and CORS requests carry the `Origin` header. Image and iframe user syncs and script loads carry neither, so their endpoints receive no page origin at all.
 
-Everything else follows the page's own Referrer-Policy: for example, pixels, iframes and HTML that modules create themselves (such as win notifications and viewability trackers), and the creative. To keep the page URL out of those as well, set a page-level policy, for example a `Referrer-Policy: strict-origin` response header or `<meta name="referrer" content="strict-origin">`.
+Everything else follows the page's own Referrer-Policy: for example, pixels, iframes and HTML that modules create themselves without Prebid's helpers, and the creative. To keep the page URL out of those as well, set a page-level policy, for example a `Referrer-Policy: strict-origin` response header or `<meta name="referrer" content="strict-origin">`.
 
 In ES5 builds of Prebid.js, the `fetch` polyfill ignores the referrer policy, so requests sent through the `ajax`, `fetch` and `sendBeacon` helpers follow the page's Referrer-Policy.
 
@@ -1004,7 +1005,8 @@ The targeting key names and the associated prefix value filtered by `allowTarget
 | ADOMAIN | `hb_adomain` | no | Set to bid.meta.advertiserDomains[0]. Use cases: report on VAST errors, set floors on certain buyers, monitor volume from a buyer, track down bad creatives. |
 | ACAT | `hb_acat` | no | Set to bid.meta.primaryCatId. Optional category targeting key that can be sent to ad servers that stores the value of the Primary IAB category ID if present. Use cases: category exclusion with an ad server order or programmatic direct deal on another ad slot (good for contextual targeting and/or brand safety/suitability). |
 | CRID | `hb_crid` | no | Set to bid.creativeId. Use cases: report on VAST errors, track down bad creatives. |
-| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP or seat |
+| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP |
+| SEAT | `hb_seat` | no | Set to bid.meta.seat, the original OpenRTB `seatbid.seat` (buyer or exchange seat). |
 | title | `hb_native_title` | yes | |
 | body | `hb_native_body` | yes | |
 | body2 | `hb_native_body2` | yes | |
