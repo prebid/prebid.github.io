@@ -29,6 +29,7 @@ Then configure the teadsId in your `userSync` configuration.
 | name | Required | String | `"teadsId"` | `"teadsId"` |
 | params | Required | Object | Details for Teads initialization. | |
 | params.pubId | Required | Number | Teads Publisher Id provided by Teads | 1234 |
+| storage.serverSet | Optional | Boolean | Set to `true` only when a first-party server re-sets the `_tfpvi` cookie on your site's host, for example to give it a longer expiry than browsers allow cookies written from script. The module then doesn't write `_tfpvi` again when it already holds the ID Teads returns, so the server's expiry stands; a new or changed ID is written as usual, and the cookie is still deleted when Teads returns no ID. The User ID module then keeps no copy of its own (and removes one stored earlier), so the module still asks Teads on every page view. When `storage` is set, the User ID module also requires `storage.name` (use a name the module doesn't store itself, such as `"teadsId"`) and `storage.type`. | `true` |
 
 Replace the `pubId` value by your Publisher Teads Id that you will find in TODO
 
@@ -54,3 +55,10 @@ This will add a `userId.teadsId` property to all bidRequests. This will be read 
   teadsId: '2e3a00de-3800-11ed-a261-0242ac120002'
 }
 ```
+
+## Teads ID storage
+
+The module stores the ID itself in the `_tfpvi` cookie, host-only, for 365 days, and rewrites it whenever Teads returns an ID.
+
+{: .alert.alert-warning :}
+Only enable `storage.serverSet` if a first-party server renews `_tfpvi`. Without it, the module rewrites the cookie on every page view, which restarts Safari's 7-day limit on cookies written from script; with it, an unchanged cookie keeps the expiry it was last given.
