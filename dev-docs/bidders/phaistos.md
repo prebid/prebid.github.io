@@ -80,7 +80,8 @@ var adUnits = [
         bids: [{
             bidder: 'phaistos',
             params: {
-                id: 42551, // try this on a page hosted on localhost
+                id: 42551,
+                accountId: 'test-account'
             }
         }]
     },
@@ -100,7 +101,8 @@ var adUnits = [
         bids: [{
             bidder: 'phaistos',
             params: {
-                id: 42552, // try this on a page hosted on localhost
+                id: 42552,
+                accountId: 'test-account'
             }
         }]
     }
