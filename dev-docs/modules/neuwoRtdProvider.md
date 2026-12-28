@@ -118,7 +118,7 @@ The enrichment share is the share of requests the server puts in the enriched gr
 
 ## The `neuwo_rtd_group` Key
 
-The module sets the ad server targeting key `neuwo_rtd_group` on every ad unit of an auction, with the group of the answer that served the auction: `enriched` or `baseline`. An auction whose call failed, or whose answer arrived after Prebid.js stopped waiting for it, gets `none`, so its ad units do not keep the group of an earlier auction. If you pass your own `auctionId` to `requestBids` and set `enableCache: false`, give overlapping auctions different ids: the module keeps one group per auction id. `pbjs.setTargetingForGPTAsync()` applies the key; wrappers that set GPT targeting themselves can read it with `pbjs.getAdserverTargetingForAdUnitCode()`. The group is not added to bid requests.
+The module sets the ad server targeting key `neuwo_rtd_group` on every ad unit of an auction, with the group of the answer that served the auction: `enriched` or `baseline`. An auction whose call failed, or whose answer arrived after Prebid.js stopped waiting for it, gets `none`, so its ad units do not keep the group of an earlier auction. If you pass your own `auctionId` to `requestBids` and set `enableCache: false`, give overlapping auctions different ids: the module keeps one group per auction id. While comparing the groups, keep `useBidCache` off (its default): with it on, a cached bid from an earlier auction can win a later auction that has another group. `pbjs.setTargetingForGPTAsync()` applies the key; wrappers that set GPT targeting themselves can read it with `pbjs.getAdserverTargetingForAdUnitCode()`. The group is not added to bid requests.
 
 To report revenue per group in Google Ad Manager:
 
