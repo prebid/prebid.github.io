@@ -434,7 +434,7 @@ pbjs.setConfig({
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
 | reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL, and the GAM video tag (see below). | `true` |
-| gamVideo | Boolean | Optional, defaults to the value of `reduce`. Whether `pageDetail` denies `transmitPageDetail` to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`). Set it to `false` to keep the GAM video tag unchanged while `reduce` is `true`; set it to `true` without `reduce` to reduce only the GAM video tag. | `false` |
+| gamVideo | Boolean | Since Prebid.js 11.58. Optional, defaults to the value of `reduce`. Whether `pageDetail` denies `transmitPageDetail` to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`). Set it to `false` to keep the GAM video tag unchanged while `reduce` is `true`; set it to `true` without `reduce` to reduce only the GAM video tag. | `false` |
 
 `pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
 
@@ -453,7 +453,11 @@ pbjs.setConfig({
 
 `allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
-When `transmitPageDetail` is denied to the GAM video module, the module uses the home page for the `url` and `description_url` parameters of the GAM video ad tag it builds, and replaces the IMA `__page-url__` macro with the home page in every parameter. A `url` you pass in `params`, or a `description_url` you pass in `params` or in the ad tag `url`, is otherwise kept as given. Like any other component, you can also allow or deny it to the GAM video module with an `allowActivities` rule; such a rule takes priority over `gamVideo`:
+When the GAM video module is denied `transmitPageDetail`, it uses the home page for the `url` and `description_url` values it generates. Since Prebid.js 11.61, it also replaces the IMA `__page-url__` macro with the home page in every query parameter.
+
+Check any URLs you supply yourself. An explicit page URL in `params` can still disclose the full path. If you pass both an ad tag URL and a nonempty `params` object, put any intended `url` and `description_url` overrides in `params`. Through 11.62.0, generated values can replace those in the ad tag's query string.
+
+An `allowActivities` rule for the GAM video module takes priority over `gamVideo`. To allow the module while reducing page detail for other components, use the following configuration.
 
 ```javascript
 pbjs.setConfig({
