@@ -425,7 +425,7 @@ Limit the page URL sent with bid requests to the site's home page, and remove th
 pbjs.setConfig({
   pageDetail: {
     reduce: true,
-    gamVideo: true
+    gamVideo: true // the default when reduce is true
   }
 });
 ```
@@ -433,8 +433,8 @@ pbjs.setConfig({
 {: .table .table-bordered .table-striped }
 | Param | Type | Description | Example |
 | --- | --- | --- | --- |
-| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL. | `true` |
-| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageDetail` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
+| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL, and the GAM video tag (see below). | `true` |
+| gamVideo | Boolean | Since Prebid.js 11.58. Optional, defaults to the value of `reduce`. Whether `pageDetail` denies `transmitPageDetail` to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`). Set it to `false` to keep the GAM video tag unchanged while `reduce` is `true`; set it to `true` without `reduce` to reduce only the GAM video tag. | `false` |
 
 `pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
 
@@ -453,17 +453,37 @@ pbjs.setConfig({
 
 `allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
 
+When the GAM video module is denied `transmitPageDetail`, it uses the home page for the `url` and `description_url` values it generates. Since Prebid.js 11.61, it also replaces the IMA `__page-url__` macro with the home page in every query parameter.
+
+Check any URLs you supply yourself. An explicit page URL in `params` can still disclose the full path. If you pass both an ad tag URL and a nonempty `params` object, put any intended `url` and `description_url` overrides in `params`. Through 11.62.0, generated values can replace those in the ad tag's query string.
+
+An `allowActivities` rule for the GAM video module takes priority over `gamVideo`. To allow the module while reducing page detail for other components, use the following configuration.
+
+```javascript
+pbjs.setConfig({
+  pageDetail: { reduce: true },
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ component }) => component === 'prebid.gamAdServerVideo',
+        allow: true
+      }]
+    }
+  }
+});
+```
+
 When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
 
-* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, which is the origin of the URL with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
-* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* The page URL (`ortb2.site.page`) is set to the site's home page: the origin of the URL with a trailing `/`, for example `https://example.com/`. The referrer (`ortb2.site.ref`), `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* In `bidderRequest.refererInfo`, `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, and `ref` is set to `null`.
 * In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
 * In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
 * The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
 * The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
-* Bid adapters that send the page title read it through Prebid, which gives them an empty title.
+* Bid adapters that read the page title, description or other meta tags through Prebid get them empty.
 
-The requests of components that are allowed `transmitPageDetail`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+The requests of components that are allowed `transmitPageDetail` are not changed. `getRefererInfo`, which takes the activity parameters of the component that calls it, reduces the `refererInfo` it returns in the same way.
 
 With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its bid request objects, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
 
@@ -475,9 +495,22 @@ Bidders that require one of the removed fields may not bid on a reduced request.
 
 Some things are not covered:
 
-* Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
-* Bid adapters that read the page title or meta tags from the document themselves are not affected.
-* User syncs and analytics adapters that read the page URL themselves are not affected.
+* Bidders, analytics adapters and user syncs that read the page URL, referrer, title or meta tags directly from the page (for example `window.location`, `document.referrer` or `document.title`), instead of from what Prebid gives them, are not affected.
+
+#### Referer header
+
+Since Prebid.js 11.58, the requests that Prebid.js makes for a component that is denied `transmitPageDetail` use the referrer policy `no-referrer`, so the browser sends no `Referer` header with them, whatever the page's own Referrer-Policy. This covers:
+
+* Requests the component sends through Prebid's `ajax`, `fetch` and `sendBeacon` helpers, such as bid requests and analytics beacons.
+* The bidder's image and iframe user syncs that Prebid.js fires, including the ones that Prebid Server's `cookie_sync` response asks for. Those syncs also get `no-referrer` when Prebid Server is denied `transmitPageDetail`, since they redirect back to it.
+* Scripts that Prebid.js loads for the component.
+* Since Prebid.js 11.61, pixels and HTML that modules add through Prebid's pixel helpers (`triggerPixel`, `politeTriggerPixel` and `insertHtmlIntoIframe`), such as win notifications and viewability trackers. When a module doesn't say which component it is firing them for, they follow the decision for the `prebid.pixel` component, which `pageDetail.reduce` denies like every other.
+
+Suppressing `Referer` does not hide the site from every endpoint. OpenRTB bid requests can still carry `site.domain` and the reduced `site.page`. Cross-origin CORS requests send an `Origin` header. Ordinary non-CORS image, iframe and script GETs carry neither those OpenRTB fields nor an `Origin` header. A module can still include site information in its request URL.
+
+Requests made outside Prebid's helpers, including those from creatives, follow the page's referrer policy unless they set their own. Use a page-level `Referrer-Policy: strict-origin` to omit paths and query strings, or `Referrer-Policy: no-referrer` to suppress the header entirely.
+
+In ES5 builds of Prebid.js, the `fetch` polyfill ignores the referrer policy, so requests sent through the `ajax`, `fetch` and `sendBeacon` helpers follow the page's Referrer-Policy.
 
 <a name="setConfig-Price-Granularity"></a>
 
