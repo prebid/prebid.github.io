@@ -65,6 +65,8 @@ adUnit?.fetchDemand { bidInfo ->
 }
 ```
 
+#### BidInfo
+
 The `BidInfo` provides the following properties:
 
 - `resultCode` - the object of type `ResultCode` describing the status of the bid response.
@@ -75,6 +77,13 @@ The `BidInfo` provides the following properties:
   - **EVENT_WIN** - this bid was chosen by the ad server as the one to display. This is the main metric for banner and native. This returns the OpenRTB `seatbid.bid.ext.prebid.events.win` field. (requires SDK v2.1.6)
   - **EVENT_IMP** - the ad creative for this bid was actually displayed. This is often the main metric for video ads. This returns the OpenRTB `seatbid.bid.ext.prebid.events.imp` field. (requires SDK v2.1.6)
 - `isTopBidFiltered()` - `true` when [`setFilterOutUncachedBids()`](/prebid-mobile/pbm-api/android/pbm-targeting-android.html#setfilteroutuncachedbids) dropped the bid Prebid Server chose as the winner and a lower-priced cached bid took its place. The result code stays `SUCCESS`. (requires SDK v3.4.0)
+- `getPrice()` - `Double`, the exact net price (`seatbid.bid.price`) of the winning bid. `null` when there is no winning bid, which doesn't mean a zero price. (requires SDK v3.5.0)
+- `getCurrency()` - `String`, the bid response's `cur`, as sent. `null` when the response omits it or there is no winning bid. The SDK doesn't substitute the OpenRTB default `USD`. (requires SDK v3.5.0)
+- `getCreativeId()` - `String`, the winning bid's `crid`. (requires SDK v3.5.0)
+- `getAdId()` - `String`, the winning bid's `adid`. (requires SDK v3.5.0)
+- `getRequestId()` - `String`, the bid response `id`, a UUID the SDK generates for each bid request. It's set for a `SUCCESS` result, even without a winning bid, and `null` for any other result, including `NO_BIDS` and `NO_CACHED_BIDS`. (requires SDK v3.5.0)
+
+The winning bid is the bid whose targeting keywords are returned. When `isTopBidFiltered()` is `true`, `getPrice()`, `getCurrency()`, `getCreativeId()`, and `getAdId()` describe the cached bid that took its place.
 
 Code sample to extract the events:
 
@@ -143,6 +152,24 @@ bannerView.videoPlacementType = VideoPlacementType.IN_BANNER
 ```
 
 Once the formats are set with `setAdUnitFormats()`, `setVideoPlacementType()` keeps them and only sets the placement type. A null or empty set is ignored, and the current value is kept. Auto-refresh waits while a video creative is playing.
+
+To set video parameters such as MIME types, protocols, or duration, call `setVideoParameters()` (requires SDK v3.5.0). The fields you set override the SDK's video defaults, and the other fields keep them:
+
+```kotlin
+val videoParameters = VideoParameters(listOf("video/mp4"))
+videoParameters.protocols = listOf(Signals.Protocols.VAST_2_0)
+videoParameters.maxDuration = 30
+bannerView.setVideoParameters(videoParameters)
+```
+
+Video creatives start with sound and show the sound button unless you call `setIsMuted(true)` or `setIsSoundButtonVisible(false)` (requires SDK v3.5.0). A server-side `ismuted` overrides `setIsMuted()` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
+
+#### Creative Size
+{:.no_toc}
+
+(requires SDK v3.5.0)
+
+To fit the ad slot to the displayed creative, for example when the banner requests several sizes with `addAdditionalSizes()`, read `bannerView.getCreativeSize()` in `onAdLoaded()`. It returns the winning bid's declared size (`w` and `h`) in dp. It returns `0x0` when the bid has no size and `null` when nothing is displayed.
 
 #### Interstitials
 

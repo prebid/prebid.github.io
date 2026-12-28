@@ -21,11 +21,7 @@ First, a little bit of setup is needed.
 
 ### Integrate Event Handlers
 
-Prebid SDK provides rendering integration into the GMA SDK setup with the [app events](https://developers.google.com/ad-manager/mobile-ads-sdk/ios/banner#app_events) mechanism. To integrate Prebid Event Handlers into your app, add the following line to your Podfile:
-
-```pod
-pod 'PrebidMobileGAMEventHandlers'
-```
+Prebid SDK provides rendering integration into the GMA SDK setup with the [app events](https://developers.google.com/ad-manager/mobile-ads-sdk/ios/banner#app_events) mechanism. To integrate Prebid Event Handlers into your app, add the `Prebid Mobile SDK Adapters` package (`https://github.com/prebid/prebid-mobile-ios-adapters.git`) with Swift Package Manager and link the `PrebidMobileGAMEventHandlers` module to your app target. See [SDK Integration](/prebid-mobile/pbm-api/ios/code-integration-ios.html#swift-package-manager-spm).
 
 ### Event Handlers Initialization
 
@@ -106,6 +102,8 @@ banner.adFormats = [.banner, .video]
 ```
 
 `BannerView` renders `.banner` and `.video` only. An empty set, or a set with any other format such as `.native`, is ignored with a warning, and the current value is kept. Auto-refresh waits while a video creative is playing.
+
+Video creatives start with sound unless you set `isMuted = true`, and show no sound button unless you set `isSoundButtonVisible = true` (requires SDK v3.5.0). A server-side `ismuted` overrides `isMuted` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
 
 {: .alert.alert-warning :}
 Starting from PrebidMobile `3.4.0`, the `adFormat` property is deprecated and will be removed in a future major release. Use `adFormats` instead.
@@ -198,10 +196,14 @@ Wait for the Prebid Server to return an ad and show it to the user in any suitab
 ```swift
 // MARK: InterstitialAdUnitDelegate
     
-func interstitialDidReceiveAd(_ interstitial: InterstitialAdUnit) {
+func interstitialDidReceiveAd(_ interstitial: InterstitialRenderingAdUnit) {
     // Now the ad is ready for display
 }
 ```
+
+To know when the ad is on screen, implement `interstitialDidDisplayAd(_:)` (requires SDK v3.5.0). It's called once per `show(from:)`, after the ad is presented, and not when GAM renders the ad. `interstitialWillPresentAd(_:)` is called before the presentation, so it's also called when the presentation fails.
+
+Starting from SDK v3.5.0, `interstitialDidDismissAd(_:)` and `rewardedAdDidDismissAd(_:)` are also called when GAM renders the ad and the user closes it, and the ad unit can load and show the next ad. If GAM fails to present its ad, the SDK logs the error and calls the dismiss method, because the will-present method has already been called.
 
 #### Migrating interstitials from a Bidding-Only integration
 
@@ -297,6 +299,8 @@ func rewardedAdDidReceiveAd(_ rewardedAd: RewardedAdUnit) {
     // Now the ad is ready for display
 }
 ```
+
+To know when the ad is on screen, implement `rewardedAdDidDisplayAd(_:)` (requires SDK v3.5.0). It's called once per `show(from:)`, after the ad is presented, and not when GAM renders the ad. `rewardedAdWillPresentAd(_:)` is called before the presentation, so it's also called when the presentation fails.
 
 ###### Step 4: Handle the reward
 {:.no_toc}

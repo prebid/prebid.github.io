@@ -132,6 +132,24 @@ bannerView.videoPlacementType = VideoPlacementType.IN_BANNER
 
 Once the formats are set with `setAdUnitFormats()`, `setVideoPlacementType()` keeps them and only sets the placement type. A null or empty set is ignored, and the current value is kept. Auto-refresh waits while a video creative is playing.
 
+To set video parameters such as MIME types, protocols, or duration, call `setVideoParameters()` (requires SDK v3.5.0). The fields you set override the SDK's video defaults, and the other fields keep them:
+
+```kotlin
+val videoParameters = VideoParameters(listOf("video/mp4"))
+videoParameters.protocols = listOf(Signals.Protocols.VAST_2_0)
+videoParameters.maxDuration = 30
+bannerView.setVideoParameters(videoParameters)
+```
+
+Video creatives start with sound and show the sound button unless you call `setIsMuted(true)` or `setIsSoundButtonVisible(false)` (requires SDK v3.5.0). A server-side `ismuted` overrides `setIsMuted()` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
+
+#### Creative Size
+{:.no_toc}
+
+(requires SDK v3.5.0)
+
+To fit the ad slot to the displayed creative, for example when the banner requests several sizes with `addAdditionalSizes()`, read `bannerView.getCreativeSize()` in `onAdLoaded()`. It returns the declared size in dp of the creative on screen: the winning bid's `w` and `h`, or the size the event handler reports when the ad server wins. It returns `0x0` when a creative is displayed but its size is unknown, for example a GAM fluid ad, and `null` when nothing is displayed.
+
 #### Migrating banners from a Bidding-Only integration
 
 GAM setup:

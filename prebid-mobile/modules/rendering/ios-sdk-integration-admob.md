@@ -17,11 +17,7 @@ sidebarType: 2
 
 ## Setup
 
-Prebid SDK is integrated into AdMob setup thru custom adapters. To integrate Prebid Adapters into your app, add the following line to your Podfile:
-
-```pod
-pod 'PrebidMobileAdMobAdapters'
-```
+Prebid SDK is integrated into AdMob setup thru custom adapters. To integrate Prebid Adapters into your app, add the `Prebid Mobile SDK Adapters` package (`https://github.com/prebid/prebid-mobile-ios-adapters.git`) with Swift Package Manager and link the `PrebidMobileAdMobAdapters` module to your app target. See [SDK Integration](/prebid-mobile/pbm-api/ios/code-integration-ios.html#swift-package-manager-spm).
 
 ### Initialization
 
@@ -119,6 +115,8 @@ adUnit.adFormats = [.banner, .video]
 ```
 
 Only `.banner` and `.video` are supported. An empty set, or a set with any other format, is ignored with a warning. Auto-refresh waits while a Prebid video creative is playing. The `adFormat` property is deprecated; use `adFormats` instead.
+
+Prebid-rendered video creatives start with sound unless you set `isMuted = true`, and show no sound button unless you set `isSoundButtonVisible = true` (requires SDK v3.5.0). A server-side `ismuted` overrides `isMuted` for that ad. See [Ad Experience Controls](/prebid-mobile/modules/rendering/combined-ad-experience-controls.html#application-muted).
 
 #### Step 4: Make bid request
 {:.no_toc}
@@ -504,6 +502,10 @@ The `fetchDemand` method makes a bid request to Prebid server and provides a res
 {:.no_toc}
 
 Now just load a native ad from AdMob according to the [AdMob instructions](https://developers.google.com/admob/ios/native/start).
+
+## Bid Information
+
+{% include mobile/mediation-fetch-demand-ios.md %}
 
 ## Additional Ad Unit Configuration
 

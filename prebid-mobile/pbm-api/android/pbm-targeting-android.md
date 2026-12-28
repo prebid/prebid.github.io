@@ -100,11 +100,32 @@ Parameters:
 
 #### setTimeoutMillis()
 
-The Prebid SDK timeout. When this number of milliseconds passes, the Prebid SDK returns control to the ad server SDK to fetch an ad without Prebid bids. See the initialization page for [Android](/prebid-mobile/pbm-api/android/code-integration-android.html).
+The Prebid SDK timeout. When this number of milliseconds passes, the Prebid SDK returns control to the ad server SDK to fetch an ad without Prebid bids. Starting from SDK v3.5.0, a bid request that hasn't finished after its connect and read timeouts plus one second is reported as `TIMEOUT`. See the initialization page for [Android](/prebid-mobile/pbm-api/android/code-integration-android.html#timeout).
 
 #### setShareGeoLocation()
 
 If this flag is true AND the app collects the user’s geographical location data, Prebid Mobile will send the user’s lat/long geographical location data to the Prebid Server. The default is false.
+
+#### setGeoCountryFormat()
+
+(requires SDK v3.5.0)
+
+Sets the format of the `device.geo.country` value the SDK detects from the device.
+
+Signature:
+
+```java
+public static void setGeoCountryFormat(@Nullable GeoCountryFormat format)
+```
+
+Parameters:
+
+{: .table .table-bordered .table-striped }
+| Parameter | Scope | Type | Description | Example |
+| --- | --- | --- | --- | --- |
+| format | optional | GeoCountryFormat | `ALPHA2` (ISO 3166-1 alpha-2, for example `US`) or `ALPHA3` (ISO 3166-1 alpha-3, for example `USA`, as OpenRTB requires). `null` restores the default. Default is `ALPHA2`, planned to change to `ALPHA3` in SDK 4.0. | `GeoCountryFormat.ALPHA3` |
+
+Related function: getGeoCountryFormat()
 
 #### setIncludeWinnersFlag()
 
@@ -449,6 +470,8 @@ There are two ways to provide information on user consent to the Prebid SDK:
 
 {: .alert.alert-warning :}
 The Prebid SDK prioritizes values set explicitly through the API over those stored by the CMP.  If the publisher provides TCF data both ways, the values set through the API will be sent to the PBS, and values stored by the CMP will be ignored. 
+
+Starting from SDK v3.5.0, the SDK resolves GDPR applicability and Purpose 1 consent separately when it decides whether it may read device data: a value set with `setSubjectToGDPR()` or `setPurposeConsents()` overrides the CMP's value for that signal only, and the CMP's value of the other signal still applies. This matches the `regs.ext.gdpr` value sent in the request. Earlier versions used the API values for this decision only when both were set. An empty `setPurposeConsents("")`, or a character other than `0` or `1` at Purpose 1, now means that Purpose 1 consent is unknown.
 
 #### Setting TCF-EU Values with the API
 

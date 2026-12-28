@@ -29,7 +29,7 @@ dependencies {
     ////
     
     // Prebid SDK
-    implementation 'org.prebid:prebid-mobile-sdk:3.4.0'
+    implementation 'org.prebid:prebid-mobile-sdk:3.5.0'
 }
 ```
 
@@ -143,6 +143,8 @@ PrebidMobile.setCustomStatusEndpoint(PREBID_SERVER_STATUS_ENDPOINT)
 
 If something goes wrong with the request, the status of the initialization callback will be `SERVER_STATUS_WARNING`. It doesn't affect an SDK flow and just informs you about the health check result.
 
+Make bid requests after the initialization callback. Starting from Prebid SDK 3.5.0, a bid request made before the SDK is initialized fails at once: `fetchDemand` reports `SDK_NOT_INITIALIZED` (`ResultCode` or `FetchDemandResult`), and Rendering API ad units call their load failure callback. A banner with auto-refresh retries at the next refresh. Earlier versions didn't send the request and didn't call the listener.
+
 ### Check compatibility with your GMA SDK
 
 If you integrate Prebid Mobile with GMA SDK, use the following method, which checks the compatibility of Prebid SDK with GMA SDK used in the app:
@@ -174,7 +176,7 @@ Open your AndroidManifest.xml and add the following permissions and activity dec
 
 **Notes:**
 
-- `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION` will automatically allow the device to send user location as First Party Data, which can help increase revenue by increasing the value of impressions to buyers.
+- `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION` will automatically allow the device to send user location as First Party Data, which can help increase revenue by increasing the value of impressions to buyers. Starting from Prebid SDK 3.5.0, the SDK reads the GPS provider only with `ACCESS_FINE_LOCATION`, and the network provider with either permission, so a user who grants only approximate location still shares it. Earlier versions sent no location in that case.
 - `WRITE_EXTERNAL_STORAGE` is optional and only required for MRAID 2.0 storePicture ads.
 
 For *banner and interstitial ads only*, include the following custom activities (even though you won't instantiate them directly). This is not necessary for video interstitial ads.
@@ -264,6 +266,8 @@ PrebidMobile.setPrebidServerHost(Host.CUSTOM);
 
 The Prebid timeout (accessible to Prebid SDK 1.2+), set in milliseconds, will return control to the ad server SDK to fetch an ad once the expiration period is achieved. Because Prebid SDK solicits bids from Prebid Server in one payload, setting Prebid timeout too low can stymie all demand resulting in a potential negative revenue impact.
 
+The SDK uses this value as the connection timeout, and as the read timeout if you set it (3000 ms otherwise). Starting from Prebid SDK 3.5.0, a bid request that hasn't finished after both timeouts plus one second (6 seconds by default) is cancelled and reported as `TIMEOUT`, so the listener is always called once per request.
+
 ```kotlin
 PrebidMobile.setTimeoutMillis(3000)
 
@@ -291,6 +295,19 @@ If this flag is True AND the app collects the user's geographical location data,
 PrebidMobile.setShareGeoLocation(true)
 
 var isShareLocation = PrebidMobile.isShareGeoLocation()
+```
+
+### GeoCountryFormat
+{:.no_toc}
+
+(requires SDK v3.5.0)
+
+Sets the format of the `device.geo.country` the SDK detects from the device: `GeoCountryFormat.ALPHA2` (ISO 3166-1 alpha-2, for example `US`) or `GeoCountryFormat.ALPHA3` (ISO 3166-1 alpha-3, for example `USA`, as OpenRTB requires). The default is `ALPHA2`, and is planned to change to `ALPHA3` in Prebid SDK 4.0. Passing `null` restores the default.
+
+```kotlin
+PrebidMobile.setGeoCountryFormat(GeoCountryFormat.ALPHA3)
+
+val format = PrebidMobile.getGeoCountryFormat()
 ```
 
 ### CustomHeaders

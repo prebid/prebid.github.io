@@ -63,6 +63,23 @@ adUnit.activatePrebidImpressionTracker();
 
 After the invocation of `activatePrebidImpressionTracker(),` the Prebid SDK will start analyzing the View Hierarchy and track the viewability of the ad view. Once the ad view is viewable for the user for at least 1 pixel for 1 second, the SDK will track an impression event for the presented ad. The SDK will stop analyzing the View Hierarchy once the caller object of `activatePrebidImpressionTracker()` is destroyed. 
 
+### Winning bid details
+
+(requires SDK v3.5.0)
+
+The targeting keywords carry only the price bucket (`hb_pb`). To also read the exact price and other details of the bid whose targeting is applied to the ad object, call `fetchDemandBidInfo(adObject, listener)` instead of `fetchDemand(adObject, listener)`. It applies the same targeting keywords to `adObject` and passes a `BidInfo` to the listener:
+
+```kotlin
+adUnit.fetchDemandBidInfo(builder) { bidInfo ->
+    if (bidInfo.resultCode == ResultCode.SUCCESS) {
+        Log.d(TAG, "Prebid bid: ${bidInfo.price} ${bidInfo.currency}")
+    }
+    adView.loadAd(builder.build())
+}
+```
+
+See [BidInfo](/prebid-mobile/modules/rendering/android-sdk-integration-pb.html#bidinfo) for the `getPrice()`, `getCurrency()`, `getCreativeId()`, `getAdId()`, and `getRequestId()` getters. `PrebidAdUnit.fetchDemand()` already returns a `BidInfo` with the same getters.
+
 ## Further Reading
 
 - [Prebid Mobile Overview](/prebid-mobile/prebid-mobile.html)
