@@ -24,11 +24,16 @@ Note that for Prebid Mobile, the In-Renderer video scenario is covered by video 
 
 ## Overview
 
-This document describes how to implement the 3rd Party HTML creatives in GAM for banner/etc. See the [creative considerations](/adops/creative-considerations.html) reference for an overview.
+For **Prebid.js web banners** on version 8.36 or later, prefer a [dynamic creative](#prebid-dynamic-creative). It gets the ad and renderer from Prebid.js without a separate PUC download. Follow the GAM setup below and use the dynamic creative code in step 7.
+
+For **AMP banners**, use [PUC](#prebid-universal-creative) with `amp.js`. See [Creative Considerations](/adops/creative-considerations.html) for other formats and integrations.
 
 ## Prebid Universal Creative
 
-This procedure works for both Prebid.js and Prebid Mobile, with a few differences noted below.
+For AMP banners, keep the cache host, path and winning cache ID in the creative or targeting map.
+
+{: .alert.alert-warning :}
+**Use separate banner creatives for AMP and Prebid.js.** If you currently serve one creative to both, [migrate from legacy `creative.js`](/overview/prebid-universal-creative.html#limitations-of-legacy-creativejs) to avoid requesting the ad from the wrong source.
 
 1. In GAM, select **Delivery** > **Creatives**.
 2. Under the **Display creatives** tab, click **New Creative**.
@@ -49,7 +54,7 @@ These instructions assume you're using the Prebid Universal Creative (PUC) after
 **AMP**: If you are using AMP, you should still select **Standard** as the code type. The “AMP” option is for AMPHTML hosted by a 3rd party.
 
 {:start="7"}
-7. Enter one of the scripts shown below, depending on whether Prebid is configured to send all bids or only the top price bid.
+7. For Prebid.js web banners, use the [dynamic creative code](#prebid-dynamic-creative) and continue with step 8. If you need PUC, choose the script below for your bidding configuration.
 
 **Send All Bids Configuration**
 
@@ -58,7 +63,8 @@ Be sure to replace BIDDERCODE with the appropriate bidder. For example, if the b
 
 Replace "PUCFILE" with:
 
-- Prebid.js: "%%PATTERN:hb_format%%.js"
+- Existing Prebid.js setups that require PUC: "%%PATTERN:hb_format%%.js"
+- AMP banners: "amp.js"
 - Prebid Mobile: "creative.js"
 
 Replace "VERSION" with:
@@ -106,7 +112,8 @@ In top-price mode, you can make use of the GAM `TARGETINGMAP` feature instead of
 
 Replace "PUCFILE" with:
 
-- Prebid.js: "%%PATTERN:hb_format%%.js"
+- Existing Prebid.js setups that require PUC: "%%PATTERN:hb_format%%.js"
+- AMP banners: "amp.js"
 - Prebid Mobile: "creative.js"
 
 Replace "VERSION" with:
