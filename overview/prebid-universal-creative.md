@@ -68,7 +68,9 @@ Avoid `creative.js` for new AMP and web banner setups. The legacy bundle loads m
 
 ### What the PUC does for Web iframe Banners/In-Renderer
 
-When the creative can access Prebid.js directly, PUC calls `pbjs.renderAd` with the creative document and winning ad ID.
+For web banners, the standard PUC scripts (`banner.js` and legacy `creative.js`) call `pbjs.renderAd` if they can access `pbjs` in an ancestor window. Otherwise they request the ad by message using `pubUrl` and the winning ad ID.
+
+If both `pbjs` and a renamed instance such as `customPb` run on the page, PUC can call `pbjs.renderAd` for a bid that belongs to `customPb`. This can leave the slot blank. A [dynamic creative](/adops/js-dynamic-creative.html#custom-global-names) uses messaging even in a same-origin iframe.
 
 ### What the PUC does for Web Safeframe Banners
 
