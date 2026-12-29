@@ -26,8 +26,8 @@ Here's a set of basic creative recommendations to use as a starting point:
     1. Is updating the creatives in the future going to be possible? If yes, then again, the dynamic creative approach would be fine.
     1. Otherwise, consider using the [Prebid Universal Creative (PUC)](/adops/creative-considerations#prebid-universal-creative-puc)
 1. **Are you using both Prebid.js and AMP?**
-    1. For now, we recommend two sets of line items: one for instream video, and one that uses the PUC for everything else.
-    1. If you can target banners separately, use `amp.js` for AMP and `banner.js` or a [dynamic creative](/adops/js-dynamic-creative.html) for Prebid.js. Sharing legacy `creative.js` reduces the number of creatives to maintain, but it loads extra code and can [choose the wrong ad source](/overview/prebid-universal-creative.html#limitations-of-legacy-creativejs).
+    1. Target separate banner creatives. Use `amp.js` for AMP and `banner.js` or a [dynamic creative](/adops/js-dynamic-creative.html) for Prebid.js.
+    1. If you currently share a banner creative, [migrate from legacy `creative.js`](/overview/prebid-universal-creative.html#limitations-of-legacy-creativejs). Keep instream video on separate line items.
 1. **Using Prebid Mobile?**
     1. Choose your integration method and see the "AdOps Guidance" section for that integration method.
         1. GAM Bidding-Only for [iOS](/prebid-mobile/pbm-api/ios/ios-sdk-integration-gam-original-api.html#ad-operations-guidance)/[Android](/prebid-mobile/pbm-api/android/android-sdk-integration-gam-original-api.html#ad-operations-guidance)
@@ -45,7 +45,7 @@ are the types of creatives that may be attached to your ad server line items.
 {: .table .table-bordered }
 | :memo: Use Cases |
 | :--- |
-| - AMP<br/>- Prebid Mobile Bidding-Only<br/>- Prebid.js when you use AMP or PBSDK and want to keep line item setup simple. |
+| - AMP<br/>- Prebid Mobile Bidding-Only<br/>- Prebid.js web banners using `banner.js` |
 
 The original idea behind the Prebid Universal Creative (which we fondly call 'the PUC') was that it would be one set of javascript that would render banners, non-instream, and native creatives.
 
