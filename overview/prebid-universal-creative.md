@@ -31,22 +31,20 @@ For cross-origin messaging, pass an HTTP or HTTPS URL whose scheme, host and por
 
 ### Choosing a PUC script
 
+Use the script for the inventory you target. The legacy `creative.js` bundle lets you share one creative across web and AMP, but it loads extra code and can [choose the wrong source for the ad](#limitations-of-legacy-creativejs).
+
 {: .table .table-bordered .table-striped }
 | Use Case | PUC file | Alternate Approach |
 | --- | --- | --- |
-| Web Banner: iframe | banner.js (or creative.js) | [Dynamic creatives](#alt-dyn), [Banner and In-Renderer Video iframes](#alt-iframes) |
-| Web Banner: safeframe | banner.js (or creative.js) | [Dynamic creatives](#alt-dyn), [Banner Safeframes](#alt-safeframes) |
-| Web In-Renderer Video: iframe | video.js (or creative.js) | [Dynamic creatives](#alt-dyn), [Banner and In-Renderer Video iframes](#alt-iframes) |
+| Web Banner: iframe | `banner.js` | [Dynamic creatives](#alt-dyn), [Banner and In-Renderer Video iframes](#alt-iframes) |
+| Web Banner: safeframe | `banner.js` | [Dynamic creatives](#alt-dyn), [Banner Safeframes](#alt-safeframes) |
+| Web In-Renderer Video: iframe | `video.js` | [Dynamic creatives](#alt-dyn), [Banner and In-Renderer Video iframes](#alt-iframes) |
 | Web In-Renderer Video: safeframe | n/a | Renderers each choose where to render differently, but none writes to the safeframe. |
-| AMP Banner: always safeframe | amp.js for AMP-only creatives, creative.js for shared creatives | n/a |
+| AMP Banner: always safeframe | `amp.js` for AMP-only banners | n/a |
 | native: iframe | native.js (or native-render.js) | [Dynamic creatives](#alt-dyn) |
 | native: safeframe | native.js (or native-render.js) | [Dynamic creatives](#alt-dyn) |
 
-Note that as of PUC v1.15, the recommended way of loading the creative
-in the ad server involves using the `hb_format` ad server key-value. Before 1.15, the ad server needed to load creative.js which covered banner and in-renderer video, or native-render.js for native. 1.15 simplifies this
-by allowing the ad server creative to load banner.js, video.js, or native.js, which can be done programmatically using ad server macros. e.g.
-
-Since version 10.11.0, Prebid.js populates the `hb_ver` ad server key-value which is recommended for selecting a specific PUC version.
+For Prebid.js web inventory, PUC 1.15 and later let you use the `hb_format` ad server key to load `banner.js`, `video.js` or `native.js`. Starting with Prebid.js 10.11.0, use `hb_ver` to select the PUC version.
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/prebid-universal-creative@%%PATTERN:hb_ver%%/dist/%%PATTERN:hb_format%%.js"></script>
@@ -56,6 +54,15 @@ This loads the PUC from the Prebid-maintained location. Your managed
 service provider may have a different location.
 
 To see specific examples of how to use the PUC within your ad server, see the guides for [GAM](/adops/gam-creative-banner-sbs.html), [Microsoft](/adops/setting-up-prebid-with-the-appnexus-ad-server.html), or [other ad servers](/adops/adops-general-sbs.html).
+
+### Limitations of legacy creative.js
+
+For web and AMP banners, `creative.js` infers the rendering method from the cache ID and whether the creative can access the top window. It does not check for an AMP context. This can leave the slot blank in either of these cases.
+
+- **AMP in a frame that can access the top window.** Even with a valid cache ID, the script looks for Prebid.js instead of fetching the cached ad.
+- **Web in a frame that cannot access the top window.** If the creative receives a nonempty `uuid`, the script requests the cached ad even when a valid web ad ID is present.
+
+If you share a creative, check the values after the ad server expands the macros. For web banners, verify that neither `uuid` nor the targeting map's `hb_cache_id` supplies a cache ID. For AMP, provide the winning cache ID and serve into a SafeFrame. If you cannot meet both conditions, target separate creatives. Mobile apps select the mobile rendering path with `hb_env` set to `mobile-app`.
 
 ## Features of the PUC
 
@@ -70,7 +77,7 @@ To see specific examples of how to use the PUC within your ad server, see the gu
 
 ### What the PUC does for AMP and Mobile Apps
 
-For an [AMP-only banner in GAM](/adops/gam-creative-banner-sbs.html), use `amp.js`. It reads the winning bid from Prebid Cache without having to detect AMP. Supply the winning cache ID (`hb_cache_id`) as `uuid` or through the targeting map. The shared `creative.js` script infers AMP from a nonempty UUID and an iframe that cannot access the top window. If the iframe can access the top window, the shared script assumes web rendering even with a UUID unless the mobile app environment is set.
+For an [AMP-only banner in GAM](/adops/gam-creative-banner-sbs.html), use `amp.js`. It reads the winning bid from Prebid Cache without having to detect AMP. Supply the winning cache ID (`hb_cache_id`) as `uuid` or through the targeting map.
 
 Once PUC selects AMP or mobile app rendering, it performs these steps.
 
@@ -104,7 +111,7 @@ by using [Prebid.js dynamic creatives](/adops/js-dynamic-creative.html).
 
 If you only ever need to display non-safeframed banner and in-renderer-video creatives, there are several ways to replace the `jsdelivr` call in your ad server creative:
 
-1. Copy the contents of `https://cdn.jsdelivr.net/npm/prebid-universal-creative@latest/dist/creative.js` into each creative.
+1. Copy the contents of the appropriate PUC script (`banner.js` or `video.js`) into each creative.
 1. Directly call the Prebid.js `renderAd` function:
 
 ```html
@@ -117,7 +124,7 @@ If you only ever need to display non-safeframed banner and in-renderer-video cre
 
 If safeframe support is required, some options are:
 
-1. Copy the contents of `https://cdn.jsdelivr.net/npm/prebid-universal-creative@latest/dist/creative.js` into each ad server creative.
+1. Copy the contents of PUC's `banner.js` into each ad server creative.
 2. [Prebid.js dynamic creatives](/adops/js-dynamic-creative.html)
 
 ## Further Reading
