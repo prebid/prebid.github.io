@@ -28,7 +28,7 @@ This document describes how to implement the 3rd Party HTML creatives in GAM for
 
 ## Prebid Universal Creative
 
-This procedure works for both Prebid.js and Prebid Mobile, with a few differences noted below.
+This procedure covers Prebid.js, AMP and Prebid Mobile. For AMP-only banners, `amp.js` uses the winning cache ID directly. Keep the cache host, path and ID in the creative or targeting map. If you share a creative between AMP and web inventory, see [how PUC selects the rendering method](/overview/prebid-universal-creative.html#what-the-puc-does-for-amp-and-mobile-apps).
 
 1. In GAM, select **Delivery** > **Creatives**.
 2. Under the **Display creatives** tab, click **New Creative**.
@@ -59,6 +59,7 @@ Be sure to replace BIDDERCODE with the appropriate bidder. For example, if the b
 Replace "PUCFILE" with:
 
 - Prebid.js: "%%PATTERN:hb_format%%.js"
+- AMP-only banners: "amp.js"
 - Prebid Mobile: "creative.js"
 
 Replace "VERSION" with:
@@ -107,6 +108,7 @@ In top-price mode, you can make use of the GAM `TARGETINGMAP` feature instead of
 Replace "PUCFILE" with:
 
 - Prebid.js: "%%PATTERN:hb_format%%.js"
+- AMP-only banners: "amp.js"
 - Prebid Mobile: "creative.js"
 
 Replace "VERSION" with:

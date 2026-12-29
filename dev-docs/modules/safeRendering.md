@@ -66,6 +66,7 @@ Even without `exclusive`, once `renderBid` has been called for a bid, Prebid.js 
 
 ## Limitations
 
+* If the auction runs in a sandboxed iframe without `allow-same-origin`, descendant frames inherit the restriction. This can prevent the creative from writing to its nested iframe. Run the auction on the publisher page and let `renderBid` isolate the ad.
 * The SafeFrame `$sf` API is not provided yet, so creatives that depend on `$sf.ext` (geometry, expansion) won't get it.
 * The creative frame has an opaque origin: creatives can't use cookies or local storage in that frame. Frames the creative itself loads from a real origin can.
 * Bids that would be rendered by a renderer running in the publisher's page (a top window `renderer` without a [Safe Renderer](/dev-docs/renderer.html)) are refused. Use a Safe Renderer instead.

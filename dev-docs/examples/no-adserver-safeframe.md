@@ -78,7 +78,7 @@ function creativeDocument(winningBid) {
     var creativeScript = document.getElementById('prebid-creative-script').textContent;
     var renderArgs = JSON.stringify({
         adId: winningBid.adId,
-        pubUrl: window.location.href
+        pubUrl: window.origin
     });
     // '\x3C' is '<', escaped so that this code can also be shown as text on the page
     return '\x3C!doctype html>\x3Chtml>\x3Cbody style="margin:0">' +
@@ -90,6 +90,10 @@ function creativeDocument(winningBid) {
 function renderInCrossOriginFrame(winningBid) {
     var div = document.getElementById(winningBid.adUnitCode);
     if (!div || !winningBid.adId) {
+        return;
+    }
+    if (window.origin === 'null') {
+        console.error('Cannot target an opaque auction origin with pubUrl');
         return;
     }
     var iframe = document.createElement('iframe');
@@ -119,6 +123,7 @@ function renderInCrossOriginFrame(winningBid) {
 
 ## Notes
 
+- **Auction window** — This example passes `window.origin` from the window running Prebid.js. An `about:blank` or `srcdoc` document can inherit the publisher's origin even though its URL doesn't identify the publisher. If the auction window itself has an opaque origin, move the auction to the publisher page. Don't use `*` as a workaround.
 - **Isolation:** the frame's origin is opaque (`null`), so the creative can't read or change the publisher's DOM, cookies or storage. The only channel to the page is Prebid's rendering messages.
 - **Storage:** with an opaque origin, `document.cookie` and `localStorage` throw. Creatives that need them should be rendered from a real origin instead: host the creative document (for example a copy of `creative.html` that reads `adId` and `pubUrl` from its URL) on a separate domain, and use that URL as the iframe `src`. This is the model GAM SafeFrames use.
 - **Sandbox:** don't drop `allow-same-origin`. Without it, the nested frame the creative script renders into gets a different opaque origin, and rendering fails with a cross-origin error.

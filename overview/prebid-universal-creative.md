@@ -16,10 +16,20 @@ nav_section: intro
 
 ## Overview
 
-The Prebid Universal Creative (PUC) is a collection of rendering routines
-that can pull a particular ad ID from Prebid's cache and do the right
-thing to display it. The scripts are generally entered into the ad server for
-when a Prebid ad has won the auction. There are a number of use cases:
+The Prebid Universal Creative (PUC) is a set of scripts for ad server creatives. On the web, the creative uses the winning ad ID to request the ad from Prebid.js. On AMP, it uses a cache ID to retrieve the ad from Prebid Cache.
+
+### Choosing a rendering method for web banners
+
+{: .table .table-bordered .table-striped }
+| Setup | Rendering method | What to check |
+| --- | --- | --- |
+| Your page selects the winner and needs an isolated frame | [Safe Rendering](/dev-docs/modules/safeRendering.html) with `pbjs.renderBid(bid)` (Prebid.js 11.51+) | Prebid.js creates the isolated iframe. Your Content Security Policy must allow `data:` frames. The creative has no direct cookie or local storage access and no SafeFrame `$sf` API. |
+| Your page selects the winner and controls a same-origin iframe | [`pbjs.renderAd(iframe.contentDocument, bid.adId)`](/dev-docs/publisher-api-reference/renderAd.html) | Prebid.js must be able to write to the iframe document. A same-origin iframe alone does not isolate the ad from the page. |
+| An ad server selects the winner | PUC or a [dynamic creative](/adops/js-dynamic-creative.html) (Prebid.js 8.36+) | Dynamic creatives require Prebid.js for every impression. For cross-origin rendering, both methods need a `pubUrl` that identifies the window running Prebid.js. |
+
+For cross-origin messaging, pass an HTTP or HTTPS URL whose scheme, host and port match the auction window. For example, if that window inherits `https://news.example` from its parent, use `https://news.example` even if its URL is `about:blank` or `about:srcdoc`. If the auction runs in a `blob:` document, use its underlying HTTP or HTTPS origin. An opaque auction window has no such origin. Run the auction on the publisher page and isolate the creative instead.
+
+### Choosing a PUC script
 
 {: .table .table-bordered .table-striped }
 | Use Case | PUC file | Alternate Approach |
@@ -28,7 +38,7 @@ when a Prebid ad has won the auction. There are a number of use cases:
 | Web Banner: safeframe | banner.js (or creative.js) | [Dynamic creatives](#alt-dyn), [Banner Safeframes](#alt-safeframes) |
 | Web In-Renderer Video: iframe | video.js (or creative.js) | [Dynamic creatives](#alt-dyn), [Banner and In-Renderer Video iframes](#alt-iframes) |
 | Web In-Renderer Video: safeframe | n/a | Renderers each choose where to render differently, but none writes to the safeframe. |
-| AMP Banner: always safeframe | amp.js (or creative.js) | n/a |
+| AMP Banner: always safeframe | amp.js for AMP-only creatives, creative.js for shared creatives | n/a |
 | native: iframe | native.js (or native-render.js) | [Dynamic creatives](#alt-dyn) |
 | native: safeframe | native.js (or native-render.js) | [Dynamic creatives](#alt-dyn) |
 
@@ -60,6 +70,10 @@ To see specific examples of how to use the PUC within your ad server, see the gu
 
 ### What the PUC does for AMP and Mobile Apps
 
+For an [AMP-only banner in GAM](/adops/gam-creative-banner-sbs.html), use `amp.js`. It reads the winning bid from Prebid Cache without having to detect AMP. Supply the winning cache ID (`hb_cache_id`) as `uuid` or through the targeting map. The shared `creative.js` script infers AMP from a nonempty UUID and an iframe that cannot access the top window. If the iframe can access the top window, the shared script assumes web rendering even with a UUID unless the mobile app environment is set.
+
+Once PUC selects AMP or mobile app rendering, it performs these steps.
+
 1. Updates the size of the iframe to the size of the winning ad.
 1. Retrieves the body of the creative from Prebid Cache based on the UUID
 1. If the 'burl' parameter is present, creates a tracking pixel. Includes special support for triggering the viewable billing url for mobile MRAID creatives.
@@ -74,12 +88,7 @@ To see specific examples of how to use the PUC within your ad server, see the gu
 
 ## Alternate Approaches
 
-Some publishers prefer to not load the extra creative.js code at render time
-due to a tiny but measurable impact on measurement discrepancies.
-
-While Prebid recommends the use of creative.js because we regularly add
-features and fix bugs, publishers may choose to hardcode the functionality
-into their ad server creatives.
+Publishers who want to avoid a separate script download at render time can use the options below. If you copy PUC code into an ad server creative, you need to update that copy to pick up fixes.
 
 <a name="alt-dyn"></a>
 
