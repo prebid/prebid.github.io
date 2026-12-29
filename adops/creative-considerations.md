@@ -22,11 +22,10 @@ This document will provide information to help you set up the ad server so ads o
 Here's a set of basic creative recommendations to use as a starting point:
 
 1. **Are you using Prebid.js only?**
-    1. Is one extra HTTP fetch a considerable drag on your revenue performance? If yes, then you'll want to consider using the [dynamic creative](/adops/creative-considerations#prebidjs-dynamic-creatives) approach.
-    1. Is updating the creatives in the future going to be possible? If yes, then again, the dynamic creative approach would be fine.
-    1. Otherwise, consider using the [Prebid Universal Creative (PUC)](/adops/creative-considerations#prebid-universal-creative-puc)
+    1. For web banners served through an ad server, prefer a [dynamic creative](/adops/js-dynamic-creative.html) with Prebid.js 8.36 or later. It gets the renderer from Prebid.js without downloading a separate PUC script.
+    1. If your page picks the winner without an ad server, use [Safe Rendering](/dev-docs/modules/safeRendering.html) for isolated frames with Prebid.js 11.51 or later.
 1. **Are you using both Prebid.js and AMP?**
-    1. Target separate banner creatives. Use `amp.js` for AMP and `banner.js` or a [dynamic creative](/adops/js-dynamic-creative.html) for Prebid.js.
+    1. Target separate banner creatives. Use `amp.js` for AMP and a dynamic creative for Prebid.js.
     1. If you currently share a banner creative, [migrate from legacy `creative.js`](/overview/prebid-universal-creative.html#limitations-of-legacy-creativejs). Keep instream video on separate line items.
 1. **Using Prebid Mobile?**
     1. Choose your integration method and see the "AdOps Guidance" section for that integration method.
@@ -45,17 +44,9 @@ are the types of creatives that may be attached to your ad server line items.
 {: .table .table-bordered }
 | :memo: Use Cases |
 | :--- |
-| - AMP<br/>- Prebid Mobile Bidding-Only<br/>- Prebid.js web banners using `banner.js` |
+| - AMP banners<br/>- Prebid Mobile Bidding-Only<br/>- Existing web integrations that require PUC |
 
-The original idea behind the Prebid Universal Creative (which we fondly call 'the PUC') was that it would be one set of javascript that would render banners, non-instream, and native creatives.
-
-However, having a lot of functionality (even if not quite "universal") comes with some drawbacks:
-
-- The PUC requires an extra HTTP fetch, slowing down ad rendering by some amount. 
-- The size of the PUC grew as use cases were added.
-- The Prebid SDK doesn't have to render javascript into a webview
-
-So now there are a number of different options for rendering Prebid ads that win the auction. The PUC is still available as a collection of rendering routines. You can find full details in the [Prebid Universal Creative Overview](/overview/prebid-universal-creative.html). 
+[Prebid Universal Creative](/overview/prebid-universal-creative.html) includes scripts for several environments. On AMP, `amp.js` fetches the winning ad from Prebid Cache. For web banners, PUC still depends on Prebid.js to supply the ad. Loading PUC from a CDN adds a script request at render time.
 
 {: .alert.alert-success :}
 **Terminology tip:** the PUC is the script that's loaded from the CDN. The block of HTML and javascript
@@ -77,7 +68,7 @@ If you choose to use the Prebid Universal Creative, you'll need to decide where 
 | :--- |
 | - Prebid.js with no need to worry about AMP or Prebid Mobile<br/>- You're using a tool that can modify the creative if needed |
 
-If you have line items that target only browsers running Prebid.js, you can use [dynamic creatives](/adops/js-dynamic-creative.html) to avoid the PUC performance penalty but keep the same ease of setup and maintenance.
+With [dynamic creatives](/adops/js-dynamic-creative.html), the rendering code updates with your Prebid.js build. You can use the same inline script for web banners in regular iframes and SafeFrames.
 
 ### VastUrl
 

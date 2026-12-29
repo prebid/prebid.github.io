@@ -13,21 +13,13 @@ sidebarType: 3
 
 ## Overview
 
-For line items that target browsers only, you may use Prebid.js dynamic creatives as an alternative to [Prebid Universal Creative](/overview/prebid-universal-creative.html). The former provides slightly better performance and ease of use, but relies on Prebid.js, meaning that it does not support non-JS use cases (such as mobile apps or AMP).
+For ad server line items where Prebid.js supplies every winning banner, prefer a dynamic creative. The inline script requests the winning ad and its rendering code from Prebid.js on the page. It works in cross-origin frames, including GAM SafeFrames.
 
 ## Comparison vs PUC for Prebid.js
 
-A creative set up to use Prebid Universal Creative:
+A CDN-hosted [Prebid Universal Creative (PUC)](/overview/prebid-universal-creative.html) adds a script request before it can ask Prebid.js for the ad. When a cross-origin banner receives a compatible renderer from Prebid.js, PUC runs that same renderer in the creative frame. A dynamic creative skips the PUC download and still gets renderer updates with your Prebid.js build.
 
-- loads a separate script, typically from a CDN; the script contains various rendering routines, including some specific to Prebid.js;
-- if the script determines that the ad render was initiated by Prebid.js, it retrieves from it information about the winning bid and renders it;
-- requires different setups for different use cases (such as banner vs native).
-
-A Prebid.js dynamic creative:
-
-- does not load any additional script - it's instead set up with a small block of inline Javascript;
-- it expects to always find Prebid.js, retrieving from it information about the winning bid _and_ the rendering logic to use for it;
-- uses the same setup for all cases - but does not work when the render is not initiated by Prebid.js.
+Use separate creatives for AMP and mobile app inventory where Prebid.js is absent. For AMP banners, use [`amp.js`](/adops/gam-creative-banner-sbs.html#prebid-universal-creative) to retrieve the ad from Prebid Cache.
 
 ## How to use
 
