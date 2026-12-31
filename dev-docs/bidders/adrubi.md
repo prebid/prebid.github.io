@@ -6,7 +6,7 @@ pbjs: true
 pbs: true
 biddercode: adrubi
 media_types: banner,video,native
-gvl_id: 779 (adt)
+gvl_id: 1605
 tcfeu_supported: true
 usp_supported: true
 coppa_supported: true
