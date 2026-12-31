@@ -21,19 +21,19 @@ multiformat_supported: will-bid-on-any
 sidebarType: 1
 ---
 
-### Description
+## Description
 
 AdRubi header bidding adapter connects with AdRubi demand sources to fetch bids for network ID. Please reach out to your account manager or <support@adrubi.com> for more information.
 
-### Bid params
+## Bid params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                         | Example  | Type     |
-|-------------|----------|-------------------------------------|----------|----------|
-| `networkId` | required | The network ID from AdRubi | `12345` | `number` |
-| `host` | required | RTB Host | `adrubi.rtb.adrubi.com` | `string` |
+| Name        | Scope    | Description                | Example                | Type     |
+|-------------|----------|----------------------------|------------------------|----------|
+| `networkId` | required | The network ID from AdRubi | `12345`                | `number` |
+| `host`      | required | RTB Host                   | `adrubi.rtb.adrubi.com` | `string` |
 
-### Test Parameters
+## Test Parameters
 
 300x250 banner test
 
@@ -77,7 +77,7 @@ var adUnits = [{
 }];
 ```
 
-### UserSync example
+## UserSync example
 
 ```javascript
 pbjs.setConfig({
