@@ -28,9 +28,9 @@ AdRubi header bidding adapter connects with AdRubi demand sources to fetch bids 
 ## Bid params
 
 {: .table .table-bordered .table-striped }
-| Name        | Scope    | Description                | Example                | Type     |
-|-------------|----------|----------------------------|------------------------|----------|
-| `networkId` | required | The network ID from AdRubi | `12345`                | `number` |
+| Name        | Scope    | Description                | Example                 | Type     |
+|-------------|----------|----------------------------|-------------------------|----------|
+| `networkId` | required | The network ID from AdRubi | `12345`                 | `number` |
 | `host`      | required | RTB Host                   | `adrubi.rtb.adrubi.com` | `string` |
 
 ## Test Parameters
