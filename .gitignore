@@ -17,3 +17,8 @@ node_modules/
 /.vs/prebid.github.io/v17/.suo
 /.vs/slnx.sqlite
 /.vs
+.devcontainer/devcontainer.json
+.devcontainer/devcontainer-lock.json
+
+# Sales Agent guides generated from prebid/salesagent by .github/scripts/refresh-salesagent-docs.js
+/agents/salesagent/

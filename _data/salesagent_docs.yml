@@ -1,0 +1,138 @@
+# Sales Agent guides published from prebid/salesagent at its latest release tag.
+# .github/scripts/refresh-salesagent-docs.js writes each `source` (relative to the
+# salesagent repository root) to `path` on this site; nothing outside this list is
+# published. `order` is the page's position in the Prebid Agents sidebar, where
+# _data/sidebar.yml must list the same pages in the same order with the same titles.
+# The generated pages are not committed; see README.md for local builds.
+
+- source: docs/quickstart.md
+  path: agents/salesagent/quickstart.md
+  title: Sales Agent Quickstart
+  description: Run the Prebid Sales Agent locally and connect an AI agent to it
+  order: 1
+
+- source: docs/deployment/single-tenant.md
+  path: agents/salesagent/deployment/single-tenant.md
+  title: Sales Agent Single-Tenant Deployment
+  description: Deploy the Prebid Sales Agent for a single publisher with Docker
+  order: 2
+
+- source: docs/deployment/multi-tenant.md
+  path: agents/salesagent/deployment/multi-tenant.md
+  title: Sales Agent Multi-Tenant Setup
+  description: Host several publishers on one Prebid Sales Agent deployment
+  order: 3
+
+- source: docs/deployment/environment-variables.md
+  path: agents/salesagent/deployment/environment-variables.md
+  title: Sales Agent Environment Variables
+  description: Reference for the environment variables the Prebid Sales Agent reads
+  order: 4
+
+- source: docs/deployment/aws.md
+  path: agents/salesagent/deployment/aws.md
+  title: Sales Agent AWS Deployment
+  description: Deploy the Prebid Sales Agent on AWS with ECS Fargate, RDS and an ALB
+  order: 5
+
+- source: docs/deployment/vm.md
+  path: agents/salesagent/deployment/vm.md
+  title: Sales Agent Single VM Deployment
+  description: Run a multi-tenant Prebid Sales Agent on one VM with Docker Compose and Caddy
+  order: 6
+
+- source: docs/deployment/walkthroughs/gcp.md
+  path: agents/salesagent/deployment/gcp.md
+  title: Sales Agent Google Cloud Run Deployment
+  description: Deploy the Prebid Sales Agent to Google Cloud Run with Cloud SQL
+  order: 7
+
+- source: docs/deployment/walkthroughs/fly.md
+  path: agents/salesagent/deployment/fly.md
+  title: Sales Agent Fly.io Deployment
+  description: Deploy the Prebid Sales Agent to Fly.io
+  order: 8
+
+- source: docs/security.md
+  path: agents/salesagent/security.md
+  title: Sales Agent Security and Authentication
+  description: Security architecture, authentication and secrets configuration for the Prebid Sales Agent
+  order: 9
+
+- source: docs/user-guide/README.md
+  path: agents/salesagent/user-guide/overview.md
+  title: Sales Agent User Guide
+  description: Configure and use a deployed Prebid Sales Agent
+  order: 10
+
+- source: docs/user-guide/sso-setup.md
+  path: agents/salesagent/user-guide/sso-setup.md
+  title: Sales Agent SSO Setup
+  description: Configure single sign-on with OpenID Connect for a Prebid Sales Agent tenant
+  order: 11
+
+- source: docs/user-guide/products.md
+  path: agents/salesagent/user-guide/products.md
+  title: Sales Agent Products
+  description: Define the inventory a Prebid Sales Agent sells to buyer agents
+  order: 12
+
+- source: docs/user-guide/advertisers.md
+  path: agents/salesagent/user-guide/advertisers.md
+  title: Sales Agent Advertisers
+  description: Manage the advertisers that can buy through a Prebid Sales Agent
+  order: 13
+
+- source: docs/user-guide/creatives.md
+  path: agents/salesagent/user-guide/creatives.md
+  title: Sales Agent Creatives
+  description: Review and manage creatives in the Prebid Sales Agent
+  order: 14
+
+- source: docs/adapters/README.md
+  path: agents/salesagent/adapters/overview.md
+  title: Sales Agent Adapters
+  description: Ad server adapters available for the Prebid Sales Agent
+  order: 15
+
+- source: docs/adapters/gam/README.md
+  path: agents/salesagent/adapters/gam/overview.md
+  title: Sales Agent Google Ad Manager Adapter
+  description: Connect the Prebid Sales Agent to Google Ad Manager
+  order: 16
+
+- source: docs/adapters/gam/service-account-setup.md
+  path: agents/salesagent/adapters/gam/service-account-setup.md
+  title: Sales Agent GAM Service Account Authentication
+  description: Authenticate the Prebid Sales Agent to Google Ad Manager with a service account or OAuth
+  order: 17
+
+- source: docs/adapters/gam/gcp-provisioning.md
+  path: agents/salesagent/adapters/gam/gcp-provisioning.md
+  title: Sales Agent GCP Service Account Provisioning
+  description: Set up automatic GAM service account provisioning for a Prebid Sales Agent deployment
+  order: 18
+
+- source: docs/adapters/gam/product-configuration.md
+  path: agents/salesagent/adapters/gam/product-configuration.md
+  title: Sales Agent GAM Product Configuration
+  description: Configure Google Ad Manager trafficking settings for Prebid Sales Agent products
+  order: 19
+
+- source: docs/adapters/mock/README.md
+  path: agents/salesagent/adapters/mock/overview.md
+  title: Sales Agent Mock Adapter
+  description: Test buyer agents against the Prebid Sales Agent's simulated ad server
+  order: 20
+
+- source: docs/adapters/mock/delivery-simulation.md
+  path: agents/salesagent/adapters/mock/delivery-simulation.md
+  title: Sales Agent Mock Delivery Simulation
+  description: Simulate accelerated campaign delivery and webhooks with the mock adapter
+  order: 21
+
+- source: docs/adapters/creating-an-adapter.md
+  path: agents/salesagent/adapters/creating-an-adapter.md
+  title: Creating a Sales Agent Adapter
+  description: Implement a Prebid Sales Agent adapter for a new ad server
+  order: 22

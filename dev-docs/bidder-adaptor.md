@@ -28,7 +28,7 @@ This page has instructions for writing your own bidder adapter.  The instruction
 * [Required Files](#bidder-adaptor-Required-Files)
 * [Designing your Bid Params](#bidder-adaptor-Designing-your-Bid-Params)
 * [HTTP Simple Requests](#bidder-adaptor-HTTP-simple-requests)
-* We recommend submitting your adapter written in TypeScript, but you can opt-out and use JavaScript
+* Adapter parameters must have exported TypeScript types: write the adapter in TypeScript, or import the types from an adjacent `.d.ts` file in a JavaScript adapter.
 
 <a name="bidder-adaptor-Required-Adapter-Conventions"></a>
 
@@ -36,11 +36,13 @@ This page has instructions for writing your own bidder adapter.  The instruction
 
 In order to provide a fast and safe header bidding environment for publishers, the Prebid.org team reviews all adapters for the required bid adapter conventions laid out in the [Module Rules](/dev-docs/module-rules.html). Here are additional details specific to Prebid.js:
 
-* **No loading of external code**: All code must be present in the adapter, not loaded at runtime. Exceptions are possible -- see [the full policy](https://github.com/prebid/prebid-js-external-js-template#policy).
+* **No loading of external code**: All code must be present in the adapter, not loaded at runtime. Exceptions are possible -- see [the full policy](/dev-docs/module-rules.html#global-module-rules).
 * **All user-sync activity must be registered via the provided functions**: The platform will place all registered syncs in the page after the auction is complete, subject to publisher configuration.
-* **Adapters may not create or trigger any network requests or pixels** outside of the requests the wrapper creates on behalf of the adapter (from the return values of `buildRequests()` and `getUserSyncs()`) or that are included in a winning and rendered creative.
+* **Use the wrapper for bid requests and user syncs** through `buildRequests()` and `getUserSyncs()`. Lifecycle hooks such as `onBidWon`, `onBidBillable`, and `onTimeout` may send notices when needed; defer them with `politeTriggerPixel` or background work, and disclose them on the bidder's documentation page, especially timeout reports. Use `onBidBillable` for billing notices so deferred billing works. See the [module rules](/dev-docs/module-rules.html#disclosure).
 * **Adapters may not modify ad slots directly**: For example, accessing `googletag.pubads().getSlots()` to modify or set targeting directly on slots is not permitted.
 * **All parameter conventions must be followed**: Video params must be read from AdUnit.mediaTypes.video when available; however, bidder config can override the ad unit.
+
+Avoid storing an additional first-party user ID when an existing User ID module such as [Shared ID](/dev-docs/modules/userid-submodules/sharedid.html) provides what the adapter needs. Additional identifiers add disclosure and compliance burdens; if one is needed, explain why and disclose every storage key. Bidder storage access is subject to the publisher's [`storageAllowed` setting](/dev-docs/publisher-api-reference/bidderSettings.html#storageAllowed) and other activity controls.
 
 {: .alert.alert-danger :}
 The above list is **not** the full list of requirements. Failure to follow any of the required conventions defined in the [Module Rules](/dev-docs/module-rules.html) could lead to delays in approving your adapter for inclusion in Prebid.js. If you'd like to apply for an exception to one of the rules, make your request in a new [Prebid.js issue](https://github.com/prebid/Prebid.js/issues).
@@ -51,7 +53,7 @@ The above list is **not** the full list of requirements. Failure to follow any o
 
 With each adapter submission, there are two files required to be in the pull request:
 
-* `modules/exampleBidAdapter.ts`: the file containing the code for the adapter
+* `modules/exampleBidAdapter.ts`: the file containing the code for the adapter (or a `.js` file with an adjacent imported `.d.ts` file for its parameter types)
 * `modules/exampleBidAdapter.md`: a markdown file containing key information about the adapter:
   * The contact email of the adapter's maintainer.
   * A test ad unit that will consistently return test creatives. This helps us to ensure future Prebid.js updates do not break your adapter.  Note that if your adapter supports video (instream and/or outstream context) or native, you must also provide example parameters for each type.
@@ -173,7 +175,7 @@ A 'Simple Request' meets **all** of the following conditions:
 
 * No `ReadableStream` object is used in the request
 
-Prebid recommends keeping module HTTP requests 'simple' if at all possible. The default content-type used by Prebid.js is text/plain. Prebid switched to preferring the fetch api and added the Topics header when available in 8.9.
+Prebid recommends keeping module HTTP requests 'simple' if at all possible. The default content-type used by Prebid.js is text/plain. Prebid switched to preferring the fetch api and added the Topics header when available in 8.9. The Topics header was removed in 11.26, after Chrome removed the Topics API.
 
 ## Creating the Adapter
 
@@ -220,7 +222,6 @@ A high level example of the structure:
 
 import * as utils from 'src/utils';
 import { registerBidder } from 'src/adapters/bidderFactory';
-import { config } from 'src/config';
 import {BANNER, VIDEO, NATIVE, AUDIO} from 'src/mediaTypes.ts';
 const BIDDER_CODE = 'example';
 export const spec = {
@@ -230,9 +231,9 @@ export const spec = {
       { code: "myalias", gvlid: IAB_GVL_ID_IF_DIFFERENT }
     ],
     isBidRequestValid: function(bid) {},
-    buildRequests: function(validBidRequests[], bidderRequest) {},
+    buildRequests: function(validBidRequests, bidderRequest) {},
     interpretResponse: function(serverResponse, request) {},
-    getUserSyncs: function(syncOptions, serverResponses, gdprConsent, uspConsent) {},
+    getUserSyncs: function(syncOptions, serverResponses, gdprConsent, uspConsent, gppConsent, coppa) {},
     onTimeout: function(timeoutData) {},
     onBidWon: function(bid) {},
     onSetTargeting: function(bid) {},
@@ -286,10 +287,14 @@ Prebid will pass compressed payloads if the following criteria are met:
 If the above criteria is met, Prebid.js core will do the following:
 
 * Gzip compress the request payload
-* Set the `Content-Type` header to `plain/text` (to avoid a preflight request)
+* Set the `Content-Type` header to `text/plain` (to avoid a preflight request)
 * Append the `gzip=1` query param to the bidder request (to signal to a bidder's server-side endpoint that the request is compressed)
 
 Note: If the Prebid.js debugging query param `?pbjs_debug=true` is present in the URL or `debug: true` has been configured in `pbjs.setConfig()`, the gzip compression feature will be disabled and all bidder requests will be sent uncompressed.
+
+Note: Since Prebid.js 11.48, publishers can turn compression off for all adapters or for one with the [`disableGzipCompression`](/dev-docs/publisher-api-reference/bidderSettings.html#214-disablegzipcompression) bidder setting, so an adapter's endpoint must keep accepting uncompressed requests.
+
+Note: Since Prebid.js 11.41, `isGzipCompressionSupported()` returns a Promise that resolves to a boolean. Adapters that call it directly must wait for the Promise to resolve (for example, with `await`) instead of using its return value as a boolean.
 
 #### Ad Unit Params in the validBidRequests Array
 
@@ -307,9 +312,8 @@ Here is a sample array entry for `validBidRequests[]`:
   bidderRequestsCount: 1,
   auctionsCount: 1,
   bidderWinsCount: 0,
-  userId: {...},
-  userIdAsEid: {...},
-  schain: {...},
+  userIdAsEids: [...],
+  ortb2: {source: {ext: {schain: {...}}}},
   mediaTypes: {banner: {...}},
   params: {...},
   src: "client",
@@ -328,10 +332,9 @@ Other notes:
 * **Bid Request Count** is the number of times `requestBids()` has been called for this ad unit.
 * **Bidder Request Count** is the number of times `requestBids()` has been called for this ad unit and bidder.
 * **Auctions Count** is the number of times `requestBids()` has been called for this ad unit excluding the duplicates generated by twin adUnits.
-* **userId** is where bidders can look for IDs offered by the various [User ID modules](/dev-docs/modules/userId.html#prebidjs-adapters).
-* **userIdAsEid** is the EID-formatted version of `userId`.
+* **userIdAsEids** contains the EIDs made available by [User ID modules](/dev-docs/modules/userId.html#prebidjs-adapters); the same data is available in `bidderRequest.ortb2.user.ext.eids`.
 * **ortb2** a copy of `bidderRequest.ortb2` (see below), provided here for convenience.
-* **schain** is where bidders can look for any [Supply Chain](/dev-docs/modules/schain.html) data that they should pass through to the endpoint.
+* **ortb2.source.ext.schain** contains any [Supply Chain](/dev-docs/modules/schain.html) data the adapter should pass to its endpoint. Core normalizes publisher input from `ortb2.source.schain` to this location before the auction.
 
 #### bidderRequest Parameters
 
@@ -396,16 +399,18 @@ There are a number of important values that a publisher expects to be handled in
 
 {: .table .table-bordered .table-striped }
 
-| Parameter | Description                                   | Example               |
-| ----- | ------------ | ---------- |
-| Ad Server Currency | If your endpoint supports responding in different currencies, read this value. | config.getConfig('currency.adServerCurrency') |
+| Parameter | Description | Example |
+| --- | --- | --- |
+| Ad Server Currency | Read the configured ad server currency when your endpoint supports multiple currencies. It can be unavailable when no currency is configured. | `getCurrencyFromBidderRequest(bidderRequest)` from `libraries/ortb2Utils/currency.js` |
 | Bidder Timeout | Use if your endpoint needs to know how long the page is allowing the auction to run. | bidderRequest.timeout; |
 | COPPA | If your endpoint supports the Child Online Privacy Protection Act, you should read this value. | bidderRequest.ortb2.regs.coppa; |
-| First Party Data | The publisher, as well as a number of modules, may provide [first party data](/features/firstPartyData.html) (e.g. page type). | bidderRequest.ortb2; validBidRequests[].ortb2Imp|
+| First Party Data | The publisher, as well as a number of modules, may provide [first party data](/features/firstPartyData.html) (e.g. page type). | bidderRequest.ortb2; validBidRequests[].ortb2Imp |
 | Floors | Adapters that accept a floor parameter must also support the [floors module](https://docs.prebid.org/dev-docs/modules/floors.html) | [`bidRequest.getFloor()`](/dev-docs/modules/floors.html#bid-adapter-interface) |
 | Page URL and referrer | Instead of building your own function to find the page location, domain, or referrer, look in the standard bidRequest location. | bidderRequest.refererInfo.page |
-| [Supply Chain](/dev-docs/modules/schain.html) | Adapters cannot accept an schain parameter. Rather, they must look for the schain parameter at bidRequest.schain. | bidRequest.schain |
+| [Supply Chain](/dev-docs/modules/schain.html) | Do not accept a separate schain parameter. Read it from the normalized request. | `bidderRequest.ortb2.source.ext.schain` or `bidRequest.ortb2.source.ext.schain` |
 | Video Parameters | Video params must be read from AdUnit.mediaType.video when available; however bidder config can override the ad unit. | AdUnit.mediaType.video |
+
+Prebid.js core puts a configured `currency.adServerCurrency` on the request even without the Currency module. The [Currency module](/dev-docs/modules/currency.html) provides currency conversion and its default currency when installed. Adapters must not import global `config`; use the request and the helper above instead.
 
 #### Location and referrers
 
@@ -421,6 +426,34 @@ Referrer information should be passed to your endpoint in contexts where the ori
 * `numIframes`: the number of iFrames.
 * `stack`: an array of URLs of all windows from the top window down to the current window.
 * `isAmp`: a boolean specifying whether the detected referer was determined based on AMP page information.
+* `frameLocation`: the URL of the window Prebid runs in (`window.location.href`). When Prebid runs in an iframe this is the iframe's own URL, as distinct from `page`; it does not reflect the `pageUrl` setting. Use `page` for the page URL; `frameLocation` is only for adapters that need the frame's own URL.
+
+Adapters should read the page URL, referrer and domain from `refererInfo` (`page`, `ref`, `domain`, falling back to `topmostLocation` when `page` is null) or from `ortb2.site`, instead of reading `window.location` or `document.referrer` (an adapter that needs the URL of its own frame reads `frameLocation`), so that publisher settings that limit the page URL also apply to them. When the publisher denies the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) to your adapter (for example with [`pageDetail`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail)), these URLs are the site's home page and `ref` is null; don't try to recover the page URL in other ways.
+
+The page title is not part of the bid request. If your adapter sends it, read it with `getDocumentTitle` from `src/activities/pageDetail.js`, passing your adapter's activity parameters, instead of reading `document.title`:
+
+```javascript
+import { getDocumentTitle } from '../src/activities/pageDetail.js';
+import { activityParams } from '../src/activities/activityParams.js';
+import { MODULE_TYPE_BIDDER } from '../src/activities/modules.js';
+
+const title = getDocumentTitle(activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode), getWindowTop());
+```
+
+It returns an empty string when the title can't be read or when the publisher denies `transmitPageDetail` to your adapter.
+
+Read page meta tags and other page detail the same way. `getPageDocument` from the same file returns the document to read from, or `null` when the document can't be read or the publisher denies `transmitPageDetail` to your adapter; `getMeta` and `getTitle` read from it:
+
+```javascript
+import { getPageDocument, getMeta } from '../src/activities/pageDetail.js';
+
+const params = activityParams(MODULE_TYPE_BIDDER, bidderRequest.bidderCode);
+const doc = getPageDocument(params, getWindowTop(), { fallbackWin: window });
+const description = doc ? getMeta(doc, { name: 'description' }, { property: 'og:description' }) : '';
+const keywords = doc ? getMeta(doc, { name: 'keywords' }) : '';
+```
+
+`getMeta` returns the `content` of the first `<meta>` tag that matches one of the selectors, tried in order; a matching tag with empty content stops the search. `fallbackWin` is read when the first window can't be read, such as a cross-origin top window. `getDocumentTitle` takes the same `fallbackWin` option, and `ogTitle: true` to use `og:title` when the page has no title. When `getPageDocument` returns `null`, send none of this page detail, and don't read these values from the page in other ways.
 
 The URLs returned by `refererInfo` are in raw format. We recommend encoding the URL before adding it to the request payload to ensure it will be sent and interpreted correctly.
 
@@ -449,15 +482,11 @@ return {
 
 ```
 
-To have the topics in the Sec-Browsing-Topics request header marked by the browser as observed, but also to include the current page visit in the user's next epoch top topic calculation, the server's response has to include Observe-Browsing-Topics: ?1.
-
-Here's a JavaScript example using setHeader(): `res.setHeader('Observe-Browsing-Topics', '?1');`
-
 <a name="bidder-adaptor-Interpreting-the-Response"></a>
 
 ### Interpreting the Response
 
-The `interpretResponse` function will be called when the browser has received the response from your server. The function will parse the response and create a bidResponse object containing one or more bids. The adapter should indicate no valid bids by returning an empty array. An example showing a single bid:
+The `interpretResponse` function will be called when the browser has received the response from your server. The function will parse the response and create a bidResponse object containing one or more bids. Log and skip a malformed bid instead of throwing: an exception discards all bids in that response. Return an empty array when there are no valid bids. An example showing a single bid:
 
 ```javascript
 
@@ -534,6 +563,7 @@ The parameters of the `bidResponse` object are:
 | `meta`                   | Optional     | Object containing metadata about the bid                                                                                                                         |                                      |
 | `meta.networkId`         | Optional     | Bidder-specific Network/DSP Id               | `"1111"`             |
 | `meta.networkName`       | Optional     | Network/DSP Name               | `"NetworkN"`                |
+| `meta.seat`              | Optional     | The original OpenRTB `seatbid.seat` (buyer or exchange seat). Adapters built on `ortbConverter` set it automatically; Prebid Server bids take it from `ext.prebid.meta.seat`. | `"seat123"`                |
 | `meta.agencyId`          | Optional     | Bidder-specific Agency ID               | `"2222"`                          |
 | `meta.agencyName`        | Optional     | Agency Name     | `"Agency, Inc."`           |
 | `meta.advertiserId`      | Optional     | Bidder-specific Advertiser ID     | `"3333"`                         |
@@ -547,6 +577,7 @@ The parameters of the `bidResponse` object are:
 | `meta.primaryCatId`      | Optional     | Primary [IAB category ID](https://www.iab.com/guidelines/iab-quality-assurance-guidelines-qag-taxonomy/)               |  `"IAB-111"`                         |
 | `meta.secondaryCatIds`   | Optional     | Array of secondary IAB category IDs      | `["IAB-222","IAB-333"]`       |
 | `meta.mediaType`         | Optional     | "banner", "native", or "video" - this should be set in scenarios where a bidder responds to a "banner" mediaType with a creative that's actually a video (e.g. outstream) or native. | `"native"`  |
+| `meta.deal`              | Optional     | Deal metadata for bids with a `dealId`, such as the deal type and priority. See [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html). | `{ type: 1, priority: 10 }` |
 | `eventtrackers`          | Optional     | Array of objects in the same format as [ORTB native section 5.8, "Event Tracker Response Object"](https://www.iab.com/wp-content/uploads/2018/03/OpenRTB-Native-Ads-Specification-Final-1.2.pdf) |  `[{event: 500, method: 1, url: "https://www.example.com/track"]}]` |
 | `eventtrackers[].event`   | Required     | Event type. Prebid.js will fire tracking pixels for `500` (bid won) and `1` (bid was rendered). |    `500`      |
 | `eventtrackers[].method` | Required     | Tracking method. Prebid.js only fires image pixels (`1`)                                        |    `1`        |
@@ -556,6 +587,12 @@ The parameters of the `bidResponse` object are:
 **Note:** bid adapters must be coded to accept the 'advertiserDomains' parameter from their endpoint even if that endpoint doesn't currently respond with that value.
 Prebid.org publishers have required that all bidders must eventually supply this value, so every bidder should be planning for it.
 There's often a long lag time between making a PBJS adapter update and when most pubs upgrade to it, so we minimally require adapters to be ready for the day when the endpoint responds with adomain.
+
+<a name="bidder-adaptor-deal-metadata"></a>
+
+#### Deal metadata
+
+Since Prebid.js 11.43, a bid with a `dealId` can describe its deal in `meta.deal`: its type, a `priority` and a `priorityAdjustedCpm` that Prebid.js ranks the bid on when the publisher trusts the adapter with [`allowPriorityBids`](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids). Adapters that use the [ORTB conversion library](https://github.com/prebid/Prebid.js/blob/master/libraries/ortbConverter/README.md) get it automatically from `seatbid[].bid[].ext.prebid.deal` in the endpoint's response; other adapters can set `meta.deal` directly. See [Deal Metadata and Priority Bids](/dev-docs/deal-metadata.html) for the fields, validation rules and examples.
 
 #### Resolve OpenRTB Macros in the Creatives
 
@@ -576,44 +613,45 @@ All user ID sync activity should be done using the `getUserSyncs` callback of th
 
 Given an array of all the responses from the server, `getUserSyncs` is used to determine which user syncs should occur. The order of syncs in the `serverResponses` array matters. The most important ones should come first, since publishers may limit how many are dropped on their page.
 
+`getUserSyncs` is called with these arguments:
+
+{: .table .table-bordered .table-striped }
+| Argument | Description |
+|----------+-------------|
+| `syncOptions` | Object with `iframeEnabled` and `pixelEnabled` booleans indicating which sync types the publisher allows. |
+| `serverResponses` | Array of server responses for this bidder. |
+| `gdprConsent` | GDPR consent data, if available. |
+| `uspConsent` | US Privacy consent string, if available. |
+| `gppConsent` | GPP consent data, or `null` if not available. |
+| `coppa` | Boolean, the value of the publisher's `coppa` setting in [`setConfig`]({{site.baseurl}}/dev-docs/publisher-api-reference/setConfig.html). Since Prebid.js 11.28. |
+
+Note that registered syncs are not fired in Safari (and, since Prebid.js 11.9, Firefox and Chrome on iOS) or when cookies are unavailable, even though `getUserSyncs` is still called. See [How User Syncing Works]({{site.baseurl}}/dev-docs/publisher-api-reference/setConfig.html#setConfig-ConfigureUserSyncing-HowUserSyncingWorks).
+
 See below for an example implementation.  For more examples, search for `getUserSyncs` in the [modules directory in the repo](https://github.com/prebid/Prebid.js/tree/master/modules).
 
 ```javascript
+import { getUserSyncParams } from '../libraries/userSyncUtils/userSyncUtils.js';
+import { formatQS } from '../src/utils.js';
 
-{
-    getUserSyncs: function(syncOptions, serverResponses, gdprConsent, uspConsent) {
-       const syncs = []
-
-       var gdpr_params;
-       if (typeof gdprConsent.gdprApplies === 'boolean') {
-           gdpr_params = `gdpr=${Number(gdprConsent.gdprApplies)}&gdpr_consent=${gdprConsent.consentString}`;
-       } else {
-           gdpr_params = `gdpr_consent=${gdprConsent.consentString}`;
-       }
-
-        if (syncOptions.iframeEnabled) {
-            syncs.push({
-                type: 'iframe',
-                url: '//acdn.adnxs.com/ib/static/usersync/v3/async_usersync.html?' + gdpr_params
-            });
-        }
-        if (syncOptions.pixelEnabled && serverResponses.length > 0) {
-            syncs.push({
-                type: 'image',
-                url: serverResponses[0].body.userSync.url + gdpr_params
-            });
-        }
-        return syncs;
-    }
-}
-
+// This example's sync is not COPPA-safe. Add the method to the bidder spec.
+const partialSpec = {
+  getUserSyncs(syncOptions, serverResponses, gdprConsent, uspConsent, gppConsent, coppa) {
+    if (!syncOptions.iframeEnabled || coppa) return [];
+    const params = getUserSyncParams(gdprConsent, uspConsent, gppConsent);
+    if (params.gpp_sid == null) delete params.gpp_sid;
+    const query = formatQS(params);
+    return [{ type: 'iframe', url: `https://sync.example.com/usersync${query ? `?${query}` : ''}` }];
+  }
+};
 ```
+
+The helper forwards available TCF, US Privacy, and GPP signals, and only includes `gdpr` when `gdprApplies` is a boolean. The iframe must forward those signals to any subsequent sync endpoints.
 
 <a name="bidder-adaptor-Registering-on-Timout"></a>
 
 ### Registering on Timeout
 
-The `onTimeout` function will be called when an adapter has timed out for an auction. The adapter can fire an ajax or pixel call to register the timeout at their end.
+The `onTimeout` function will be called when an adapter has timed out for an auction. A timeout notice must be deferred with `politeTriggerPixel` or background work and disclosed on the bidder page, including its endpoint and data; see [Disclosure](/dev-docs/module-rules.html#disclosure) in the module rules.
 
 Sample data passed to this function:
 
@@ -766,12 +804,12 @@ Use aliases if you want to reuse your adapter using other name for your partner/
 ```javascript
 
 export const spec = {
-    code: 'appnexus',
+    code: 'msft',
     aliases: [
-        'apnx',
+        'microsoft',
         {
-            code:'apx',
-            gvlid: 1,
+            code:'mft',
+            gvlid: 32,
             skipPbsAliasing: false
         }
     ],
@@ -788,16 +826,27 @@ If the alias entry is an object, the following attributes are supported:
 
 {: .table .table-bordered .table-striped }
 
-| Name  | Scope | Description   | Type      |
-|-------|-------|---------------|-----------|
+| Name | Scope | Description | Type |
+| --- | --- | --- | --- |
 | `code` | required | shortcode/partner name | `string` |
-| `gvlid` | optional | global vendor list id of company scoped to alias | `integer` |
-| `skipPbsAliasing` | optional | ability to skip passing spec.code to prebid server in request extension. In case you have a prebid server adapter with the name same as the alias/shortcode. Default value: `false` | `boolean` |
+| `gvlid` | optional | global vendor list id of company scoped to alias. Since PBJS 11.46, this can be a list, for example the alias's own ID plus that of the company running the endpoint | `integer` or `integer[]` |
+| `acpId` | optional | Google Additional Consent provider id of company scoped to alias, used only if the alias has no GVL ID (PBJS 11.41+) | `integer` |
+| `skipPbsAliasing` | optional | If `true`, don't declare this alias to Prebid Server. See [skipPbsAliasing](#skippbsaliasing) below. Default value: `false` | `boolean` |
 
 {: .alert.alert-info :}
 Note on aliases and TCF Global Vendor List IDs: if an alias entry does not have its own GVLID but wishes to claim GDPR support,
 the documentation entry (The file in <https://github.com/prebid/prebid.github.io/tree/master/dev-docs/bidders>) must list the GVLID of the main adapter with that company's name in parentheses.
 Look for other doc entries containing an `aliasCode` metadata entry.
+
+#### skipPbsAliasing
+
+When a request for an aliased bidder goes to Prebid Server, Prebid.js tells Prebid Server which adapter the alias stands for. It does this by adding `ext.prebid.aliases.<alias>: "<adapter code>"` to the request, and `ext.prebid.aliasgvlids.<alias>` when the alias has a single GVL ID. This happens for bidders in [`s2sConfig`](/dev-docs/modules/prebidServer.html) and for requests from adapters that use the ORTB conversion library's Prebid Server extensions. With `skipPbsAliasing: true`, both entries are left out, so Prebid Server resolves the bidder code on its own.
+
+Only set it when Prebid Server already has its own adapter or hard-coded alias with the alias's name, and that doesn't work the same way as your Prebid.js adapter. For example, it might use a different endpoint or be built on a different adapter. Without the flag, Prebid Server can apply the request's alias and send the bidder's requests to the wrong adapter.
+
+Don't set it otherwise. If Prebid Server has no adapter or alias with that name, it can't resolve the bidder, and depending on the server it either drops the bidder or rejects the whole request.
+
+Publishers can set the same option on aliases created at runtime with [`pbjs.aliasBidder`](/dev-docs/publisher-api-reference/aliasBidder.html).
 
 ### Supporting Privacy Regulations
 
@@ -805,6 +854,8 @@ If your bid adapter is going to be used in Europe, you should support GDPR:
 
 * Get a [Global Vendor ID](https://iabeurope.eu/tcf-for-vendors/) from the IAB-Europe
 * Add your GVLID into the spec block as 'gvlid'. If you don't do this, Prebid.js may block requests to your adapter.
+* If your adapter sends data to more than one vendor on the GVL, for example because your endpoint is run by another company, you can declare all of their IDs as a list: `gvlid: [IAB_GVL_ID, OTHER_GVL_ID]` (Prebid.js 11.46+). Requests are then allowed only if every vendor in the list has a legal basis. See [multiple GVL IDs](/dev-docs/modules/tcfControl.html#multiple-gvl-ids).
+* If you are not on the GVL but are on Google's [Additional Consent provider list](https://support.google.com/admanager/answer/9681920), add your provider ID into the spec block as 'acpId' instead (Prebid.js 11.41+). See [Additional Consent](/dev-docs/modules/tcfControl.html#additional-consent).
 * Read the gdprConsent string from the bid request object and pass it through to your endpoint
 
 If your bid adapter is going to be used in Canada, you should support GPP:
@@ -820,6 +871,10 @@ If your bid adapter is going to be used in the United States, you should support
 * Read the gppConsent from the bid request object and pass it through to your endpoint
 * Read coppa from the request object and forward it to your endpoint
 * Consider handling data deletion events
+
+If your endpoint acts on Google Consent Mode v2 signals:
+
+* Read `bidderRequest.ortb2.regs.ext.gcm`, set by the [Google Consent Mode module](/dev-docs/modules/consentManagementGcm.html#regsextgcm), and pass it through to your endpoint. It holds the page's current Consent Mode state with gtag's own keys and values, e.g. `{ad_storage: 'granted', ad_user_data: 'denied'}`, and is absent when no Consent Mode signal was found.
 
 ## Supporting Video
 
@@ -861,11 +916,11 @@ Video parameters are often passed in from the ad unit in a `video` object. As of
 
 The design of these parameters may vary depending on what your server-side bidder accepts.  If possible, we recommend using the video parameters in the [OpenRTB specification](https://iabtechlab.com/specifications-guidelines/openrtb/).
 
-For examples of video parameters accepted by different adapters, see [the list of bidders with video demand]({{site.baseurl}}/dev-docs/bidders.html#bidder-video-native).
+For examples of video parameters accepted by different adapters, see [the list of bidders with video demand]({{site.baseurl}}/dev-docs/bidders.html).
 
 #### Ingesting the Video Context
 
-Video ad units have a publisher-defined video context, which can be either `'instream'` or `'outstream'` or `'adpod'`.  Video demand partners can choose to ingest this signal for targeting purposes.  For example, the ad unit shown below has the outstream video context:
+Video ad units have a publisher-defined video context, which can be either `'instream'` or `'outstream'`.  Video demand partners can choose to ingest this signal for targeting purposes.  For example, the ad unit shown below has the outstream video context:
 
 ```javascript
 ...
@@ -887,8 +942,8 @@ mediaTypes: {
 You can check for the video context in your adapter as shown below, and then modify your response as needed:
 
 ```javascript
-const videoMediaType = utils.deepAccess(bid, 'mediaTypes.video');
-const context        = utils.deepAccess(bid, 'mediaTypes.video.context');
+const videoMediaType = bid.mediaTypes?.video;
+const context        = bid.mediaTypes?.video?.context;
 
 if (bid.mediaType === 'video' || (videoMediaType && context !== 'outstream')) {
     /* Do something here. */
@@ -897,152 +952,8 @@ if (bid.mediaType === 'video' || (videoMediaType && context !== 'outstream')) {
 
 #### Long-Form Video Content
 
-{: .alert.alert-info :}
-The following is Prebid's way to setup bid request for long-form, adapters are free to choose their own approach.
-
-Prebid now accepts multiple bid responses for a single `bidRequest.bids` object. For each Ad pod Prebid expects you to send back n bid responses. It is up to you how bid responses are returned. Prebid's recommendation is that you expand an Ad pod placement into a set of request objects according to the total adpod duration and the range of duration seconds. It also depends on your endpoint as well how you may want to create your request for long-form. Appnexus adapter follows below algorithm to expand its placement.
-
-#### Use case 1: I want to request my endpoint to return bids with varying ranges of durations
-
-```text
-AdUnit config
-{
-  ...
-  adPodDuration: 300,
-  durationRangeSec: [15, 30]
-  ...
-}
-
-Algorithm
-# of placements = adPodDuration / MIN_VALUE(durationRangeSec)
-
-Each placement set max duration:
-placement.video.maxduration = MAX_VALUE(durationRangeSec)
-
-Example:
-# of placements : 300 / 15 = 20.
-placement.video.maxduration = 30 (all placements the same)
-
-Your endpoint responds with:
-10 bids with 30 seconds duration
-10 bids with 15 seconds duration
-```
-
-In Use case 1, you are asking endpoint to respond with 20 bids between min duration 0 and max duration 30 seconds. If you get bids with duration which does not match duration in `durationRangeSec` array, Prebid will evaluate the bid's duration and will match into the appropriate duration bucket by using a rounding-type logic. This new duration will be used in sending bids to Ad server.
-
-Prebid creates virtual duration buckets based on `durationRangeSec` value. Prebid will
-
-* round the duration to the next highest specified duration value based on adunit. If the duration is above a range within a set buffer (hardcoded to 2s in prebid-core), that bid falls down into that bucket. (eg if `durationRangeSec` was [5, 15, 30] -> 2s is rounded to 5s; 17s is rounded back to 15s; 18s is rounded up to 30s)
-* reject bid if the bid is above the range of the listed durations (and outside the buffer)
-
-Prebid will set the rounded duration value in the `bid.video.durationBucket` field for accepted bids
-
-#### Use case 2: I want to request my endpoint to return bids that exactly match the durations I want
-
-```text
-AdUnit config
-{
-  ...
-  adPodDuration: 300,
-  durationRangeSec: [15, 30],
-  requireExactDuration: true
-  ...
-}
-
-Algorithm
-# of placements = MAX_VALUE(adPodDuration/MIN_VALUE(allowedDurationsSec), durationRangeSec.length)
-
-Each placement:
-placement.video.minduration = durationRangeSec[i]
-placement.video.maxduration = durationRangeSec[i]
-
-Example:
-# of placements : MAX_VALUE( (300 / 15 = 20), 2) == 20
-
-20 / 2 = 10 placements:
-placement.video.minduration = 15
-placement.video.maxduration = 15
-
-20 / 2 = 10 placements:
-placement.video.minduration = 30
-placement.video.maxduration = 30
-
-Your endpoint responds with:
-10 bids with 30 seconds duration
-10 bids with 15 seconds duration
-```
-
-In Use case 2 `requireExactDuration` is set to true and hence Prebid will only select bids that exactly match duration in `durationRangeSec` (don't round at all).
-
-In both use cases, adapter is requesting bid responses for 20 placements in one single http request. You can split these into chunks depending on your endpoint's capacity.
-
-Adapter must add following new properties to bid response
-
-```javascript
-{
-  meta: {
-    primaryCatId: '<iab sub category>', // only needed if you want to ensure competitive separation
-  },
-  video: {
-    context: 'adpod',
-    durationSeconds: 30
-  }
-}
-```
-
-Appnexus Adapter uses the approach explained above. You can see an example in the [AppNexus adapter](https://github.com/prebid/Prebid.js/blob/master/modules/appnexusBidAdapter.js)
-
-Adapter must return one [IAB accepted subcategories](https://iabtechlab.com/wp-content/uploads/2017/11/IAB_Tech_Lab_Content_Taxonomy_V2_Final_2017-11.xlsx) (links to MS Excel file) if they want to support competitive separation. These IAB sub categories will be converted to Ad server industry/group. If adapter is returning their own proprietary categroy, it is the responsibility of the adapter to convert their categories into [IAB accepted subcategories](https://iabtechlab.com/wp-content/uploads/2017/11/IAB_Tech_Lab_Content_Taxonomy_V2_Final_2017-11.xlsx) (links to MS Excel file).
-
-If the demand partner is going to use Prebid API for this process, their adapter will need to include the `getMappingFileInfo` function in their spec file. Prebid core will use the information returned from the function to preload the mapping file in local storage and update on the specified refresh cycle.
-
-**Params**  
-
-{: .table .table-bordered .table-striped }
-
-| Key             | Scope    | Description                                                                                        | Example                    |
-|-----------------|----------|----------------------------------------------------------------------------------------------------|----------------------------|
-| `url`             | Required | The URL to the mapping file.                                                                       | `"//example.com/mapping.json"` |
-| `refreshInDays`   | Optional | A number representing the number of days before the mapping values are updated. Default value is 1 | `7`                        |
-| `localStorageKey` | Optional | A unique key to store the mapping file in local storage. Default value is bidder code.             | `"uniqueKey"`                  |
-
-**Example**
-
-```javascript
-getMappingFileInfo: function() {
-  return {
-    url: '<mappingFileURL>',
-    refreshInDays: 7
-    localStorageKey: '<uniqueCode>'
-  }
-}
-```
-
-The mapping file is stored locally to expedite category conversion. Depending on the size of the adpod each adapter could have 20-30 bids. Storing the mapping file locally will prevent HTTP calls being made for each category conversion.
-
-To get the subcategory to use, call this function, which needs to be imported from the `bidderFactory`.  
-
-```javascript
-getIabSubCategory(bidderCode, pCategory)
-```
-
-**Params**
-
-{: .table .table-bordered .table-striped }
-
-| Key          | Scope    | Description                                   | Example               |
-|--------------|----------|-----------------------------------------------|-----------------------|
-| `bidderCode` | Required | BIDDER_CODE defined in spec.                  | `"sample-biddercode"` |
-| `pCategory`  | Required | Proprietary category returned in bid response | `"sample-category"`   |
-
-**Example**
-
-```javascript
-
-import { getIabSubCategory } from '../src/adapters/bidderFactory';
-let primaryCatId = getIabSubCategory(bidderCode, pCategory)
-
-```
+{: .alert.alert-warning :}
+Ad pod (long-form) video support, including the `adpod` video context, category translation (`getMappingFileInfo`, `getIabSubCategory`), and duration buckets, was removed in Prebid.js 11.0.
 
 #### Outstream Video Renderers
 
@@ -1051,6 +962,39 @@ As described in [Show Outstream Video Ads]({{site.baseurl}}/dev-docs/show-outstr
 If possible, we recommend that publishers associate a renderer with their outstream video ad units.  By doing so, all video-enabled demand partners will be able to participate in the auction, regardless of whether a given demand partner provides a renderer on its bid responses.  Prebid.js will always invoke a publisher-defined renderer on a given ad unit.
 
 However, if the publisher does not define a renderer, you will need to return a renderer with your bid response if you want to participate in the auction for outstream ad unit.
+
+To return a renderer, create one with `Renderer.install` from `src/Renderer.js`, give it a render function with `setRender`, and set it as `bid.renderer`. Take `id` and `adUnitCode` from the original bid request (`bidRequest` here), since the bid response doesn't carry `adUnitCode`:
+
+```javascript
+import { Renderer } from '../src/Renderer.js';
+
+const renderer = Renderer.install({
+    id: bidRequest.bidId,
+    url: 'https://cdn.example.com/outstream-player.js', // script to load before rendering
+    config: { /* passed through as renderer.config */ },
+    adUnitCode: bidRequest.adUnitCode,
+    loaded: false
+});
+renderer.setRender(function (bid, doc) {
+    // runs once the script at `url` has loaded
+    window.examplePlayer.render(bid.adUnitCode, bid.vastXml || bid.vastUrl);
+});
+bid.renderer = renderer;
+```
+
+{: .table .table-bordered .table-striped }
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | Script to load before `render` is called. |
+| `renderNow` | `boolean` | If `true`, `render` is called immediately, without loading `url`. Use it when the render function is self-contained, for example when the player is already on the page or the creative is written directly into the slot. `url` can then be omitted (Prebid.js 7.45+). |
+| `config` | `object` | Arbitrary configuration, available to the render function as `renderer.config`. A `documentResolver(bid, sourceDocument, renderDocument)` function in it can choose the document passed to `render`. |
+| `id` | `string` | Identifier for the renderer. |
+| `adUnitCode` | `string` | The ad unit the renderer belongs to. If that ad unit (or its `mediaTypes.video`) has a publisher renderer with both `url` and `render`, and it isn't `backupOnly`, `url` is not loaded and `render` is called directly. |
+| `loaded` | `boolean` | Set to `true` if the script at `url` is already loaded; queued commands then run immediately. |
+| `callback` | `function` | Called when the script at `url` has loaded. It replaces the default callback, which sets `loaded` and runs the queued commands, including the pending `render`, so a custom callback must do the same (`renderer.loaded = true; renderer.process();`). If the script fails to load, `callback` isn't called; give the function an `error` property to be notified instead. |
+
+A renderer is used when it has a `url` or `renderNow: true`. Publisher renderers defined on the ad unit or bidder without a `url` are treated as `renderNow` automatically.
 
 ### Step 3: Respond with a VAST URL or raw VAST XML
 
@@ -1074,10 +1018,6 @@ function createBid(status, reqBid, response) {
 }
 
 ```
-
-### Deals in Ad Pods
-
-To do deals for long-form video (`adpod` ad unit) just add the `dielTier` integer value to `bid.video.dealTier`. For more details on conducting deals in ad pods see our [ad pod module documentation](/dev-docs/modules/adpod.html).
 
 ## Supporting Native
 
@@ -1180,158 +1120,87 @@ For example tests, see [the existing adapter test suites](https://github.com/pre
 
 ## Full Bid Adapter Example
 
-```javascript
+This TypeScript example uses the OpenRTB converter. Replace the placeholder endpoint, sync URL, and GVL ID with your own values. If you use JavaScript, import the exported parameter types from an adjacent `.d.ts` file.
 
-import * as utils from 'src/utils';
-import {config} from 'src/config';
-import {registerBidder} from 'src/adapters/bidderFactory';
-import {BANNER, VIDEO, NATIVE} from 'src/mediaTypes.ts';
+```typescript
+import { ortbConverter } from '../libraries/ortbConverter/converter.js';
+import { getUserSyncParams } from '../libraries/userSyncUtils/userSyncUtils.js';
+import { type BidderSpec, registerBidder } from '../src/adapters/bidderFactory.js';
+import { BANNER, VIDEO } from '../src/mediaTypes.js';
+import type { RequireAtLeastOne } from '../src/types/objects.d.ts';
+import { deepSetValue, formatQS } from '../src/utils.js';
+
 const BIDDER_CODE = 'example';
-export const spec = {
-        code: BIDDER_CODE,
-    gvlid: 0000000000,
-    supportedMediaTypes: [BANNER, VIDEO, NATIVE],
-    alwaysHasCapacity: true,
-        aliases: [{code: "myAlias", gvlid: 99999999999} ],
-        /**
-         * Determines whether or not the given bid request is valid.
-         *
-         * @param {BidRequest} bid The bid params to validate.
-         * @return {boolean} True if this is a valid bid, and false otherwise.
-         */
-        isBidRequestValid: function(bid) {
-            return !!(bid.params.placementId || (bid.params.member && bid.params.invCode));
-        },
-        /**
-         * Make a server request from the list of BidRequests.
-         *
-         * @param {BidRequest[]} validBidRequests - an array of bids
-         * @return {ServerRequest} Info describing the request to the server.
-         */
-        buildRequests: function(validBidRequests) {
-            const payload = {
-                /*
-                Use `bidderRequest.bids[]` to get bidder-dependent
-                request info.
+const GVLID = 1234; // your own ID on the IAB Global Vendor List
+const ENDPOINT_URL = 'https://bid.example.com/openrtb2/prebid';
+const SYNC_URL = 'https://sync.example.com/usersync';
 
-                If your bidder supports multiple currencies, use
-                `config.getConfig(currency)` to find which one the ad
-                server needs.
+export type ExampleBidParams = RequireAtLeastOne<{
+  /**
+   * Placement ID, assigned during onboarding.
+   */
+  placementId?: string;
+  /**
+   * Publisher ID, for publishers set up with one ID for every placement.
+   */
+  publisherId?: string;
+}, 'placementId' | 'publisherId'>;
 
-                Pull the requested transaction ID from
-                `bidderRequest.bids[].transactionId`.
-                */
-            };
-            const payloadString = JSON.stringify(payload);
-            return {
-                method: 'POST',
-                url: ENDPOINT_URL,
-                data: payloadString,
-            };
-        },
-        /**
-         * Unpack the response from the server into a list of bids.
-         *
-         * @param {ServerResponse} serverResponse A successful response from the server.
-         * @return {Bid[]} An array of bids which were nested inside the server.
-         */
-        interpretResponse: function(serverResponse, bidRequest) {
-            // const serverBody  = serverResponse.body;
-            // const headerValue = serverResponse.headers.get('some-response-header');
-            const bidResponses = [];
-            const bidResponse = {
-                requestId: bidRequest.bidId,
-                cpm: CPM,
-                width: WIDTH,
-                height: HEIGHT,
-                creativeId: CREATIVE_ID,
-                dealId: DEAL_ID,
-                currency: CURRENCY,
-                netRevenue: true,
-                ttl: TIME_TO_LIVE,
-                referrer: REFERER,
-                ad: CREATIVE_BODY
-            };
-            bidResponses.push(bidResponse);
-            return bidResponses;
-        };
-    },
-
-    /**
-     * Register the user sync pixels which should be dropped after the auction.
-     *
-     * @param {SyncOptions} syncOptions Which user syncs are allowed?
-     * @param {ServerResponse[]} serverResponses List of server's responses.
-     * @return {UserSync[]} The user syncs which should be dropped.
-     */
-    getUserSyncs: function(syncOptions, serverResponses, gdprConsent, uspConsent) {
-       const syncs = []
-
-       var gdpr_params;
-       if (typeof gdprConsent.gdprApplies === 'boolean') {
-           gdpr_params = `gdpr=${Number(gdprConsent.gdprApplies)}&gdpr_consent=${gdprConsent.consentString}`;
-       } else {
-           gdpr_params = `gdpr_consent=${gdprConsent.consentString}`;
-       }
-
-        if (syncOptions.iframeEnabled) {
-            syncs.push({
-                type: 'iframe',
-                url: '//acdn.adnxs.com/ib/static/usersync/v3/async_usersync.html?' + gdpr_params
-            });
-        }
-        if (syncOptions.pixelEnabled && serverResponses.length > 0) {
-            syncs.push({
-                type: 'image',
-                url: serverResponses[0].body.userSync.url + gdpr_params
-            });
-        }
-        return syncs;
-    }
-
-    /**
-     * Register bidder specific code, which will execute if bidder timed out after an auction
-     * @param {Object} data Containing timeout specific data
-     */
-    onTimeout: function(data) {
-        // Bidder specifc code
-    }
-
-    /**
-     * Register bidder specific code, which will execute if a bid from this bidder won the auction
-     * @param {Bid} bid The bid that won the auction
-     */
-    onBidWon: function(bid) {
-        // Bidder specific code
-    }
-
-    /**
-     * Register bidder specific code, which will execute when the adserver targeting has been set for a bid from this bidder
-     * @param {Bid} bid The bid of which the targeting has been set
-     */
-    onSetTargeting: function(bid) {
-        // Bidder specific code
-    }
-
-    /**
-     * Register bidder specific code, which will execute if the bidder responded with an error
-     * @param {Object} params An object with the XMLHttpRequest error and the bid request object
-     */
-    onBidderError: function({ error, bidderRequest }) {
-        // Bidder specific code
-    }
-
-    /**
-     * Register bidder specific code, which will execute if the ad
-     * has been rendered successfully
-     * @param {Bid} bid Bid request object
-     */
-    onAdRenderSucceeded: function(bid) {
-        // Bidder specific code
-    }
+declare module '../src/adUnits' {
+  interface BidderParams {
+    [BIDDER_CODE]: ExampleBidParams;
+  }
 }
-registerBidder(spec);
 
+const converter = ortbConverter<typeof BIDDER_CODE>({
+  context: {
+    netRevenue: true,
+    ttl: 300,
+    currency: 'USD',
+  },
+  imp(buildImp, bidRequest, context) {
+    const imp = buildImp(bidRequest, context);
+    const { placementId, publisherId } = bidRequest.params;
+    deepSetValue(imp, `ext.${BIDDER_CODE}`, { placementId, publisherId });
+    return imp;
+  },
+});
+
+const isNonEmptyString = (value: unknown): boolean => typeof value === 'string' && value.length > 0;
+
+export const spec: BidderSpec<typeof BIDDER_CODE> = {
+  code: BIDDER_CODE,
+  gvlid: GVLID,
+  supportedMediaTypes: [BANNER, VIDEO],
+  isBidRequestValid(bid) {
+    const { placementId, publisherId } = bid.params ?? {} as Partial<ExampleBidParams>;
+    return isNonEmptyString(placementId) || isNonEmptyString(publisherId);
+  },
+  buildRequests(validBidRequests, bidderRequest) {
+    return {
+      method: 'POST',
+      url: ENDPOINT_URL,
+      data: converter.toORTB({ bidRequests: validBidRequests, bidderRequest }),
+    };
+  },
+  interpretResponse(serverResponse, request) {
+    if (!serverResponse?.body) {
+      return [];
+    }
+    return converter.fromORTB({ response: serverResponse.body, request: request.data });
+  },
+  getUserSyncs(syncOptions, serverResponses, gdprConsent, uspConsent, gppConsent, coppa) {
+    if (!syncOptions.iframeEnabled || coppa) {
+      return [];
+    }
+    const params = getUserSyncParams(gdprConsent, uspConsent, gppConsent);
+    if (params.gpp_sid == null) delete params.gpp_sid;
+    const query = formatQS(params);
+    return [{ type: 'iframe', url: `${SYNC_URL}${query ? `?${query}` : ''}` }];
+  },
+};
+
+registerBidder(spec);
 ```
 
 ## Submitting your adapter
@@ -1358,7 +1227,6 @@ registerBidder(spec);
     * If you support first party data, you must document what exactly is supported and then you may set `fpd_supported: true`. No default value.
     * If you support any OpenRTB blocking parameters, you must document what exactly is supported and then you may set `ortb_blocking_supported` to 'true','partial', or 'false'. No default value. In order to set 'true', you must support: bcat, badv, battr, and bapp.
     * Let publishers know how you support multiformat requests -- those with more than one mediatype (e.g. both banner and video). Here are the options: will-bid-on-any, will-bid-on-one, will-not-bid
-    * If you support [privacy sandbox features](https://developers.google.com/privacy-sandbox) you can list them in the `privacy_sandbox` meta field. Allowed values are `paapi`, `topics`.
     * If you're a member of Prebid.org, add `prebid_member: true`. Default is false.
     * Always add `sidebarType: 1`. This is required for docs.prebid.org site navigation.
 * Submit both the code and docs pull requests
@@ -1391,7 +1259,6 @@ pbs: true/false
 prebid_member: true/false
 multiformat_supported: will-bid-on-any, will-bid-on-one, will-not-bid
 ortb_blocking_supported: true/partial/false
-privacy_sandbox: no or comma separated list of `paapi`, `topics`
 sidebarType: 1
 ---
 ### Note

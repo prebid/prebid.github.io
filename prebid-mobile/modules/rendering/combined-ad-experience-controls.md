@@ -236,6 +236,32 @@ This setting determines the number of seconds after the start of playback before
 
 {% include code/mobile-sdk.html id="skip-delay" kotlin=android swift=ios %}
 
+### Auto-Close on Video Completion
+
+This setting controls whether a non-rewarded fullscreen video ad without a companion ad closes automatically when video playback completes. Disable it to keep the interstitial open with a **Watch Again** button until the user closes the ad.
+
+Rewarded ads do not use this setting. Configure their post-reward behavior with [`rwdd.close.action`](/prebid-mobile/modules/rendering/combined-ui-ux-policy.html#rewarded-ad), using either `autoclose` or `closebutton`.
+
+{% capture android %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         | *not supported*|
+  |**Ad Unit Property**   | *not supported*|
+  |**Server Property**    | *not supported*|
+{% endcapture %}
+
+{% capture ios %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         |`InterstitialRenderingAdUnit`, `MediationInterstitialAdUnit`|
+  |**Ad Unit Property**   |`adUnit.isAutoCloseOnCompletionEnabled`|
+  |**Server Property**    |`isautocloseoncompletionenabled`|
+  |**Allowed Values**     |`true`, `false`|
+  |**Default Value**      |`true`|
+{% endcapture %}
+
+{% include code/mobile-sdk.html id="auto-close-on-video-completion" kotlin=android swift=ios %}
+
 ### Sound Button
 
 This option switches on or off the visibility of the sound/mute button for users.
@@ -274,6 +300,31 @@ This option switches on or off the visibility of the sound/mute button for users
 
 {% include code/mobile-sdk.html id="sound-button" kotlin=android swift=ios %}
 
+### Video Progress Indicator
+
+This option switches the remaining-time countdown indicator on or off during full-screen video playback. Setting this property explicitly overrides the platform's default for that ad type; leaving it untouched preserves existing behavior.
+
+{% capture android %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         | *not supported*|
+  |**Ad Unit Property**   | *not supported*|
+  |**Server Property**    | *not supported*|
+{% endcapture %}
+
+{% capture ios %}
+  {: .table .table-bordered .table-striped }
+
+  |**API Object**         |`InterstitialRenderingAdUnit`, `RewardedAdUnit`, <br />`MediationInterstitialAdUnit`, `MediationRewardedAdUnit` |
+  |**Ad Unit Property**   | `adUnit.isVideoProgressIndicatorVisible`|
+  |**Server Property**    | `isvideoprogressindicatorvisible` |
+  |**Default Value**      | `true` for rewarded ads, `false` for interstitials|
+
+  Implemented in [prebid/prebid-mobile-ios#1307](https://github.com/prebid/prebid-mobile-ios/pull/1307){:target="_blank"}, resolving [prebid/prebid-mobile-ios#1298](https://github.com/prebid/prebid-mobile-ios/issues/1298){:target="_blank"}.
+{% endcapture %}
+
+{% include code/mobile-sdk.html id="video-progress-indicator" kotlin=android swift=ios %}
+
 ### Code Example
 
 Here is how you can implement all the API's to customize your ad.
@@ -310,6 +361,7 @@ Here is how you can implement all the API's to customize your ad.
   interstitialController?.skipButtonArea = 0.1
   interstitialController?.skipButtonPosition = .topRight
   interstitialController?.closeButtonPosition = .topRight
+  interstitialController?.isAutoCloseOnCompletionEnabled = false
   ```
   
 {% endcapture %}

@@ -365,6 +365,73 @@ Parameters:
 | --- | --- | --- | --- | --- |
 | disableStatusCheck | required | boolean | Indicates whether the SDK should opt out of the PBS status checking during initialization. Default is `false`. | `true` |
 
+#### setFilterOutUncachedBids()
+
+(requires SDK v3.4.0)
+
+Applies to the Original API only. With the Original API, the ad server renders a Prebid bid through the Prebid Universal Creative, which loads the creative from Prebid Cache. A bid without a successful cache entry (`bid.ext.prebid.cache`) wins in the ad server but can't render. If this flag is `true`, the SDK drops these bids before their targeting reaches the ad server.
+
+Signature:
+
+```java
+public static void setFilterOutUncachedBids(boolean filterOutUncachedBids)
+```
+
+Parameters:
+
+{: .table .table-bordered .table-striped }
+| Parameter | Scope | Type | Description | Example |
+| --- | --- | --- | --- | --- |
+| filterOutUncachedBids | required | boolean | Whether the SDK drops bids without a successful Prebid Cache entry. Default is `false`. | `true` |
+
+Example:
+
+```kotlin
+PrebidMobile.setFilterOutUncachedBids(true)
+
+prebidAdUnit.fetchDemand(gamRequest, prebidRequest) { bidInfo ->
+    when (bidInfo.resultCode) {
+        ResultCode.SUCCESS -> {
+            if (bidInfo.isTopBidFiltered) {
+                // The top bid had no cache entry, and a lower-priced cached bid was used instead
+            }
+        }
+        ResultCode.NO_CACHED_BIDS -> {
+            // None of the returned bids had a cache entry, so no Prebid targeting was added
+        }
+        else -> {}
+    }
+
+    adView.loadAd(gamRequest)
+}
+```
+
+- If the bid Prebid Server chose as the winner is dropped, the highest-priced cached bid takes its place, the result code stays `SUCCESS`, and `BidInfo.isTopBidFiltered()` returns `true`.
+- The promoted bid carries only the targeting keys Prebid Server returned for it, usually bidder-specific keys such as `hb_pb_bidderA`. Line items that target only `hb_pb` don't match it.
+- If every bid is dropped, the result code is `NO_CACHED_BIDS`.
+- `BannerAdUnit.fetchDemand(adObject, listener)` reports only a `ResultCode`. Use `PrebidAdUnit` to read `BidInfo.isTopBidFiltered()`.
+
+The setting doesn't apply to the Rendering API, which renders the creative from the bid markup and never loads it from Prebid Cache.
+
+#### setEidsPlacement()
+
+(requires SDK v3.4.0)
+
+Controls where the SDK places Extended IDs in the bid request. See [EID placement](#eid-placement).
+
+Signature:
+
+```java
+public static void setEidsPlacement(@NonNull EidsPlacement placement)
+```
+
+Parameters:
+
+{: .table .table-bordered .table-striped }
+| Parameter | Scope | Type | Description | Example |
+| --- | --- | --- | --- | --- |
+| placement | required | EidsPlacement | `OPEN_RTB_2_6` (`user.eids`), `OPEN_RTB_2_5` (`user.ext.eids`), or `COMPATIBLE` (both). Default is `COMPATIBLE`. | `EidsPlacement.OPEN_RTB_2_6` |
+
 ---
 
 ## Consent Management Parameters
@@ -424,6 +491,26 @@ Here's how Prebid SDK processes CMP values:
 
 - It reads CMP values during the initialization and on each bid request, so the latest value is always used.
 - It doesn’t verify or validate CMP values in any way
+
+#### Trusting the GDPR Applicability Signal
+
+By default, the SDK does not read device data, such as the advertising ID and the SharedID, when TCF Purpose 1 consent is refused, even if the GDPR applicability signal says that GDPR does not apply. Some CMPs write the `IABTCF_` keys in every region, with `IABTCF_gdprApplies = 0` and an all-zero `IABTCF_PurposeConsents` outside the EEA, so the SDK withholds device data for users who are not subject to GDPR.
+
+To make the SDK apply TCF Purpose 1 only where GDPR applies, call `setTrustGDPRApplies()`:
+
+```kotlin
+TargetingParams.setTrustGDPRApplies(true)
+```
+
+The GDPR applicability signal is the value set with `setSubjectToGDPR()`, or otherwise `IABTCF_gdprApplies` written by the CMP.
+
+- When the flag is `true` and the signal says GDPR does not apply, the SDK reads device data whatever the purpose consent values are.
+- Nothing changes when GDPR applies or when its applicability is unknown.
+- LMT and COPPA still apply. Consent strings are still sent to Prebid Server unchanged.
+
+The default is `false`. See the [device information table](/prebid-mobile/prebid-mobile-privacy-regulation.html#sending-device-information) for the complete behavior.
+
+Related function: isTrustGDPRApplies()
 
 ### CCPA / US Privacy
 
@@ -510,8 +597,7 @@ First Party Data (FPD) is information about the app or user known by the develop
 
 ### User FPD
 
-Prebid SDK provides a number of properties in the [Targeting class](/prebid-mobile/pbm-api/ios/pbm-targeting-ios.html#targeting-class-properties-and-
-methods) for setting user-oriented First Party Data.
+Prebid SDK provides a number of properties in the [Targeting class](/prebid-mobile/pbm-api/ios/pbm-targeting-ios.html#targeting-class-properties-and-methods) for setting user-oriented First Party Data.
 
 ```kotlin
 void addUserKeyword(String keyword)
@@ -598,33 +684,156 @@ Note that starting from `2.4.0`, the Prebid SDK no longer saves EIDs to permanen
 
 ### Prebid SDK API Access
 
-Prebid SDK supports passing an array of EIDs at auction time with the function `TargetingParams.setExternalUserIds()`, which is globally scoped. It is sufficient to set the `userIds` object once per user session, as these values would be used in all consecutive ad auctions in the same session.
+Prebid SDK adds the EIDs set on `TargetingParams` to every bid request. The IDs are globally scoped, and setting each ID once per user session is sufficient unless its value changes.
 
-```java
-public static void setExternalUserIds(@Nullable List<ExternalUserId> userIds)
-```
+Starting from PrebidMobile `3.5.0`, the IDs are set one source at a time:
+
+{: .table .table-bordered .table-striped }
+| Method | Description |
+| --- | --- |
+| `addExternalUserId(ExternalUserId)` | Adds the ID, or replaces the ID with the same source. IDs from other sources stay in place, so independent integrations can each manage their own ID. |
+| `removeExternalUserId(String source)` | Removes the ID with the given source. IDs from [extended ID providers](#extended-id-providers) are not affected. |
+| `clearExternalUserIds()` | Removes all the IDs set on `TargetingParams`. IDs from extended ID providers are not affected. |
+| `getExtendedIds()` | Returns the IDs the SDK adds to bid requests, in the [order they are sent](#eid-order-and-checks). EIDs set through `setUserExt()` or the [global OpenRTB config](#arbitrary-openrtb) are sent too, but aren't in this list. |
 
 Example:
 
 ```java
-ArrayList<ExternalUserId> userIds = new ArrayList<>();
-
 ExternalUserId.UniqueId uniqueId1 = new ExternalUserId.UniqueId("111111111111", 20);
 uniqueId1.setExt(new HashMap<String, Object>() {% raw %}{{
     put("rtiPartner", "TDID");
 }});{% endraw %}
 ExternalUserId.UniqueId uniqueId2 = new ExternalUserId.UniqueId("_fl7bV96WjZsbiUyQnJlQ3g4ckh5a1N", 777);
 ExternalUserId fullUserId = new ExternalUserId("adserver.org", List.of(uniqueId1, uniqueId2));
-userIds.add(fullUserId);
 
-TargetingParams.setExternalUserIds(userIds);
+TargetingParams.addExternalUserId(fullUserId);
+
+// When the ID is no longer valid
+TargetingParams.removeExternalUserId("adserver.org");
 ```
+
+`setExternalUserIds()` and `getExternalUserIds()` are deprecated and will be removed in PrebidMobile 4.0:
+
+- `setExternalUserIds()` replaces the whole list, so it can overwrite IDs set by other integrations. Use `addExternalUserId()`, `removeExternalUserId()` or `clearExternalUserIds()` instead.
+- `getExternalUserIds()` returns only the IDs set on `TargetingParams`. Use `getExtendedIds()` instead.
+
+```java
+// Deprecated, will be removed in PrebidMobile 4.0
+TargetingParams.setExternalUserIds(List.of(fullUserId));
+```
+
+Starting from PrebidMobile `3.4.0`, `ExternalUserId` also supports the OpenRTB 2.6 provenance fields:
+
+{: .table .table-bordered .table-striped }
+| Setter | Type | Description |
+| --- | --- | --- |
+| setInserter() | String | Canonical domain of the entity that added the ID to the request. Maps to `user.eids[].inserter`. |
+| setMatcher() | String | Technology that provided the match method in `mm`. Maps to `user.eids[].matcher`. |
+| setMm() | Integer | Match method used by the matcher, from the AdCOM 1.0 "ID Match Methods" list. Maps to `user.eids[].mm`. |
+
+```java
+ExternalUserId fullUserId = new ExternalUserId("adserver.org", List.of(uniqueId1, uniqueId2));
+fullUserId.setInserter("example.com");
+fullUserId.setMatcher("example.com");
+fullUserId.setMm(3);
+```
+
+### Extended ID providers
+
+(requires SDK v3.5.0)
+
+An identity vendor's SDK, or your own code, can supply EIDs through an extended ID provider instead of setting them on `TargetingParams`. The SDK asks every registered provider for its IDs on each bid request, so the request carries the provider's current IDs, for example after it refreshes a token or the user's consent changes. Identity vendors may ship ready-made providers.
+
+Implement the `ExtendedIdProvider` interface:
+
+```java
+public class SampleIdProvider implements ExtendedIdProvider {
+
+    private static final Info INFO = new Info("sample-id-provider.example", "1.0.0");
+
+    @NonNull
+    @Override
+    public Info getProviderInfo() {
+        return INFO;
+    }
+
+    @NonNull
+    @Override
+    public List<ExtendedId> getExtendedIds() {
+        // Return the IDs you already have, without network calls or other blocking work
+        String id = currentId();
+        if (id == null) {
+            return Collections.emptyList();
+        }
+
+        return Collections.singletonList(new ExternalUserId("sample-id-provider.example",
+                Collections.singletonList(new ExternalUserId.UniqueId(id, 1))));
+    }
+}
+```
+
+Then register it once, after initializing the SDK:
+
+```java
+PrebidMobile.registerPlugin(sampleIdProvider, PluginCapability.EXTENDED_IDS);
+```
+
+`PrebidMobile.unregisterPlugin()` stops sending the provider's IDs, and `PrebidMobile.containsPlugin()` returns whether the provider is registered. Renderers are registered with the same functions, see [Plugin Renderer](/prebid-mobile/pbm-api/android/pbm-plugin-renderer.html).
+
+{: .table .table-bordered .table-striped }
+| Method | Description |
+| --- | --- |
+| `getProviderInfo()` | The provider's name and version. A second provider with the same name and version is ignored. Must return the same value for the lifetime of the provider, and must not return `null` or throw. |
+| `getExtendedIds()` | Returns the provider's current EIDs. Called on every bid request, on any thread, including the main thread, and possibly on several threads at once, so it must return immediately. |
+| `onRegister()` | Optional. Called once inside `registerPlugin()`. The provider's IDs are used only after it returns. If it throws, the provider is not registered. |
+| `onUnregister()` | Optional. Called inside `unregisterPlugin()`. Bid requests that are already being built may still call `getExtendedIds()` during or after it, so keep it safe to call. |
+
+To return an EID that you already have as an OpenRTB JSON object, wrap it with `ExtendedId.wrap(JSONObject)`. It copies the JSON, and throws `IllegalArgumentException` if the JSON has no non-empty `"source"` string or can't be encoded, for example because it holds a `NaN` number. Catch it for each ID, so one bad ID doesn't drop the others.
+
+### EID order and checks
+
+(requires SDK v3.5.0)
+
+The SDK adds the EIDs to the bid request in this order:
+
+1. The IDs set on `TargetingParams`.
+2. The Shared ID, if `getSendSharedId()` is `true`.
+3. The IDs of each extended ID provider, in the order the providers were registered.
+
+It skips an ID, and logs a warning that names its source and where it came from, if:
+
+- its source is empty,
+- its JSON is `null` or empty, or can't be built,
+- the `"source"` in its JSON is missing or differs from its source,
+- its JSON can't be encoded,
+- it comes from a provider, and an ID with the same source is already in the list: from `TargetingParams`, the Shared ID, or a provider registered earlier.
+
+The IDs set on `TargetingParams` and the Shared ID are never skipped as duplicates. Warnings about a provider's IDs are usually logged once per registration of the provider, not on every bid request.
+
+### EID placement
+
+(requires SDK v3.4.0)
+
+OpenRTB 2.6 moved EIDs from `user.ext.eids` to `user.eids`. Prebid Server reads `user.eids` and ignores `user.ext.eids` whenever `user.eids` is present. `PrebidMobile.setEidsPlacement()` controls where the SDK sends them:
+
+{: .table .table-bordered .table-striped }
+| Value | EIDs are sent in |
+| --- | --- |
+| `COMPATIBLE` (default) | Both `user.eids` and `user.ext.eids` |
+| `OPEN_RTB_2_6` | `user.eids` only |
+| `OPEN_RTB_2_5` | `user.ext.eids` only |
+
+```kotlin
+PrebidMobile.setEidsPlacement(EidsPlacement.OPEN_RTB_2_6)
+```
+
+The placement applies to all EIDs in the request: those set on `TargetingParams`, the Shared ID, the IDs of [extended ID providers](#extended-id-providers), and any EIDs added to `user.eids` or `user.ext.eids` through the [global OpenRTB config](#arbitrary-openrtb). The SDK combines both locations into one list, where entries already in `user.eids` aren't added twice, and writes that list to each location the placement enables.
 
 ### Shared ID
 
 The Shared ID is a randomly generated first-party identifier managed by Prebid. It remains the same throughout the current app session unless reset. If local storage access is permitted, the same ID may persist across multiple app sessions indefinitely. However, Shared ID values do not remain consistent across different apps on the same device.
 
-The SDK will include it in the `user.ext.eids` array during auction request if the publisher explicitly permits it:
+The SDK will include it in the EIDs of the bid request (see [EID placement](#eid-placement)) if the publisher explicitly permits it:
 
 ```kotlin
 TargetingParams.setSendSharedId(true);
@@ -810,7 +1019,7 @@ Parameters:
 {: .table .table-bordered .table-striped }
 | Parameter | Scope | Type | Description | Example |
 | --- | --- | --- | --- | --- |
-| precision | optional | integer | Number of decimal places to keep, or null for no limit. Values outside the 0-6 range will be clamped to valid range. Default is `null`| 2 |
+| precision | optional | integer | Number of decimal places to keep, or null for no limit. Values outside the 0-6 range will be clamped to valid range. Default is `null` | 2 |
 
 Related function: getLocationDecimalPrecision().
 
@@ -845,6 +1054,14 @@ TargetingParams.setGlobalOrtbConfig("")
 ```
 
 The `TargetingParams.setGlobalOrtbConfig()` also allows to **add** impression objects to the request. All objects in the `$.imp[]` array will be added to the request. Note that Ad Unit's `imp` object won't be changed using Global Config. To change the `imp` config, use the `setImpORTBConfig()` method of a particular Ad Unit. See the Ad Unit documentation for the details. 
+
+The global config is also the way to set OpenRTB fields that have no dedicated `TargetingParams` method. For instance, to pass the URL of the content displayed alongside the ad in `$.app.content.url`:
+
+``` kotlin
+TargetingParams.setGlobalOrtbConfig("{\"app\":{\"content\":{\"url\":\"https://example.com/articles/123\"}}}")
+```
+
+Each call replaces the previously set global config, so put all global-level fields in a single JSON object.
 
 Pay attention that there are certain protected fields such as `regs`, `device`, `geo`, `ext.gdpr`, `ext.us_privacy`, and `ext.consent` which cannot be changed using the `setGlobalOrtbConfig()` method.
 

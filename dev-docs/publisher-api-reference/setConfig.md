@@ -13,6 +13,7 @@ sidebarType: 1
 `setConfig()` is the main way to tell Prebid.js how you want to run the header bidding auction. Every
 call to `setConfig()` overwrites supplied values at the top level. e.g. if `ortb2` is provided as a value, any previously-supplied `ortb2` values will disappear.
 If this is not the desired behavior, there is a [`mergeConfig()`](mergeConfig.html) function that will preserve previous values to do not conflict with the newly supplied values.
+Consult the [`mergeConfig()`](mergeConfig.html) documentation for more details about the differences in behavior between these two methods.
 
 This page covers the setConfig() values supported by the core of Prebid.js. There are other options available if certain modules are included in the Prebid.js build:
 
@@ -20,9 +21,7 @@ Module-specific configuration:
 
 * [Currency module](/dev-docs/modules/currency.html)
 * [Consent Management](/dev-docs/modules/consentManagementTcf.html#page-integration)
-* [User ID module](/dev-docs/modules/userId.html#configuration)
-* [Adpod](/dev-docs/modules/adpod.html)
-* [IAB Category Translation](/dev-docs/modules/categoryTranslation.html)
+* [User ID module](/dev-docs/modules/userId.html#basic-configuration)
 
 <a name="setConfig-Debugging"></a>
 
@@ -57,7 +56,27 @@ pbjs.setConfig({ deviceAccess: false });
 
 This can be useful in GDPR, CCPA, COPPA or other privacy scenarios where a publisher has determined that header bidding should not read from or write the user's device.
 
-Note that bid adapters are normally denied access to device storage even when `deviceAccess` is `true`; see the [`storageAllowed` bidder setting](/dev-docs/publisher-api-reference/bidderSettings.html#deviceAccess).
+Note that bid adapters are normally denied access to device storage even when `deviceAccess` is `true`; see the [`storageAllowed` bidder setting](/dev-docs/publisher-api-reference/bidderSettings.html#storageAllowed).
+
+<a id="setConfig-disableFingerprintingApis"></a>
+
+### Disable fingerprinting APIs
+
+Prebid provides a privacy control named `disableFingerprintingApis` that lets publishers disable specific browser APIs commonly used for fingerprinting according to DuckDuckGo tracker radar.
+
+When one of these APIs is disabled, Prebid returns a safe default value instead of reading the browser value:
+
+* `devicepixelratio`: returns `1`
+* `webdriver`: returns `false`
+* `resolvedoptions`: returns an empty timezone string `''`
+
+```javascript
+pbjs.setConfig({
+  disableFingerprintingApis: ['devicepixelratio', 'webdriver', 'resolvedoptions']
+});
+```
+
+Values are matched case-insensitively.
 
 <a name="setConfig-Bidder-Timeouts"></a>
 
@@ -176,6 +195,8 @@ pbjs = pbjs || {};
 pbjs.yield = false;
 ```
 
+`pbjs.yield` is a property of the `pbjs` global, not a `setConfig` option. It does not make auctions yield between bid adapter calls; for that, use [`auctionOptions.yield`](#auctionOptions-yield). With `viewabilityMeasurement` unset, `pbjs.yield = false` also changes its default to `'boundingBox'` (see [Auction Options](#setConfig-auctionOptions)). See [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html) for a comparison of the two.
+
 ### Send All Bids
 
 <a name="setConfig-Send-All-Bids"></a>
@@ -209,13 +230,13 @@ Note that targeting config must be set before either `pbjs.setTargetingForGPTAsy
   "hb_deal_rubicon": "11111111",
   "hb_format_rubicon": "banner",
   "hb_source_rubicon": "client",
-  "hb_adid_appnexus": "191f4aca0c0be8",
-  "hb_pb_appnexus": "10.00",
-  "hb_size_appnexus": "300x250",
-  "hb_format_appnexus": "banner",
-  "hb_source_appnexus": "client",
+  "hb_adid_msft": "191f4aca0c0be8",
+  "hb_pb_msft": "10.00",
+  "hb_size_msft": "300x250",
+  "hb_format_msft": "banner",
+  "hb_source_msft": "client",
   // the winning bid is copied to attributes without a suffix
-  "hb_bidder": "appnexus",
+  "hb_bidder": "msft",
   "hb_adid": "191f4aca0c0be8",
   "hb_pb": "10.00",
   "hb_size": "300x250",
@@ -261,7 +282,7 @@ The `sendBidsControl` object passed to `pbjs.setConfig` provides the publisher w
 | Attribute        | Type    | Description             |
 |------------+---------+---------------------------------|
 | `bidLimit` | integer | The maximum number of bids the system can add to ad server targeting. |
-| `dealPrioritization` | boolean | When `true`, bids with deals are prioritized before bids without deals. |
+| `dealPrioritization` | boolean | When `true`, bids with deals are prioritized before bids without deals. Since Prebid.js 11.44, this only applies within a priority tier: a bid's priority is compared first (see [allowPriorityBids](/dev-docs/publisher-api-reference/bidderSettings.html#212-allowprioritybids)), so a higher-priority bid is kept over a lower-priority deal bid. |
 
 #### Details on the bidLimit setting
 {: .no_toc}
@@ -326,6 +347,43 @@ When set, bids are only kept in memory for the duration of their actual TTL life
 
 Put another way, this setting doesn't define each bid's TTL, but rather controls how long it's kept around in memory for analytics purposes.
 
+### Minimum cache TTL for targeted bids
+
+<a id="setConfig-minTargetedBidCacheTTL"></a>
+
+When using `minBidCacheTTL` to limit how long bids stay in memory, bids that have already been sent to the ad server (targeting set) can expire before the ad is rendered. This often happens with GPT lazy load or other delayed render: the ad is requested and targeting is set, but the slot only renders when the user scrolls. If the bid is dropped from cache before render, you may see "cannot find ad" (or similar) errors.
+
+Use **`minTargetedBidCacheTTL`** to give targeted bids a longer (or unlimited) cache time than other bids:
+
+```javascript
+pbjs.setConfig({
+  minBidCacheTTL: 30,               // drop non-targeted bids after 30s
+  minTargetedBidCacheTTL: Infinity  // keep targeted bids until page unload (lazy-load / long-delay render)
+});
+```
+
+* When set, it overrides `minBidCacheTTL` only for bids that have had **targeting set** (e.g. sent to GPT via `setTargetingForGPTAsync` / `setTargetingForGPT`).
+* When unset, all bids use `minBidCacheTTL` (current behavior).
+* Use a number (seconds) for a longer but finite TTL, or `Infinity` to keep targeted bids for the life of the page.
+
+#### Publisher choices when using bid cache TTL
+{: .no_toc}
+
+If you use `minBidCacheTTL` (with or without `minTargetedBidCacheTTL`), you are making a tradeoff between memory and ad availability. Be explicit about what should happen when:
+
+1. A bid expires after targeting but before render
+   * Rely on `minTargetedBidCacheTTL` so targeted bids stay in cache until render, or
+   * Accept that the slot may show no ad / blank, or
+   * Run a new auction when the slot is about to render (e.g. in a lazy-load callback).
+
+2. Bids are dropped for memory saving
+   * Decide whether you prefer lower memory (shorter TTL) or fewer "missing ad" cases (longer TTL or `minTargetedBidCacheTTL`).
+
+#### SSP / revenue note
+{: .no_toc}
+
+Bids have a TTL from the bidder/SSP. If an ad is rendered **after** that TTL, the SSP may treat the bid as expired and may not attribute revenue. Keeping bids in Prebid's cache longer (e.g. with `minTargetedBidCacheTTL`) does not change the SSP's own TTL. Use this setting when the delay is on your side (e.g. lazy load), not to extend the SSP's idea of when the bid is valid.
+
 ### Event history TTL
 
 <a id="setConfig-eventHistoryTTL"></a>
@@ -356,6 +414,70 @@ Override the Prebid.js page referrer for some bidders.
 ```javascript
 pbjs.setConfig({ pageUrl: "https://example.com/index.html" })
 ```
+
+<a name="setConfig-Page-Detail"></a>
+
+### Page Detail
+
+Limit the page URL sent with bid requests to the site's home page, and remove the referrer, the page keywords and the fields that identify or describe the page's content, such as its title. This applies to every bid request, whatever the media types of its ad units, for client-side bidders and Prebid Server alike.
+
+```javascript
+pbjs.setConfig({
+  pageDetail: {
+    reduce: true,
+    gamVideo: true
+  }
+});
+```
+
+{: .table .table-bordered .table-striped }
+| Param | Type | Description | Example |
+| --- | --- | --- | --- |
+| reduce | Boolean | Optional, default `false`. When `true`, the [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) is denied to every component. This covers the page title and content identifiers as well as the URL. | `true` |
+| gamVideo | Boolean | Optional, default `false`. When `true` and `transmitPageDetail` is denied to the [GAM video module](/dev-docs/modules/dfp_video.html) (component `prebid.gamAdServerVideo`), the module uses the home page for the `url` and `description_url` parameters of the VAST tag it builds. A `description_url` you supply yourself is not changed. | `true` |
+
+`pageDetail.reduce` is a shortcut for an [activity control](/dev-docs/activity-controls.html) rule that denies `transmitPageDetail` to all components. You can also use [`allowActivities`](/dev-docs/activity-controls.html#configuration) directly (it requires the [allowActivities module](/dev-docs/modules/allowActivities.html)), for example to deny it only to some bidders or analytics adapters:
+
+```javascript
+pbjs.setConfig({
+  allowActivities: {
+    transmitPageDetail: {
+      rules: [{
+        condition: ({ componentName }) => ['bidderA', 'bidderB'].includes(componentName),
+        allow: false
+      }]
+    }
+  }
+});
+```
+
+`allowActivities` rules have a higher priority (by default) than the `pageDetail.reduce` rule, so a rule with `allow: true` lets specific components receive the full page URL and title while `reduce` is set.
+
+When `transmitPageDetail` is denied to a bidder (or to Prebid Server), its request is changed as follows:
+
+* `bidderRequest.refererInfo`: `page`, `topmostLocation`, `location`, `canonicalUrl`, `frameLocation`, each entry of `stack` and the matching `legacy` fields are set to their home page, which is the origin of the URL with a trailing `/` (for example `https://example.com/`). `ref` is set to `null`.
+* `ortb2.site.page` is set to the home page, and `ortb2.site.ref`, `ortb2.site.search`, `ortb2.site.keywords` and `ortb2.site.kwarray` are removed. `ortb2.site.domain`, `ortb2.site.publisher` and the other `site` fields are kept.
+* In `ortb2.site.content`, the fields that identify or describe the specific content item are removed: `url`, `title`, `keywords`, `kwarray`, `id`, `description`, `ext.description`, `series`, `season`, `episode`, `artist`, `album` and `isrc`.
+* In `ortb2.site.content.data`, the content identifiers (`cids` and `ext.cids`) are removed from each entry, and entries left without segments are dropped.
+* The other `ortb2.site.content` fields are kept, since they describe the kind of content rather than the item: for example `len`, `livestream`, `context`, `genre`, `cat`, `cattax`, `language`, `langb`, `prodq`, `videoquality`, `embeddable`, the ratings, `producer`, `network`, `channel`, other `ext` fields and the `data` segments.
+* The same applies to the `ortb2` of each bid in the request, and to bidder-specific first party data set with `setBidderConfig`.
+* Bid adapters that send the page title read it through Prebid, which gives them an empty title.
+
+The requests of components that are allowed `transmitPageDetail`, and the `refererInfo` that `getRefererInfo()` returns, are not changed.
+
+With [Prebid Server](#setConfig-Server-to-Server), all the bidders in a Prebid Server request share one `site` object, which follows the decision for the Prebid Server component (`prebid.pbsBidAdapter`). A rule that denies `transmitPageDetail` to a single server-side bidder covers that bidder's own first party data (from `setBidderConfig`) and its bid request objects, but not the shared `site`. To limit the page detail in the whole Prebid Server request, deny it to `prebid.pbsBidAdapter`; `pageDetail.reduce` does this, since it denies it to every component.
+
+Modules can add their own fields to this list. For example, the [JW Player RTD module](/dev-docs/modules/jwplayerRtdProvider.html) removes its per-bid targeting (`bid.rtd.jwplayer.targeting`), which carries the content id, and the video id you give it (`jwTargeting.mediaID` in `ortb2.site.ext.data` or in an ad unit's or bid's `ortb2Imp.ext.data`). The player ids are kept, and its segments still reach bidders in `ortb2.site.content.data`.
+
+This also applies to the `site.content` that the [Video Module](#video-module) fills in from the video player (for example the JW Player media id and the video.js media id and description), and to content added by RTD modules, since they add it before the bid requests are built.
+
+Bidders that require one of the removed fields may not bid on a reduced request. For example, the [JW Player bid adapter](/dev-docs/bidders/jwplayer.html) requires `site.content.url` and sends no request without it.
+
+Some things are not covered:
+
+* Bid adapters that read the page URL from the browser (`window.location`, `document.referrer`) or from `getRefererInfo()`, instead of from the bid request, are not affected.
+* Bid adapters that read the page title or meta tags from the document themselves are not affected.
+* User syncs and analytics adapters that read the page URL themselves are not affected.
 
 <a name="setConfig-Price-Granularity"></a>
 
@@ -572,6 +694,7 @@ However, there are also good reasons why publishers may want to control the use 
 {: .alert.alert-info :}
 **User syncing default behavior**
 If you don't tweak any of the settings described in this section, the default behavior of Prebid.js is to wait 3 seconds after the auction ends, and then allow every adapter to drop up to 5 image-based user syncs.
+No user syncs are fired in browsers that don't support third-party sync cookies (Safari, and since Prebid.js 11.9 also Firefox and Chrome on iOS) or when cookies are disabled or denied. See [How User Syncing Works](#setConfig-ConfigureUserSyncing-HowUserSyncingWorks).
 
 For more information, see the sections below.
 
@@ -592,9 +715,12 @@ For descriptions of all the properties that control user syncs, see the table be
 | `filterSettings` | Object  | Configure lists of adapters to include or exclude their user syncing based on the pixel type (image/iframe). |
 | `syncsPerBidder` | Integer | Number of registered syncs allowed per adapter. Default: `5`. To allow all, set to `0`. |
 | `syncDelay`      | Integer | Delay in milliseconds for user syncing (both bid adapter user sync pixels and [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) ID providers) after the auction ends. Default: `3000`. Ignored by the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) if auctionDelay > 0. |
-| `auctionDelay`   | Integer | Delay in milliseconds of the auction to retrieve user ids via the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) before the auction starts. Continues auction once all IDs are retrieved or delay times out. Does not apply to bid adapter user sync pixels. Default: `0`. |
+| `auctionDelay`   | Integer | Delay in milliseconds of the auction to retrieve user ids via the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) before the auction starts. Continues auction once all IDs are retrieved or delay times out. Does not apply to bid adapter user sync pixels. Default: `500` (`0` before Prebid.js 9.0). |
+| `auctionDelayScheduling` | String | How the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html) times the `auctionDelay` wait: with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page an ordinary timer may run late, giving ID providers more time to respond; with `"urgent"`, the auction can start closer to `auctionDelay`, so fewer IDs may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.58 and later. |
 | `enableOverride` | Boolean | Enable/disable publisher to trigger user syncs by calling `pbjs.triggerUserSyncs()`. Default: `false`. |
 | `aliasSyncEnabled` | Boolean | Enable/disable registered syncs for aliased adapters. Default: `false`. |
+| `usePoliteSync` | Boolean | Fire user syncs as low-priority background work. Image syncs are sent with `fetch` (`no-cors`, `credentials: 'include'`, `keepalive`), falling back to an image pixel; iframe syncs are inserted the same way as before, but in a background task. Background tasks use `scheduler.postTask` with `background` priority where available, otherwise `requestIdleCallback` with a 2 second timeout, otherwise they run immediately. Filtering, limits and delays are unchanged. Default: `false`. Since Prebid.js 11.14. |
+| `removeIframes` | Boolean or Object | Remove sync iframes automatically, counting from when each is added to the page (whether or not it loads). On by default; set `false` to keep them for the life of the page. An object sets the delays, in milliseconds (missing ones use the defaults). `withChildFrames`: remove an iframe at this point if it has created frames of its own, and log a warning (default `15000`). `all`: remove it at this point regardless (default `15000`). Set either to `false` to skip that step. See [removeUserSyncs]({{site.baseurl}}/dev-docs/publisher-api-reference/removeUserSyncs.html). Since Prebid.js 11.47. |
 
 <a name="setConfig-ConfigureUserSyncing-UserSyncExamples"></a>
 
@@ -618,6 +744,29 @@ Turn off user syncing entirely:
 pbjs.setConfig({
     userSync: {
         syncEnabled: false
+    }
+});
+```
+
+Fire user syncs as background tasks to reduce their impact on page performance:
+
+```javascript
+pbjs.setConfig({
+    userSync: {
+        usePoliteSync: true
+    }
+});
+```
+
+Remove sync iframes that fan out sooner, after 2 seconds, and keep the others for a minute (both default to 15 seconds):
+
+```javascript
+pbjs.setConfig({
+    userSync: {
+        removeIframes: {
+            withChildFrames: 2000,
+            all: 60000
+        }
     }
 });
 ```
@@ -725,6 +874,8 @@ The [userSync.registerSync()]({{site.baseurl}}/dev-docs/bidder-adaptor.html#bidd
 
 When user syncs are run, regardless of whether they are invoked by the platform or by the page calling pbjs.triggerUserSyncs(), the queue entries are randomized and appended to the bottom of the HTML tag.
 
+The queue is not fired at all if the browser is Safari (or, since Prebid.js 11.9, Firefox or Chrome on iOS), or if cookies are disabled or access to them is denied (for example, by consent or activity controls). This applies to syncs run after `syncDelay` and to `pbjs.triggerUserSyncs()`. Adapters' `getUserSyncs()` functions are still called and their syncs registered, but no image or iframe syncs are fired. Since Prebid.js 11.20, the [Prebid Server adapter]({{site.baseurl}}/dev-docs/modules/prebidServer.html) also skips its `cookie_sync` request under the same conditions.
+
 <a name="setConfig-targetingControls"></a>
 
 ### Configure Targeting Controls
@@ -743,6 +894,7 @@ The `targetingControls` object passed to `pbjs.setConfig` provides some options 
 | lock               | Array of Strings | Targeting keys to lock |
 | lockTimeout        | Integer          | Lock timeout in milliseconds                                   |
 | version            | String           | Value to set in the `hb_ver` targeting key |
+| presetGPTTargeting | Boolean          | Clear Prebid targeting on GPT slots when an auction starts and after a Prebid bid wins. Defaults to `true`. See [below](#targetingControls-presetGPTTargeting). |
 
 {: .alert.alert-info :}
 Note that this feature overlaps and can be used in conjunction with [sendBidsControl.bidLimit](#setConfig-Send-Bids-Control).
@@ -824,7 +976,8 @@ The targeting key names and the associated prefix value filtered by `allowTarget
 | ADOMAIN | `hb_adomain` | no | Set to bid.meta.advertiserDomains[0]. Use cases: report on VAST errors, set floors on certain buyers, monitor volume from a buyer, track down bad creatives. |
 | ACAT | `hb_acat` | no | Set to bid.meta.primaryCatId. Optional category targeting key that can be sent to ad servers that stores the value of the Primary IAB category ID if present. Use cases: category exclusion with an ad server order or programmatic direct deal on another ad slot (good for contextual targeting and/or brand safety/suitability). |
 | CRID | `hb_crid` | no | Set to bid.creativeId. Use cases: report on VAST errors, track down bad creatives. |
-| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP or seat |
+| DSP | `hb_dsp` | no | Set to bid.meta.networkName, falling back to bid.meta.networkId. Optional targeting key identifying the DSP |
+| SEAT | `hb_seat` | no | Set to bid.meta.seat, the original OpenRTB `seatbid.seat` (buyer or exchange seat). |
 | title | `hb_native_title` | yes | |
 | body | `hb_native_body` | yes | |
 | body2 | `hb_native_body2` | yes | |
@@ -964,7 +1117,7 @@ pbjs.setConfig({
 calling `pbjs.setTargetingForGPTAsync()` will "lock" the targeted `hb_adid` until its slot renders or 2 seconds have passed, preventing subsequent calls to `setTargetingForGPTAsync` from using bids with the same `hb_adid` in the meanwhile.
 If using standard targeting `hb_adid` is unique for each bid, so this would have the effect of preventing the same bid from being used for multiple slots at the same time.      
 
-<a name="setConfig-Configure-Responsive-Ads"></a>
+Since version 11.36, the lock on a GPT slot is also released as soon as the bid targeted on it wins (the `bidWon` event).
 
 #### Details on the version setting
 {: .no_toc }
@@ -990,6 +1143,27 @@ pbjs.setConfig({
   }
 })
 ```
+
+<a name="targetingControls-presetGPTTargeting"></a>
+
+#### Details on the presetGPTTargeting setting
+{: .no_toc }
+
+Since version 11.14, when an auction starts Prebid clears its targeting keys on the GPT slots for that auction's ad units. Normally this has no visible effect, because the full targeting is set after the auction (typically by `pbjs.setTargetingForGPTAsync()`). It prevents a slot that refreshes before then, for example on a failsafe timeout, from sending stale targeting from an earlier auction.
+
+Since version 11.36, Prebid also clears its targeting keys from a GPT slot after the bid targeted on it wins, so refreshing that slot without a new auction doesn't send the bid that was already used.
+
+This only applies when GPT is on the page. To turn it off:
+
+```javascript
+pbjs.setConfig({
+  targetingControls: {
+    presetGPTTargeting: false
+  }
+})
+```
+
+<a name="setConfig-Configure-Responsive-Ads"></a>
 
 ### Configure Responsive Ads
 
@@ -1063,7 +1237,7 @@ To register a video player with Prebid, you must use `setConfig` to set a `video
 {: .table .table-bordered .table-striped }
 
 | Field | Required? | Type | Description |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | video.providers[] | yes | array of objects | List of Provider configurations. You must define a provider configuration for each player instance that you would like integrate with. |
 | video.providers[] .vendorCode | yes | number | The identifier of the Video Provider vendor (i.e. 1 for JW Player, 2 for videojs, etc). Allows Prebid to know which submodule to instantiate. |
 | video.providers[].divId | yes | string | The HTML element id of the player or its placeholder div. All analytics events for that player will reference this ID. Additionally, used to indicate which HTLM element must contain the Video Player instance when instantiated. |
@@ -1079,6 +1253,7 @@ To register a video player with Prebid, you must use `setConfig` to set a `video
 | video.providers[] .adServer.params | yes | object | Querystring parameters that will be used to construct the video ad tag URL. Required when `video.providers[].adServer.baseAdTagUrl` is absent. |
 | video.contentEnrichmentEnabled | no | boolean | Defaults to true. Set to false to prevent the Video Module from enriching the `site.content` params in the bidder request. |
 | video.mainContentDivId | no | string | Div Id of the video player intended to populate the `bidderRequest.site.content` params. Used when multiple video players are registered with the Video Module to indicate which player is rendering the main content. The `bidderRequest.site.content` params will be populated by said video player for all auctions where a Video Player is registered with an Ad Unit in the auction. |
+| video.sizeBuckets | no | array of `[width, height]` | List of player sizes to report instead of the player's actual size, e.g. `[[640, 360], [480, 640]]`. When set, the Video Module reports the bucket nearest to the player's actual size as the ad unit's player size (`imp.video.w`/`h`), and the actual size as `imp.video.ext.true_size` (`{w, h}`). See [Size buckets]({{site.github.url}}/prebid-video/video-module.html#size-buckets). |
 | video.adServer | no | object | Configuration for ad server integration. Applies to all Video Providers and all Ad Units linked to a video provider. Superseded by `video.adServer` configurations defined at the Ad Unit level, and `video.providers[] .adServer` configurations. |
 | video.adServer .vendorCode | yes | string | The identifier of the AdServer vendor (i.e. gam, etc) |
 | video.adServer .baseAdTagUrl | yes | string | Your AdServer Ad Tag. The targeting params of the winning bid will be appended. Required when `video.adServer.params` is absent. |
@@ -1133,10 +1308,11 @@ pbjs.setConfig({
 
 ### Client-side Caching of VAST XML
 
-When serving video ads, VAST XML creatives must be cached so the
+When serving video ads, VAST XML creatives are commonly cached so the
 video player can retrieve them when it's ready. Players don't obtain the VAST XML from
 the JavaScript DOM in Prebid.js, but rather expect to be given a URL where it can
-be retrieved. There are three different flows possible with Prebid.js around VAST XML caching:
+be retrieved. If your player can render VAST XML directly, you can set `cache.allowVastXmlOnly`
+to bypass the cache requirement. There are different flows possible with Prebid.js around VAST XML handling:
 
 * Server-side caching:  
   Some video bidders (e.g. Rubicon Project) always cache the VAST XML on their servers as part of the bid. They provide a 'videoCacheKey', which is used in conjunction with the VAST URL in the ad server to retrieve the correct VAST XML when needed. In this case, Prebid.js has nothing else to do. As of Prebid.js 4.28, a publisher may specify the `ignoreBidderCacheKey` flag to re-cache these bids somewhere else using a VAST wrapper.
@@ -1148,11 +1324,12 @@ be retrieved. There are three different flows possible with Prebid.js around VAS
 {: .table .table-bordered .table-striped }
 | Cache Attribute | Required? | Type | Description |
 |----+--------+-----+-------|
-| cache.url | yes | string | The URL of the Prebid Cache server endpoint where VAST creatives will be sent. |
+| cache.url | yes | string (except when `useLocal` is `true`) | The URL of the Prebid Cache server endpoint where VAST creatives will be sent. |
 | cache.useLocal | no | boolean | Flag determining whether to locally save VAST XML as a blob |
 | cache.timeout | no | number | Timeout (in milliseconds) for network requests to the cache |
 | cache.vasttrack | no | boolean | Passes additional data to the url, used for additional event tracking data. Defaults to `false`. |
 | cache.ignoreBidderCacheKey | no | boolean | If the bidder supplied their own cache key, setting this value to true adds a VAST wrapper around that URL, stores it in the cache defined by the `url` parameter, and replaces the original video cache key with the new one. This can dramatically simplify ad server setup because it means all VAST creatives reside behind a single URL. The tradeoff: this approach requires the video player to unwrap one extra level of VAST. Defaults to `false`. |
+| cache.allowVastXmlOnly | no | boolean | When `true`, allows rendering VAST XML without requiring use of a cache. Useful for players that can consume VAST XML directly. Defaults to `false`. |
 | cache.batchSize | no | number | Enables video cache requests to be batched by a specified amount (defaults to 1) instead of making a single request per each video. |
 | cache.batchTimeout | no | number | Used in conjunction with `batchSize`, `batchTimeout` specifies how long to wait in milliseconds before sending a batch video cache request based on the value for `batchSize` (if present). A batch request will be made whether the `batchSize` amount was reached or the `batchTimeout` timer runs out. `batchTimeout` defaults to 0. |
 
@@ -1176,6 +1353,16 @@ pbjs.setConfig({
         cache: {
             url: 'https://my-pbs.example.com/cache',
             ignoreBidderCacheKey: true
+        }
+});
+```
+
+If your player can render raw VAST XML and you do not want to require caching, you can set:
+
+```javascript
+pbjs.setConfig({
+        cache: {
+            allowVastXmlOnly: true
         }
 });
 ```
@@ -1297,6 +1484,24 @@ pbjs.setConfig({
 {: .alert.alert-warning :}
 In PBJS 4.29 and earlier, don't add the `ortb2` level here -- just `site` directly. Oh, and please upgrade. 4.29 was a long time ago.
 
+<a id="customGptSlotMatching"></a>
+
+### Custom GPT slot matching
+
+By default, Prebid matches ad units to GPT slots by code, i.e. a GPT `slot` corresponds to a Prebid `adUnit` if `slot.getAdUnitPath() === adUnit.code`. You can provide a custom matching function to override this, for example:
+
+```javascript
+pbjs.setConfig({
+  customGptSlotMatching: function(slot) {
+    return function(adUnitCode) {
+      return slot.getAdUnitPath() === adUnitCode
+    }
+  }
+})
+```
+
+`customGptSlotMatching` should be a function accepting a single GPT [Slot](https://developers.google.com/publisher-tag/reference#googletag.Slot). It should return another function accepting a single string representing an ad unit code. The inner function should return true if the given slot matches the given ad unit code. 
+
 <a name="setConfig-auctionOptions"></a>
 
 ### Auction Options
@@ -1308,8 +1513,30 @@ The `auctionOptions` object controls aspects related to auctions.
 |----------+---------+--------+---------------------------------------------------------------------------------------|
 | `secondaryBidders` | Optional | Array of Strings | Specifies bidders that the Prebid auction will no longer wait for before determining the auction has completed. This may be helpful if you find there are a number of low performing and/or high timeout bidders in your page's rotation. |
 | `suppressStaleRender` | Optional | Boolean | When true, prevents `banner` bids from being rendered more than once. It should only be enabled after auto-refreshing is implemented correctly.  Default is false. |
-| `suppressExpiredRender` | Optional | Boolean | When true, prevent bids from being rendered if TTL is reached. Default is false.
-| `legacyRender`     | Optional  | Boolean | When true, uses "legacy" rendering logic  (see [note](#note-legacyRender))                               |
+| `suppressExpiredRender` | Optional | Boolean | When true, prevent bids from being rendered if TTL is reached. Default is false. |
+| `replaceExpiredBid` | Optional | Function | Since Prebid.js 11.53. Called when a bid that is about to be rendered has expired. It may return another bid, or a promise to one, to render in its place. See [note](#auctionOptions-replaceExpiredBid). |
+| `legacyRender`     | Optional  | Boolean | When true, uses "legacy" rendering logic  (see [note](#legacyRender))                               |
+| `rejectUnknownMediaTypes` | Optional | Boolean | Since Pbjs 11, When true, reject bids when the adapter response omits `mediaType` for an ad unit that has explicit `mediaTypes` configured. Default is false. |
+| `rejectInvalidMediaTypes` | Optional | Boolean | Since Pbjs 11, When true, reject bids when response `mediaType` does not match one of the ad unit's configured `mediaTypes`. Default is true. |
+| `viewabilityMeasurement` | Optional | `'observer'`, `'boundingBox'` | Determines how the viewability of each ad unit is measured. `'observer'` (the default) uses an `IntersectionObserver` which comes with a pre-auction delay. The `'boundingBox'` approach is faster, but less accurate resulting in bad viewability. | 
+| `yield` | Optional | Boolean | Since Prebid.js 11.41. When true, and the browser supports [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield), the auction yields the main thread before each adapter call (once per `s2sConfig` entry and once per client-side bidder). Has no effect in browsers without `scheduler.yield`. This is separate from [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html). Default is false. See [note](#auctionOptions-yield). |
+
+#### Viewability measurement
+
+Prebid 11 added a `startAuction` hook that waits for `IntersectionObserver` entries for
+every ad unit element before the auction may begin, so that `percentInView()` can report
+observer-derived viewability. That wait is a pre-auction delay that did not exist in Prebid 10, and it could cause slowdowns in the auction.
+
+The `auctionOptions.viewabilityMeasurement` lets a publisher choose not to wait at all, 
+but rather use a bounding-rect path.
+This path is substantially
+less accurate than the observer, so opting out used to mean accepting bad viewability.
+
+* `'observer'` (default): reading the measurement costs no layout at all and correctly accounts for everything that clips the ad, including the bounds of a cross-origin iframe. But the auction cannot start until the observer reports, which requires yielding the main thread; on a page busy with long tasks, that yield is only taken once the longest of them finishes.
+
+* `'boundingBox'`: nothing is waited for, so the auction never queues behind the rest of the page. In exchange each measurement forces a layout, and inside a cross-origin iframe it can only measure against the frame's own viewport.
+
+It also follows [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html): with no explicit setting, `pbjs.yield = false` selects `'boundingBox'`, since that flag already asks Prebid not to yield the main thread. An explicit `viewabilityMeasurement` wins over `pbjs.yield` in both directions.
 
 #### Examples
 {: .no_toc}
@@ -1368,14 +1595,87 @@ PBJS performs the following actions when expired rendering is detected.
 
 Expired winning bids will continue to be rendered unless `suppressExpiredRender` is set to true.  Events including `STALE_RENDER` and `BID_WON` are unaffected by this option.
 
-<a id="note-legacyRender"></a>
+<a id="auctionOptions-replaceExpiredBid"></a>
 
-#### More on `legacyRender`
+#### Replacing Expired Bids
 {: .no_toc}
 
-Since Prebid 10.12, `pbjs.renderAd` wraps creatives in an additional iframe. This can cause problems for some creatives
+Since Prebid.js 11.53, `auctionOptions.replaceExpiredBid` lets you render a fresh bid in place of one that expired before it was shown. This is meant for slots the ad server can't refresh, such as interstitials, where the bid in targeting is often past its TTL by the time the ad is displayed.
+
+```javascript
+pbjs.setConfig({
+  auctionOptions: {
+    replaceExpiredBid(expiredBid) {
+      return pbjs.getHighestUnusedBidResponseForAdUnitCode(expiredBid.adUnitCode);
+    }
+  }
+});
+```
+
+The function receives the expired bid and may return a bid, a promise that resolves to a bid, or nothing. It can also run a new auction and return its winner:
+
+```javascript
+pbjs.setConfig({
+  auctionOptions: {
+    replaceExpiredBid(expiredBid) {
+      return new Promise((resolve) => {
+        pbjs.requestBids({
+          adUnitCodes: [expiredBid.adUnitCode],
+          bidsBackHandler() {
+            resolve(pbjs.getHighestUnusedBidResponseForAdUnitCode(expiredBid.adUnitCode));
+          }
+        });
+      });
+    }
+  }
+});
+```
+
+How it works:
+
+* It is called once per expired bid, when the creative (or [`renderAd`](/dev-docs/publisher-api-reference/renderAd.html)) asks Prebid.js to render it. A bid that was already rendered, a bid that already won, and a bid with `deferRendering` are not replaced.
+* Prebid.js renders the replacement only if it is unused, not expired, for the same ad unit and of the same media type, doesn't use `deferRendering`, and uses the same kind of renderer as the expired bid. Otherwise the expired bid is handled as usual, so `suppressExpiredRender` still applies.
+* When a replacement renders, Prebid.js logs a warning and emits `EXPIRED_RENDER` for the expired bid.
+* After that, everything the creative sends under the expired bid's ad ID applies to the replacement: native asset requests and trackers, resize requests and render events. [`triggerBilling`](/dev-docs/publisher-api-reference/triggerBilling.html) with the expired ad ID bills the replacement.
+* The ad server's targeting can't be changed at render time, so it still reflects the expired bid.
+* Returning a promise delays rendering until it resolves. With `legacyRender`, which writes the creative with `document.write`, return the replacement synchronously instead.
+* Don't use the returned bid anywhere else. If two expired bids render at the same time and both get the same replacement, it may render twice.
+
+<a id="legacyRender"></a>
+
+#### More on Legacy Rendering
+
+Since Prebid 10.12, [`renderAd`](/dev-docs/publisher-api-reference/renderAd.html) wraps creatives in an additional iframe. This can cause problems for some creatives
 that try to reach the top window and do not expect to find the extra iframe. You may set `legacyRender: true` to revert
-to pre-10.12 rendering logic.
+to pre-10.12 rendering logic:
+
+```javascript
+pbjs.setConfig({
+  auctionOptions: {
+    legacyRender: true
+  }
+});
+```
+
+<a id="auctionOptions-yield"></a>
+
+#### Yielding between adapter calls
+
+Since Prebid.js 11.41, setting `auctionOptions.yield` to `true` makes the auction yield the main thread before calling each adapter, so that a long list of bidders does not run as a single long task:
+
+```javascript
+pbjs.setConfig({
+  auctionOptions: {
+    yield: true
+  }
+});
+```
+
+Yielding only happens in browsers that implement [`scheduler.yield`](https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield); elsewhere adapters are called back to back.
+`auctionOptions.yield` is independent of [`pbjs.yield`](/dev-docs/publisher-api-reference/yield.html), which controls yielding while processing the command queue.
+
+{: .alert.alert-warning :}
+Do not set `yield` on versions before 11.41. Older versions reject the entire `auctionOptions` object when it contains an unknown key, so any other options set in the same call would be ignored as well.
 
 <a name="setConfig-maxNestedIframes"></a>
 
@@ -1393,7 +1693,7 @@ pbjs.setConfig({
 
 ### Real-Time Data Modules
 
-All of the modules that fall under the [Real-Time Data (RTD) category](/dev-docs/modules/index.html#real-time-data-providers) conform to
+All of the modules that fall under the [Real-Time Data (RTD) category](/dev-docs/modules/index.html#vendor-specific-modules) conform to
 a consistent set of publisher controls. The pub can choose to run multiple
 RTD modules, define an overall amount of time they're willing to wait for
 results, and even flag some of the modules as being more "important"
@@ -1427,9 +1727,13 @@ The controls publishers have over the RTD modules:
 {: .table .table-bordered .table-striped }
 
 | Field | Required? | Type | Description |
-|---|---|---|---|
-| realTimeData.auctionDelay | no | integer | Defines the maximum amount of time, in milliseconds, the header bidding auction will be delayed while waiting for a response from the RTD modules as a whole group. The default is 0 ms delay, which means that RTD modules need to obtain their data when the page initializes. |
+| --- | --- | --- | --- |
+| realTimeData.auctionDelay | no | integer | Defines the maximum amount of time, in milliseconds, the header bidding auction will be delayed while waiting for the RTD modules flagged with `waitForIt`. The default is 0 ms delay, which means that RTD modules need to obtain their data when the page initializes. |
+| realTimeData.auctionDelayScheduling | no | string | Schedules the `auctionDelay` timeout with an ordinary timer (`"timer"`, the default) or a timer and a high-priority task (`"urgent"`). On a busy page, an ordinary timer may run late, giving RTD modules more time to respond. With `"urgent"`, the auction can start closer to the configured delay, so less real-time data may be available. Browsers without `scheduler.postTask()` use the timer. Prebid.js 11.61 and later. See also `userSync.auctionDelayScheduling` for the [userId module]({{site.baseurl}}/dev-docs/modules/userId.html). |
+| realTimeData.dataProviders | yes | array of objects | The RTD modules to enable, in the order they are called. A module that is included in the build but not listed here does not run. |
+| realTimeData.dataProviders[].name | yes | string | Name of the RTD module, as given on its documentation page. |
 | realTimeData.dataProviders[].waitForIt | no | boolean | Setting this value to true flags this RTD module as "important" enough to wait the full auction delay period. Once all such RTD modules have returned, the auction will proceed even if there are other RTD modules that have not yet responded. The default is `false`. |
+| realTimeData.dataProviders[].params | no | object | Module-specific parameters; see the module's documentation page. |
 
 The idea behind the `waitForIt` flag is that publishers can decide which
 modules are worth waiting for and which better hustle. For example, imagine a bus stop:
@@ -1443,50 +1747,17 @@ of the real-time data with the revenue loss from auction delay.
 
 Notes:
 
-* The only time `waitForIt` means anything is if some modules are flagged as true and others as false. If all modules are the same (true or false), it has no effect.
+* The auction is delayed only if `auctionDelay` is greater than 0 and at least one module has `waitForIt: true`. Without a `waitForIt` module, `auctionDelay` has no effect and the auction does not wait for any module.
 * Likewise, `waitForIt` doesn't mean anything without an auctionDelay specified.
+* `realTimeData` is read once: the first `setConfig` call that includes `dataProviders` configures the RTD modules, and later `realTimeData` updates are ignored.
+* Since Prebid.js 11.26, RTD providers may be loaded after Prebid.js has started (for example, from a separate script). A provider that registers after `realTimeData` has been configured is initialized as soon as it registers, as long as it is listed in `realTimeData.dataProviders`; it takes part in auctions that start after that point.
 
 <a name="setConfig-topicsIframeConfig"></a>
 
 ### Topics Iframe Configuration
 
-Topics iframe implementation is the enhancements of existing module under topicsFpdModule.js where different bidders will call the topic API under their domain to fetch the topics for respective domain and the segment data will be part of ORTB request under user.data object. Default config is maintained in the module itself. Below are the configuration which can be used to configure and override the default config maintained in the module.
-
-```javascript
-pbjs.setConfig({
-    userSync: {
-        ...,
-        topics: { 
-            maxTopicCaller: 3, // SSP rotation 
-            bidders: [{
-                bidder: 'pubmatic',
-                iframeURL: 'https://ads.pubmatic.com/AdServer/js/topics/topics_frame.html',
-                expiry: 7 // Configurable expiry days
-            },{
-                bidder: 'rubicon',
-                iframeURL: 'https://rubicon.com:8080/topics/fpd/topic.html', // dummy URL
-                expiry: 7 // Configurable expiry days
-            },{
-                bidder: 'appnexus',
-                iframeURL: 'https://appnexus.com:8080/topics/fpd/topic.html', // dummy URL
-                expiry: 7 // Configurable expiry days
-            }]
-        }
-        ....
-    }
-})
-
-```
-
-{: .table .table-bordered .table-striped }
-
-| Field | Required? | Type | Description |
-|---|---|---|---|
-| topics.maxTopicCaller | no | integer | Defines the maximum numbers of Bidders Iframe which needs to be loaded on the publisher page. Default is 1 which is hardcoded in Module. Eg: topics.maxTopicCaller is set to 3. If there are 10 bidders configured along with their iframe URLS, random 3 bidders iframe URL is loaded which will call TOPICS API. If topics.maxTopicCaller is set to 0, it will load random 1(default) bidder iframe atleast. |
-| topics.bidders | no | Array of objects  | Array of topics callers with the iframe locations and other necessary informations like bidder(Bidder code) and expiry. Default Array of topics in the module itself.|
-| topics.bidders[].bidder | yes | string  | Bidder Code of the bidder(SSP).  |
-| topics.bidders[].iframeURL | yes | string  | URL which is hosted on bidder/SSP/third-party domains which will call Topics API.  |
-| topics.bidders[].expiry | no | integer  | Max number of days where Topics data will be persist. If Data is stored for more than mentioned expiry day, it will be deleted from storage. Default is 21 days which is hardcoded in Module. |
+{: .alert.alert-warning :}
+Chrome has removed the Topics API. Since Prebid.js 11.26, the `userSync.topics` configuration is ignored and the [Topics FPD Module](/dev-docs/modules/topicsFpdModule.html) is a no-op.
 
 <a id="setConfig-performanceMetrics"></a>
 
@@ -1523,13 +1794,51 @@ Prebid modules sometimes need to know the [IAB Global Vendor List](https://iabeu
 ```javascript
 pbjs.setConfig({
   gvlMapping: {
-    appnexus: 4,
-    someModule: 123
+    msft: 4,
+    someModule: 123,
+    otherModule: [123, 456]
   }
 });
 ```
 
 Prebid Server uses this mapping when it sends `ext.prebid.aliasgvlids` for bidder aliases, and the [TCF Control Module](/dev-docs/modules/tcfControl.html) references it when enforcing consent.
+
+Since Prebid.js 11.46, a value may be a list of GVL IDs, for modules that act on behalf of more than one vendor. The TCF Control Module then requires a legal basis for every ID in the list - see [modules with multiple GVL IDs](/dev-docs/modules/tcfControl.html#multiple-gvl-ids). `ext.prebid.aliasgvlids` takes a single ID per alias, so Prebid.js doesn't send it for an alias with several IDs (and logs a warning); Prebid Server then uses the GVL ID from its own configuration.
+
+<a id="setConfig-gvlLegalBasisMapping"></a>
+
+### Map Global Vendor ID to legal basis declarations
+
+Since version 11.15, Prebid.js includes TCF legal basis declarations, used for [tcfControl full enforcement](/dev-docs/modules/tcfControl.html#full-enforcement). The optional `gvlLegalBasisMapping` configuration option can be used to override them.
+
+```javascript
+pbjs.setConfig({
+  gvlLegalBasisMapping: {
+    123: {
+      purposes: [2],
+      legIntPurposes: [7],
+      flexiblePurposes: [2]
+    }
+  }
+})
+```
+
+<a id="setConfig-acpMapping"></a>
+
+### Map modules to Additional Consent provider IDs
+
+Since version 11.41, modules that are not on the GVL but are on Google's [Additional Consent](https://support.google.com/admanager/answer/9681920) (AC) provider list can declare their AC provider ID as `acpId`. The optional `acpMapping` object lets publishers specify these IDs or override the ones declared by the module itself.
+
+```javascript
+pbjs.setConfig({
+  acpMapping: {
+    bidderA: 1234,
+    someModule: 5678
+  }
+});
+```
+
+The [TCF Control Module](/dev-docs/modules/tcfControl.html#additional-consent) uses this ID to check vendor consent against the AC string, only for modules that have no GVL ID. A module with a GVL ID, whether declared or set through `gvlMapping`, is never checked against the AC string.
 
 ### Set Max Bid
 

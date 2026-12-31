@@ -95,11 +95,11 @@ Analytics adapter for Example.com. Contact prebid@example.com for information.
 
 ### Step 2: Add analytics source code
 
-1. Create a JS file under `modules` with the name of the bidder suffixed with 'AnalyticsAdapter', e.g., `exAnalyticsAdapter.js`
+1. Create a TypeScript file under `modules` with the provider name suffixed with `AnalyticsAdapter`, e.g., `exampleAnalyticsAdapter.ts`. A JavaScript adapter must import its exported parameter types from an adjacent `.d.ts` file.
 
-2. Create an analytics adapter to listen for [Prebid events](/dev-docs/publisher-api-reference/onEvent.html) and call the analytics library or server. See the existing *AnalyticsAdapter.js files in the repo under [modules](https://github.com/prebid/Prebid.js/tree/master/modules).
+2. Create an analytics adapter to listen for [Prebid events](/dev-docs/prebid-events.html) and call the analytics library or server. See the existing *AnalyticsAdapter.js files in the repo under [modules](https://github.com/prebid/Prebid.js/tree/master/modules).
 
-3. There are two types of analytics adapters. The example here focuses on the 'endpoint' type. See [AnalyticsAdapter.js](https://github.com/prebid/Prebid.js/blob/master/libraries/analyticsAdapter/AnalyticsAdapter.js) for more info on the 'bundle' type.
+3. There are two types of analytics adapters. The example here focuses on the 'endpoint' type. See [AnalyticsAdapter.ts](https://github.com/prebid/Prebid.js/blob/master/libraries/analyticsAdapter/AnalyticsAdapter.ts) for more info on the 'bundle' type.
 
     1. endpoint - Calls the specified URL on analytics events. Doesn't require a global context.
     2. bundle - An advanced option expecting a global context.
@@ -108,56 +108,78 @@ Analytics adapter for Example.com. Contact prebid@example.com for information.
 adapter needs to specify an enableAnalytics() function, but it should also call
 the base class function to set up the events.
 
-5. Doing analytics may require user permissions under [GDPR](/dev-docs/modules/consentManagementTcf.html), which means your adapter will need to be linked to your [IAB Global Vendor List](https://iabeurope.eu/vendor-list-tcf/) ID. If no GVL ID is found, and Purpose 7 (Measurement) is enforced, your analytics adapter will be blocked unless it is specifically listed under vendorExceptions. Your GVL ID can be added to the `registerAnalyticsAdapter()` call.
+5. Doing analytics may require user permissions under [GDPR](/dev-docs/modules/consentManagementTcf.html), which means your adapter will need to be linked to your [IAB Global Vendor List](https://iabeurope.eu/vendor-list-tcf/) ID. If no GVL ID is found, and Purpose 7 (Measurement) is enforced, your analytics adapter will be blocked unless it is specifically listed under vendorExceptions. Your GVL ID can be added to the `registerAnalyticsAdapter()` call. Since Prebid.js 11.46, it can also be a list of IDs, if your adapter sends data to more than one vendor; all of them then need a legal basis. Since Prebid.js 11.41, if you are not on the GVL but are on Google's Additional Consent provider list, you can instead pass your provider ID as `acpId` (see [Additional Consent](/dev-docs/modules/tcfControl.html#additional-consent)).
+
+6. Since Prebid.js 11.18, Prebid.js may disable and re-enable an analytics adapter while the page is open, as consent data changes (see the [`reportAnalytics` activity](/dev-docs/activity-controls.html#activities)). Adapters must support `disableAnalytics()`: inherit it from the base adapter, or, if you override it, call the base class function. If an adapter does not provide `disableAnalytics()`, Prebid.js logs a warning and the adapter stays enabled. After being disabled, an adapter's `enableAnalytics()` may be called again; the base adapter then replays past events it has not already tracked, including those emitted while it was disabled.
 
 #### Basic prototype analytics adapter
 
 The best way to get started is to look at some of the existing AnalyticsAdapter.js files in [the repository](https://github.com/prebid/Prebid.js/tree/master/modules).
 
-Here's a skeleton outline:
+Here's a skeleton outline. Replace the placeholder endpoint, ID, and event handling with the provider's implementation. Queue and batch reports off the critical path, and cancel the adapter's own timers and discard its queued data when disabled.
 
-```javascript
-import {ajax} from '../src/ajax.js';
+```typescript
 import adapter from '../libraries/analyticsAdapter/AnalyticsAdapter.js';
-import CONSTANTS from '../src/constants.json';
-import adaptermanager from '../src/adaptermanager.js';
+import type { AnalyticsConfig } from '../libraries/analyticsAdapter/AnalyticsAdapter.js';
+import adapterManager from '../src/adapterManager.js';
+import { EVENTS } from '../src/constants.js';
 
-const analyticsType = 'endpoint';
-const url = 'URL_TO_SERVER_ENDPOINT';
+const CODE = 'example';
+const URL = 'https://analytics.example.com/events';
 
-let exAnalytics = Object.assign(adapter({url, analyticsType}), {
-  // ... code ...
+export type ExampleAnalyticsOptions = { accountId: string };
+
+declare module '../libraries/analyticsAdapter/AnalyticsAdapter' {
+  interface AnalyticsProviderConfig {
+    example: { options: ExampleAnalyticsOptions };
+  }
+}
+
+let accountId: string | undefined;
+const base = adapter<typeof CODE>({ url: URL, analyticsType: 'endpoint' });
+const baseEnable = base.enableAnalytics;
+const baseDisable = base.disableAnalytics;
+
+const exampleAnalytics = Object.assign(base, {
+  enableAnalytics(config: AnalyticsConfig<typeof CODE>) {
+    accountId = config.options?.accountId;
+    baseEnable.call(this, config);
+  },
+  track({ eventType }) {
+    if (eventType === EVENTS.AUCTION_END && accountId) {
+      // Queue only the data needed for a later batched report.
+    }
+  },
+  disableAnalytics() {
+    // Cancel any timers and discard any data queued by this adapter.
+    accountId = undefined;
+    baseDisable.call(this);
+  },
 });
 
-// save the base class function
-exAnalytics.originEnableAnalytics = exAdapter.enableAnalytics;
-
-// override enableAnalytics so we can get access to the config passed in from the page
-exAnalytics.enableAnalytics = function (config) {
-  initOptions = config.options;
-  exAnalytics.originEnableAnalytics(config);  // call the base class function
-};
-
-adaptermanager.registerAnalyticsAdapter({
-  adapter: exAnalytics,
-  code: 'exAnalytics',
-  gvlid: 1
+adapterManager.registerAnalyticsAdapter({
+  adapter: exampleAnalytics,
+  code: CODE,
+  gvlid: 1234 // Use your own IAB Global Vendor List ID.
 });
 
-export default exAnalytics;
+export default exampleAnalytics;
 ```
 
 #### Reading TCF2 enforcement actions
 
-Analytics adapters can learn what happened with regards to GDPR TCF2 enforcement by listening to the tcf2Enforcement event.
+Analytics adapters can learn what happened with regards to GDPR TCF2 enforcement by listening to the [tcf2Enforcement](/dev-docs/prebid-events.html#tcf2enforcement) event, which the TCF control module emits after every auction.
 
-The callback will receive an object with the following attributes:
+The callback will receive an object with the following attributes, each a list of the modules that were blocked since the previous event:
 
 ```javascript
 {
   storageBlocked: ['moduleA', 'moduleB'],
   biddersBlocked: ['moduleB'],
-  analyticsBlocked: ['moduleC']
+  analyticsBlocked: ['moduleC'],
+  ufpdBlocked: [],   // denied user first party data (purpose 4)
+  eidsBlocked: [],   // denied user IDs
+  geoBlocked: []     // denied precise geolocation (special feature 1)
 }
 ```
 
@@ -166,19 +188,41 @@ gdprApplies, consentString, and apiVersion
 
 #### Listening for errors
 
-There are two error events analytics modules may wish to listen for: auctionDebug and adRenderFailed. The former is any error that would be normally logged to console and there can be a great many. The latter may happen for the following reasons: (PREVENT_WRITING_ON_MAIN_DOCUMENT, NO_AD, CANNOT_FIND_AD, EXCEPTION, MISSING_DOC_OR_ADID)
+There are two error events analytics modules may wish to listen for: auctionDebug and adRenderFailed. The former is any warning or error that Prebid.js logs (whether or not debug mode is on) and there can be a great many; the base adapter only delivers it to adapters that list it in `includeEvents`. The latter may happen for the following reasons: (PREVENT_WRITING_ON_MAIN_DOCUMENT, NO_AD, CANNOT_FIND_AD, EXCEPTION, MISSING_DOC_OR_ADID, INVALID_ELEMENT); the event's `reason` holds the value of the constant, such as `'preventWritingOnMainDocument'` or `'cannotFindAd'`. See the [event reference](/dev-docs/prebid-events.html#adrenderfailed) for each reason. Since Prebid.js 11.48, it is also emitted, with reason EXCEPTION, when a bid's renderer script fails to load or its `render` function throws. Since 11.47, auctionDebug events include `bidder`, the code of the bidder whose adapter logged the message (or `null`), so errors can be attributed to a bidder.
 
 #### Analytics adapter best practices
 
 * listen only to the events required
 * batch up calls to the backend for post-auction logging rather than calling immediately after each event.
-* consider using the keepalive option on the ajax request to keep the priority low and the request queued after the pageview dies
+* send with the `keepalive` option of `ajax`, or with `sendBeacon`, so requests aren't cancelled when the page goes away. Since Prebid.js 11.15, keepalive is ignored (with a console warning) when the request body is larger than 64 KiB, the browser limit for keepalive requests.
+* if a request should never carry credentials (cookies), use `noCredsAjax` or `noCredsFetch` from `src/ajax.js` instead of `ajax` or `fetch`. Credentials on `ajax` and `fetch` requests are subject to the [`accessRequestCredentials` activity]({{site.baseurl}}/dev-docs/activity-controls.html).
+* opt in to sending queued events when the page is hidden (see below)
+
+#### Sending events when the page is hidden
+
+Prebid.js passes events to an adapter's `track` function after a short delay, so events that occur just before the page goes away (for example, a `bidClick` from a same-tab ad click) can be lost. Since Prebid.js 11.50, an adapter can opt in to receiving them when the page is hidden or unloaded (`pagehide`, or `visibilitychange` to hidden):
+
+```javascript
+let exAnalytics = Object.assign(adapter({url, analyticsType, flushOnPageHide: true}), {
+  track({eventType, args}) {
+    // called synchronously for every queued event while the page is going away
+  },
+  onPageHide() {
+    // optional: called after the queued events have been passed to track;
+    // send anything your adapter is still holding (for example, a batch)
+  }
+});
+```
+
+Only opt in if `track` is cheap and synchronous, and sends with `navigator.sendBeacon` or with the `keepalive` option of `ajax`. Adapters that don't opt in behave as before. The [generic analytics adapter](/dev-docs/modules/genericAnalyticsAdapter.html) and the 33Across, IM, Nexx360 and PGAM Direct analytics adapters opt in. New adapters should opt in.
+
+See [Sending analytics events when the page is hidden](/dev-docs/analytics-page-hide.html) for the full rules, migration patterns for existing adapters, how to test, and the status of each adapter.
 
 ### Step 3: Add unit tests
 
 1. Create a JS file under `test/spec/modules` with the name of the bidder suffixed with 'AnalyticsAdapter_spec', e.g., `exAnalyticsAdapter_spec.js`
 
-2. Write great unit tests. See the other AnalyticsAdapter_spec.js files for examples.
+2. Write great unit tests. See the other AnalyticsAdapter_spec.js files for examples. If the adapter opts in to sending events when the page is hidden, test that too; see [Testing](/dev-docs/analytics-page-hide.html#testing).
 
 ### Step 4: Submit the code
 

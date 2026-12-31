@@ -28,6 +28,7 @@ technical protocols for the US as a whole and for each state that has privacy re
 
 - [Prebid.js support for GPP](/dev-docs/modules/consentManagementGpp.html) - GPP is just a container that can hold specific regional protocols.
 - [Prebid US Compliance Support](/features/mspa-usnat.html) - if you do business in the United States, you should talk to your lawyers about whether Prebid's US Compliance modules would be useful in helping to achieve your company's privacy policies.
+- [Page Detail](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Page-Detail) - limits the page URL sent with bid requests to the site's home page, and removes the referrer and the fields that identify the page's content, such as its title. The [`transmitPageDetail` activity](/dev-docs/activity-controls.html#activities) can apply this to specific bidders or other components.
 
 {: .alert.alert-warning :}
 The 'US Privacy' approach has been deprecated by both the IAB and Prebid.
@@ -55,6 +56,13 @@ Please see [Prebid's support for Quebec privacy law 25](/features/ac-quebec.html
 
 ## Global Privacy References
 
+### Google Consent Mode
+
+Sites that signal consent through Google Consent Mode v2 can have Prebid.js read and enforce it:
+
+- [Prebid.js Google Consent Mode Consent Management Module](/dev-docs/modules/consentManagementGcm.html)
+- [Prebid.js GCM Control Module](/dev-docs/modules/gcmControl.html)
+
 ### Chrome Privacy Sandbox
 
 Privacy Sandbox is the name the Chrome browser has given to a series of features aimed at smoothing the transition off the 3rd party cookie.
@@ -64,12 +72,14 @@ Privacy Sandbox is the name the Chrome browser has given to a series of features
 At a high level, the "Topics" feature is Chrome's way of defining a taxonomy of information that can be used for ad targeting. See 
 [Chrome Topics](https://privacysandbox.com/proposals/topics/) for details.
 
-There's actually nothing to do to enable Topics in Prebid.js – bidders will receive their own Topics if they've implemented that feature.
-That said, Prebid.js does have a [Topics FPD Module](/dev-docs/modules/topicsFpdModule.html) that allows bidders to share each other's Topics.
+Chrome has since removed the Topics API. Since Prebid.js 11.26, Prebid.js no longer requests the Sec-Browsing-Topics header, and the [Topics FPD Module](/dev-docs/modules/topicsFpdModule.html) is a no-op.
 
 Prebid Server supports reading the Topics headers and inserting them into the OpenRTB at `user.data`.
 
 #### Protected Audience API
+
+{: .alert.alert-warning :}
+The Prebid.js PAAPI modules (`paapi`, `paapiForGpt`, `topLevelPaapi`) and the `paapi` setConfig option were removed in Prebid.js 11.0. The Prebid.js guidance in this section applies to Prebid.js 10.x and earlier only.
 
 PAAPI (also called PAA) is Chrome's solution for ad targeting done in a privacy-friendly way. In short, GAM will kick off an in-browser auction after
 the contextual auction. If the in-browser auction wins, it can override the ad chosen by GAM. 
@@ -125,26 +135,28 @@ This table may be useful to publishers trying to decide which version of Prebid.
 {: .table .table-bordered .table-striped }
 
 | Prebid.js Version | Notes |
-|-------------------|-------|
-| 8.22| Makes Prebid FPD available to the PAAPI generateBid, scoreAds, and reportResult functions |
-| 8.15| Added floor signal to the paapiForGpt module |
-| 8.9| Initial release of the paapiForGpt module, Sec-Browsing-Topics header enabled |
-| 8.8| The topicsFpd module is released, allowing bidders to share topics |
+| --- | --- |
+| 11.26 | Topics support removed: the Sec-Browsing-Topics header is no longer requested and the topicsFpd module is a no-op |
+| 11.3 | The Chrome cookie deprecation label (`device.ext.cdep`) is no longer collected |
+| 8.22 | Makes Prebid FPD available to the PAAPI generateBid, scoreAds, and reportResult functions |
+| 8.15 | Added floor signal to the paapiForGpt module |
+| 8.9 | Initial release of the paapiForGpt module, Sec-Browsing-Topics header enabled |
+| 8.8 | The topicsFpd module is released, allowing bidders to share topics |
 
 #### Prebid Server Versions Supporting Privacy Sandbox
 
 {: .table .table-bordered .table-striped }
 
 | PBS-Go Version | Notes |
-|-------------------|-------|
+| --- | --- |
 | 0.239.0 | Basic passthrough support |
 
 {: .table .table-bordered .table-striped }
 
 | PBS-Java Version | Notes |
-|-------------------|-------|
-| 2.11| Topics and Test Labels |
-| 1.111| Basic passthrough support |
+| --- | --- |
+| 2.11 | Topics and Test Labels |
+| 1.111 | Basic passthrough support |
 
 ## Further Reading
 
