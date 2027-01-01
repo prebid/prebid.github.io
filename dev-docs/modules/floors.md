@@ -324,7 +324,7 @@ pbjs.setConfig({
             floorProvider: 'floorProviderName',
             currency: 'USD',
              skipRate: 5,
-            modelVersion: ‘new model 1.0’
+            modelVersion: 'new model 1.0',
             schema: {
                 fields: [ 'mediaType' ]
             },
@@ -470,7 +470,7 @@ pbjs.setConfig({
         enforcement: { ... },
         ...
         data: {
-        "currency": "EU",
+        "currency": "EUR",
         "skipRate": 20,
         "floorsSchemaVersion":2,
         "modelGroups": [
@@ -544,7 +544,7 @@ pbjs.setConfig({
         enforcement: { ... },
         ...
         data: {
-        "currency": "EU",
+        "currency": "EUR",
         "floorsSchemaVersion":2,
         "modelGroups": [
         {
@@ -782,17 +782,16 @@ Domain context = <www.website.com>
 The Floor module produces an internal hash table of all possible permutations of “banner”, “300x600”, “www.website.com” and “\*” with the most specific hash values up top, weighting rules priority from left column specific values to right. Each left value will weigh more than the subsequent column’s specific values. The module attempts to find the matching rule by cycling through each below possible rule (from top to bottom) against the above rule provider data set.
 
 ```javascript
-{
+[
     "banner|300x600|www.website.com",     //Most specific possible rule match against floor provider rule set
     "banner|300x600|*",                               
     "banner|*|www.website.com",                
-    "*|300x600|www.website.com”,               
+    "*|300x600|www.website.com",               
     "banner|*|*",
-    "*|300x600|*",               
     "*|300x600|*",
     "*|*|www.website.com",
     "*|*|*"                                                       
-  }
+  ]
 ```
 
 Matching rule: "banner|300x600|www.website.com"  
@@ -807,7 +806,7 @@ Domain context = <www.website.com>
 Price Floor internal possible permutations sorted by priority:
 
 ```javascript
-{
+[
     "video|640x480|www.website.com",       //Fails to match due to no video specific rule
     "video|640x480|*",                                  //Fails to match due to no video specific rule
     "video|*|www.website.com",                   //Fails match due to no video specific rule
@@ -816,7 +815,7 @@ Price Floor internal possible permutations sorted by priority:
     "*|640x480|*",                                         //Fails match due to no size 480 specific rule
     "*|*|www.website.com",                           //Matching rule
     "*|*|*"
-  }
+  ]
 ```
 
 Matching rule: "\*|\*|www.website.com"  
@@ -831,7 +830,7 @@ Domain context = <www.website.com>
 Price Floor internal possible permutations sorted by priority:
 
 ```javascript
-{
+[
     "video|300x250|www.website.com",       //Fails to match due to no video specific rule
     "video|300x250|*",                                  //Fails to match due to no video specific rule
     "video|*|www.website.com",                   //Fails to match due to no video specific rule
@@ -840,11 +839,11 @@ Price Floor internal possible permutations sorted by priority:
     "*|300x250|*",
     "*|*|www.website.com",
     "*|*|*"
-  }
+  ]
 ```
 
-Matching Rule "\*|300x250|www.website.com”  
-Enforced floor: 10.01  
+Matching Rule "\*|300x250|www.website.com"  
+Enforced floor: 9.01  
 
 #### Example 2
 
@@ -880,7 +879,7 @@ Floor provider rule definition
     "*|*|www.website.com": 15.01,
     "*|*|*": 16.01
   },
-  "defaultValue": 0.01
+  "default": 0.01
 }
 ```
 
@@ -892,17 +891,16 @@ Domain context = <www.website.com>
 
 ```javascript
 
-{
+[
     "banner|300x600|www.website.com",   // Fails due to website.com does not match with banner and 300x600
     "banner|300x600|*",    //  Banner, 300x600 * matches first       
     "banner|*|www.website.com",                
-    "*|300x600|www.website.com”,               
+    "*|300x600|www.website.com",               
     "banner|*|*",
-    "*|300x600|*",               
     "*|300x600|*",
     "*|*|www.website.com",
     "*|*|*"                                                       
-  }
+  ]
 
 ```
 
@@ -919,7 +917,7 @@ Price Floor internal possible permutations sorted by priority:
 
 ```javascript
 
-{
+[
     "video|640x480|www.website.com",    //Fails to match due to no video specific rule
     "video|640x480|*",        //Fails to match due to no video specific rule
     "video|*|www.website.com",      //Fails match due to no video specific rule
@@ -928,7 +926,7 @@ Price Floor internal possible permutations sorted by priority:
     "*|640x480|*",                                   
     "*|*|www.website.com",
     "*|*|*"
-  }
+  ]
 
 ```
 
@@ -944,7 +942,7 @@ Domain context = <www.website.com>
 Price Floor internal possible permutations sorted by priority:
 
 ```javascript
-{
+[
     "video|300x250|www.website.com",       //Fails to match due to no video specific rule
     "video|300x250|*",                                  //Fails to match due to no video specific rule
     "video|*|www.website.com",                   //Fails to match due to no video specific rule
@@ -953,11 +951,11 @@ Price Floor internal possible permutations sorted by priority:
     "*|300x250|*",
     "*|*|www.website.com",
     "*|*|*"
-  }
+  ]
 ```
 
-Matching Rule "\*|300x250|www.website.com”  
-Enforced floor: 10.01  
+Matching Rule "\*|300x250|www.website.com"  
+Enforced floor: 9.01  
 
 ## Interfaces
 
@@ -1010,7 +1008,7 @@ In this example, the floor is determined by AdUnit code and Media Type. Note tha
     floorProvider: 'floorProviderName',
     currency: 'USD',
     skipRate: 5,
-    modelVersion: ‘new model 1.0’
+    modelVersion: 'new model 1.0',
     schema: {
         fields: [ 'gptSlot', 'mediaType' ]
     },
@@ -1033,10 +1031,9 @@ In this example, the floor is determined by Domain, GPT Slot, Media Type and Siz
 ```javascript
 
 {
-    currency: 'EU',
+    currency: 'EUR',
     skipRate: 20,
-    modelVersion: ‘High_skip_rate’
-
+    modelVersion: 'High_skip_rate',
     schema: {
         fields: [ 'domain', 'gptSlot', 'mediaType', 'size' ]
     },
@@ -1191,8 +1188,8 @@ getFloor() for media type Banner for a bid request in GPT slot “/1111/homepage
 
   getFloor({
       currency: 'USD',
-      mediatype: ‘banner’,
-      size: ‘*’
+      mediaType: 'banner',
+      size: '*'
   });
 ```
 
@@ -1222,7 +1219,7 @@ getFloor() for media type Banner for a bid requests in GPT slot “/1111/homepag
 getFloor({
     currency: 'USD',
     size: [300,600],
-    mediatype: ‘banner’
+    mediaType: 'banner'
 });
 ```
 
@@ -1378,8 +1375,8 @@ currency = ‘USD’,
 
 ```javascript
 getFloor({
-  currency: ‘EUR’,
-  mediaType: ‘banner’,
+  currency: 'EUR',
+  mediaType: 'banner',
   size: [300, 250]
 });
 ```
@@ -1389,7 +1386,7 @@ If successfully returned the requested currency:
 ```javascript
 {
   floor: 0.85,
-  currency: ‘EUR’
+  currency: 'EUR'
 }
 ```
 
@@ -1398,7 +1395,7 @@ If currency conversion is unsuccessful:
 ```javascript
 {
   floor:1.0,
-  currency: ‘USD’
+  currency: 'USD'
 }
 ```
 
