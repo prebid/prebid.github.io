@@ -159,7 +159,7 @@ pbjs.addAdUnits([{
             ]
         }
     },
-    labelAny: ["visitor-uk"]
+    labelAny: ["visitor-uk"],
     /* The full set of bids, not all of which are relevant on all devices */
     bids: [{
             bidder: "pulsepoint",

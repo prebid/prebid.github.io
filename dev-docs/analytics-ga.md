@@ -64,7 +64,7 @@ pbjs.que.push(function() {
     pbjs.enableAnalytics({
         provider: 'ga',
         options: {
-            global: 'ga'
+            global: 'ga',
             enableDistribution: false,
             sampling: 0.05
         }
