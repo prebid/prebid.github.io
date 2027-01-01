@@ -37,7 +37,7 @@ The available events are:
 | bidResponse | A bid response has been added to an auction | Bid response object |
 | noBid | A bid request got no bid from its bidder (once per bidder per ad unit) | Bid request object |
 | pbsAnalytics | Prebid Server has returned extra information for analytics adapters. | { [seatnonbid](/prebid-server/endpoints/openrtb2/pbs-endpoint-auction.html#seat-non-bid), auctionId, [atag](/prebid-server/developers/module-atags.html) } |
-| beforePBSHttp | A request to Prebid Server is about to be sent. Requires the Prebid Server adapter. | `{ endpointUrl, requestJson, customHeaders }` |
+| beforePBSHttp | A request to Prebid Server is about to be sent. Requires the Prebid Server adapter. | `{ endpointUrl, requestJson, customHeaders, configName }` |
 | seatNonBid | Removed in 11.0 - use `pbsAnalytics` instead. Prebid Server has returned nonbid information. Must be enabled in s2sConfig.extPrebid | None |
 | bidRejected | A bid was rejected | Bid response object |
 | bidAdjustment | A bid was adjusted | Bid response object |

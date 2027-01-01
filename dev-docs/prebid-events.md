@@ -93,7 +93,7 @@ If an auction has no valid bid requests, `auctionInit` and the events for bidder
 | [`browserIntervention`](#browserintervention) | the browser intervened on a rendered creative | `{ bid, adId, intervention }` | |
 | [`bidClick`](#bidclick) | a click on a rendered creative was observed | `{ bid, adId, adUnitCode, bidder, method }` | `bidClickTracking` config |
 | [`auctionDebug`](#auctiondebug) | a warning or error was logged | `{ type, arguments, bidder }` | |
-| [`beforePBSHttp`](#beforepbshttp) | a request to Prebid Server is about to be sent | `{ endpointUrl, requestJson, customHeaders }` | Prebid Server adapter |
+| [`beforePBSHttp`](#beforepbshttp) | a request to Prebid Server is about to be sent | `{ endpointUrl, requestJson, customHeaders, configName }` | Prebid Server adapter |
 | [`pbsAnalytics`](#pbsanalytics) | Prebid Server returned analytics data | `{ seatnonbid, atag, auctionId, ... }` | Prebid Server adapter |
 | [`tcf2Enforcement`](#tcf2enforcement) | after each auction, TCF enforcement results | lists of blocked modules | TCF control module |
 | [`unauthorizedVideo`](#unauthorizedvideo) | a banner bid showed video it wasn't authorized to | `{ bid, adUnitCode, stage, reason, signals }` | `bidResponseFilter` module |
@@ -575,9 +575,10 @@ Requires the [Prebid Server adapter](/dev-docs/modules/prebidServer.html) (`preb
 | `endpointUrl` | string | The Prebid Server endpoint. |
 | `requestJson` | string | The OpenRTB request, as JSON. |
 | `customHeaders` | object | Extra HTTP headers, from `s2sConfig.customHeaders`. |
+| `configName` | string or undefined | The `name` of the `s2sConfig` the request is for; `undefined` if it has none. Changing it has no effect. Since 11.63. |
 
 ```javascript
-{ endpointUrl: 'https://pbs.example.com/openrtb2/auction', requestJson: '{"id":"...","imp":[...]}', customHeaders: {} }
+{ endpointUrl: 'https://pbs.example.com/openrtb2/auction', requestJson: '{"id":"...","imp":[...]}', customHeaders: {}, configName: 'pbs1' }
 ```
 
 #### pbsAnalytics
