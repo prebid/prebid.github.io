@@ -19,14 +19,14 @@ gvl_id: 32
 sidebarType: 1
 ---
 
-### Bid Params
+## Bid Params
 
 {: .table .table-bordered .table-striped }
 | Name          | Scope    | Description | Example | Type     |
 |---------------|----------|-------------|---------|----------|
-| `placementId` | required |             |         | `string` |
+| `placement_id`| required |             |         | `integer`|
 | `randomKey`   | optional |             |         | `string` |
 | `invCode`     | optional |             |         | `string` |
 | `member`      | optional |             |         | `string` |
 
-One Fifty Two Media is an aliased bidder for AppNexus
+One Fifty Two Media is an aliased bidder for MSFT (Microsoft Bid Adapter, previously appnexus)
