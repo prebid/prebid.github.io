@@ -3,7 +3,8 @@ layout: bidder
 title: GoAdserver
 description: Prebid GoAdserver Bidder Adapter
 pbjs: true
-pbs: false
+pbs: true
+pbs_app_supported: true
 biddercode: goadserver
 userIds:
 media_types: banner, video, native
@@ -35,6 +36,8 @@ Requests are POSTed to `https://{params.host}/openrtb2/auction`. The token lands
 
 More about GoAdserver is at [goadserver.com](https://www.goadserver.com). The auction endpoint is documented in the [GoAdserver Prebid Server integration docs](https://www.goadserver.com/docs/rtb/prebid-server/).
 
+In Prebid Server, the `goadserver` bidder sends every request to one fixed GoAdserver gateway, `https://pbs.goadserver.com/openrtb2/auction`, which routes it to the publisher's deployment by the token, so there is no `host` parameter. Impressions are grouped by token, with one request per token and the token in `site.publisher.id` (or `app.publisher.id` for in-app traffic). Prebid Server does not run user syncs for GoAdserver, because the sync cookie belongs to each deployment's own domain.
+
 For setup or to obtain a token, contact <support@goadserver.com>.
 
 ## Bid Parameters
@@ -49,6 +52,18 @@ For setup or to obtain a token, contact <support@goadserver.com>.
 | `subid` | optional | Per-impression sub-identifier for stats attribution (page section, A/B group, etc.). Emitted as `imp.ext.goadserver.subid` and logged against the bid in GoAdserver reporting. | `"article_page"` | `string` |
 | `deals` | optional | Array of private marketplace deal objects attached to this impression. Each entry maps to OpenRTB `imp.pmp.deals[]`: `id` (required), `bidfloor`, `bidfloorcur`, `at`, `wseat[]`, `wadomain[]`. See example below. | see below | `Object[]` |
 | `outstreamRendererUrl` | optional | Override URL for the outstream video renderer script. Defaults to `https://{host}/prebid-outstream.js`, which every GoAdserver deployment hosts. Set this to self-host or bundle a custom player. | `"https://cdn.pub.example.com/my-outstream.js"` | `string` |
+
+### Prebid Server Bid Params
+
+{: .table .table-bordered .table-striped }
+
+| Name | Scope | Description | Example | Type |
+| --- | --- | --- | --- | --- |
+| `token` | required | SSP campaign authentication token from the publisher's GoAdserver panel. Sent as `site.publisher.id`, or `app.publisher.id` for app requests. | `"a1b2c3d4..."` | `string` |
+| `floor` | optional | CPM floor (USD). Applied only when the impression has no `bidfloor`. | `0.50` | `number` |
+| `subid` | optional | Per-impression sub-identifier for stats attribution. Sent as `imp.ext.goadserver.subid`. | `"article_page"` | `string` or `integer` |
+
+Prebid Server supports banner, video and native on both site and app requests.
 
 ## Deals / Private Marketplace
 
