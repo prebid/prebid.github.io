@@ -169,6 +169,18 @@ To illustrate, the following definitions are equivalent:
 
 Since Prebid.js 11.26, when the debugging module is installed it also validates first party data at the start of each auction, covering both global and bidder-specific `ortb2`. It uses the same rules as the [First Party Data Validation module](/dev-docs/modules/validationFpdModule.html) and logs each invalid field as a warning, but does not modify or remove any data.
 
+## Request capacity check
+
+{: .alert.alert-info :}
+This check requires a build that includes [Prebid.js #16612](https://github.com/prebid/Prebid.js/pull/16612). Releases through 11.62.0 do not include it. The debugging module loaded on demand uses the version of Prebid.js on the page.
+
+With debugging enabled, the module compares each bidder's and Prebid Server instance's network protocol (`nextHopProtocol` in Resource Timing) with its capacity flag. A bidder's `alwaysHasCapacity` or a Prebid Server instance's `s2sConfig.alwaysHasCapacity` exempts it from the [`maxRequestsPerOrigin`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Max-Requests-Per-Origin) limit.
+
+- For HTTP/1.x with the flag set, a warning recommends removing the flag because the browser limits concurrent connections per origin.
+- For HTTP/2 or HTTP/3 without the flag, an info message suggests enabling it.
+
+The module reports each bidder or Prebid Server instance at most once per page. It logs nothing for an unknown protocol. This can happen when a cross-origin endpoint omits `Timing-Allow-Origin` or the resource timing buffer is full.
+
 ## Examples
 
 ### Force a video bid

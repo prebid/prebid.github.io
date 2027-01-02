@@ -65,6 +65,7 @@ Then open a page running Prebid with debug mode on and ask questions such as:
 - "Were any bids rejected? If so, why?"
 - "List the Prebid events for auction `<auctionId>`, in order."
 - "Which Prebid modules are installed, and what does the current config look like?"
+- "Which bidders could set `alwaysHasCapacity`, and which set it but shouldn't?"
 
 If the agent cannot find the Prebid tools, check that debug mode is on, that the MCP server was started with `--categoryExperimentalThirdParty=true`, and that the request for `devtoolsMcp-standalone.js` did not fail in the network panel.
 
@@ -79,11 +80,14 @@ The Prebid.js repository includes agent skills that build on these tools:
 
 Every tool accepts an optional `instance` parameter that restricts results to one Prebid instance, and every result is tagged with an `instance` field.
 
+{: .alert.alert-info :}
+The capacity fields in `summary` require a build that includes [Prebid.js #16616](https://github.com/prebid/Prebid.js/pull/16616). Releases through 11.62.0 do not include them. The on-demand tools use the page's Prebid.js version. In a supported build, a `null` protocol means the browser did not report it.
+
 {: .table .table-bordered .table-striped }
 
 | Tool | Parameters | Returns |
 | --- | --- | --- |
-| `summary` | `instance` | One summary per Prebid instance: version, installed modules, config snapshot, counts (auctions, events, ad units, bid requests, bids received, no-bids, winning bids), per-bidder bid/no-bid/win counts, and the latest auction. |
+| `summary` | `instance` | One summary per Prebid instance: version, installed modules, config snapshot, counts (auctions, events, ad units, bid requests, bids received, no-bids, winning bids), per-bidder bid/no-bid/win counts, and the latest auction. For requests made while the tools were loaded, each bidder and each Prebid Server instance under `byPrebidServer` also reports the latest endpoint origin (`endpoint`), `protocol`, `alwaysHasCapacity` and `recommendation`. The recommendation is `null` unless the flag disagrees with the protocol. |
 | `auctions` | `instance`, `auctionId` | Auction-level detail: status and timing, ad unit codes, eligible bid requests, received bids (CPM, currency, media type, TTL and cache expiry, floors, targeting usability, rejection reason, metrics), no-bids, rejected bids, winning bids and seat non-bids. All tracked auctions are returned unless `auctionId` is given. |
 | `events` | `instance`, `auctionId`, `eventType`, `limit` | Prebid event history in chronological order, with event type, timing and arguments. `eventType` filters by event name, such as `auctionInit`, `bidResponse` or `bidWon`. `limit` (default 100) returns the most recent records across all selected instances; `0` returns no records. |
 
