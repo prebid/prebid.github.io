@@ -24,6 +24,9 @@ sidebarType: 1
 
 ## Prebid.js
 
+{: .alert.alert-warning :}
+The [APS bid endpoint](https://github.com/prebid/Prebid.js/issues/16609) (`web.ads.aps.amazon-adsystem.com`) has been observed using HTTP/1.1. Prebid.js counts APS requests against [`maxRequestsPerOrigin`](/dev-docs/publisher-api-reference/setConfig.html#setConfig-Max-Requests-Per-Origin). If auctions overlap, requests can wait for a free connection or an earlier auction to finish. Check the protocol and queueing time for APS requests in the browser's Network panel when investigating timeouts.
+
 ### Bidder Config Params
 
 {: .table .table-bordered .table-striped }
